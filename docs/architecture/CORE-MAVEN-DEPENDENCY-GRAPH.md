@@ -89,6 +89,12 @@ The 77 POMs in the inspected default-branch tree are grouped below. This is a pa
 
 **Counting note:** the grouped counts above sum to the recursive Git tree total of 77 POM files. Counts include each aggregator POM and each child POM exactly once.
 
+### Remaining POM defect found during the parallel pass
+
+- `common/tenancy/bom/pom.xml` declares parent coordinates `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT`, while its `../pom.xml` relative path resolves to `common/tenancy/pom.xml`, whose artifactId is `numou-tenancy`.
+- That BOM POM is not listed in the Tenancy aggregator's `<modules>`, and its artifactId `numou-bom` duplicates the Core platform BOM artifactId.
+- This appears to be an orphaned/stale Tenancy BOM, but it is not deleted or renamed in this pass. Confirm whether it should be removed as obsolete or retained as a distinct, explicitly named Tenancy BOM before changing its publication contract.
+
 ## 4. Dependency-graph status
 
 No resolved module-to-module dependency graph is published by this milestone. The POMs contain both actual dependencies and dependency-management entries; those must not be conflated. A complete graph requires Maven model building with profiles and properties resolved, followed by classification of compile, runtime, optional, test, imported-BOM and plugin relationships.
