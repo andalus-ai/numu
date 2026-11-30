@@ -5,15 +5,16 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>tech.kayys.numou</groupId>
-        <artifactId>numou-framework</artifactId>
+        <artifactId>numou-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../core/framework/pom.xml</relativePath>
+        <relativePath>../../core/parent/pom.xml</relativePath>
     </parent>
     <artifactId>numou-quantity</artifactId>
     <packaging>pom</packaging>
     <name>Numou Quantity</name>
     <description>Reusable measurement and quantity-schedule primitives.</description>
     <modules>
+        <module>bom</module>
         <module>quantity-domain</module>
     </modules>
 </project>

@@ -1,7 +1,7 @@
-# Maven Reactor and BOM Topology — M0-D
+# Maven Reactor and BOM Topology — M0-E
 
-- **Status:** Static POM/tree inspection, parent-coordinate repairs and BOM inventory; Maven effective-POM graph and builds not yet run
-- **Baseline inspected:** `andalus-ai/numu` default branch `main`, 2026-11-30; implementation changes recorded on `chore/core-consolidation-m0d-bom-audit`
+- **Status:** Static POM/tree inspection, parent-coordinate repairs, distinct capability BOMs and ownership tests; Maven effective-POM graph and builds not yet run
+- **Baseline inspected:** `andalus-ai/numu` default branch `main`, 2026-11-30; implementation changes recorded on `chore/core-consolidation-m0e-bom-ownership`
 - **Tool evidence:** Git tree contains 2,445 entries and 77 files named `pom.xml`
 - **Related tooling:** `scripts/architecture/audit_maven_reactors.py`
 
@@ -36,7 +36,9 @@ Coordinates: `tech.kayys.numou:numou-common:0.1.0-SNAPSHOT` (group/version inher
 
 Parent declaration: `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT` with `../core/parent/pom.xml`.
 
-Declared children: `analytics` and `numou-communication`.
+Declared children: `bom`, `analytics` and `numou-communication`.
+
+The Common BOM manages only `numou-analytics-domain` and `numou-communication-domain`.
 
 The declared relative path targets the shared parent POM in Core. Maven model validation is still required to confirm the reactor and inherited model.
 
@@ -72,11 +74,17 @@ The 77 POMs in the inspected default-branch tree are grouped below. This is a pa
 
 **Counting note:** the grouped counts above sum to the recursive Git tree total of 77 POM files. Counts include each aggregator POM and each child POM exactly once.
 
-### Remaining POM defect found during the parallel pass
+### BOM ownership after M0-E
 
-- `common/tenancy/bom/pom.xml` declares parent coordinates `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT`, while its `../pom.xml` relative path resolves to `common/tenancy/pom.xml`, whose artifactId is `numou-tenancy`.
-- That BOM POM is not listed in the Tenancy aggregator's `<modules>`, and its artifactId `numou-bom` duplicates the Core platform BOM artifactId.
-- This appears to be an orphaned/stale Tenancy BOM, but it is not deleted or renamed in this pass. Confirm whether it should be removed as obsolete or retained as a distinct, explicitly named Tenancy BOM before changing its publication contract.
+The repository now has five distinct BOM coordinates:
+
+- Core: `tech.kayys.numou:numou-bom` — existing platform/composition catalog retained for compatibility.
+- Common: `tech.kayys.numou:numou-common-bom` — Analytics and Communication artifacts only.
+- Tenancy: `tech.kayys.numou:numou-tenancy-bom` — Tenancy artifacts only.
+- Quantity: `tech.kayys.numou:numou-quantity-bom` — Quantity artifacts only.
+- Scheduling: `tech.kayys.numou:numou-scheduling-bom` — Scheduling artifacts only.
+
+The Common, Tenancy, Quantity and Scheduling BOMs are now declared as modules of their owning aggregators. Each capability BOM manages only its own artifacts; the Core catalog remains available separately. Quantity and Scheduling roots also inherit the actual shared `numou-parent` from `core/parent/pom.xml`. The Core BOM's existing managed catalog is deliberately retained; it is a version catalog, not a runtime dependency graph. See [Maven BOM Ownership](MAVEN-BOM-OWNERSHIP.md).
 
 ## 4. Dependency-graph status
 
@@ -86,14 +94,12 @@ The Core BOM contains managed coordinates for technical platform modules and num
 
 ## 5. Required next actions
 
-1. Run the new static auditor from a full checkout and commit its generated output only after verifying it matches the current branch.
-2. Repair or explicitly retire invalid module paths in `core/pom.xml`; do not re-add extracted capability source directories merely to satisfy the reactor.
-3. Decide whether `common` remains a separately buildable reactor or becomes a Core child; align its parent path and published parent coordinate accordingly.
-4. Decide canonical placement of Tenancy: current tree says `common/tenancy`, while the prior ownership decision says Core Tenancy. Reconcile architecture docs and POMs before moving source.
-5. Audit the Core BOM for managed entries belonging to extracted capabilities; retain only artifacts that Core is intentionally allowed to compose and that have a published coordinate.
-6. Generate effective POMs and the actual dependency graph in CI with a clean local Maven repository.
-7. Run independent Core and Common validation/builds after the topology has been corrected.
+1. Run the static POM audit and the new BOM ownership architecture tests in a full checkout.
+2. Validate Core, Common, Tenancy, Quantity and Scheduling reactor models and effective POMs.
+3. Verify each BOM can be published and independently imported by a consumer fixture.
+4. Audit Core BOM managed capability entries against actual destination-repository publication and consumer evidence before pruning any compatibility entries.
+5. Reconcile Tenancy's source path documentation with the accepted Core ownership decision; do not move source as part of BOM work.
 
 ## 6. Safety / scope
 
-M0-D repairs two BOM parent declarations and extends the static auditor to inventory BOM-managed coordinates, compare them with local POM declarations, and identify duplicate BOM GAVs. It deliberately leaves artifact coordinates and managed capability entries unchanged. Maven validation, effective-POM generation, publication checks, builds and tests remain pending.
+M0-E keeps the existing Core `numou-bom` coordinate, gives Common, Tenancy, Quantity and Scheduling distinct capability BOM coordinates, narrows each capability BOM to its own artifacts, and adds each BOM to its owning reactor. It also corrects Quantity and Scheduling parent paths and adds architecture tests. No capability source is moved or deleted. Maven validation, effective-POM generation, package/tests, publication and consumer checks remain pending.

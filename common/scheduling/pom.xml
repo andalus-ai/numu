@@ -7,9 +7,9 @@
 
     <parent>
         <groupId>tech.kayys.numou</groupId>
-        <artifactId>numou-framework</artifactId>
+        <artifactId>numou-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../core/framework/pom.xml</relativePath>
+        <relativePath>../../core/parent/pom.xml</relativePath>
     </parent>
 
     <artifactId>numou-scheduling</artifactId>
@@ -18,6 +18,7 @@
     <description>Standalone scheduling bounded context — work patterns, schedules, shifts, availability. Resource-agnostic (workers, vehicles, rooms).</description>
 
     <modules>
+        <module>bom</module>
         <module>scheduling-domain</module>
         <module>scheduling-spi</module>
         <module>scheduling-application</module>

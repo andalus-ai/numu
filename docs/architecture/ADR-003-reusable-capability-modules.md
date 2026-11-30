@@ -39,7 +39,7 @@ Consumers declare only the modules they use. Do not make every adapter, runtime,
 
 ### 6. Preserve logical boundaries while the Maven layout evolves
 
-The repository has multiple Maven reactor roots and no root pom.xml. Top-level capability aggregators must resolve the shared numou-framework parent from core/framework/pom.xml, rather than relying on a nonexistent repository-root parent. Repository-level CI must be located under root .github/workflows/ and invoke real reactor entry points explicitly.
+The repository has multiple Maven reactor roots and no root pom.xml. Top-level capability aggregators must resolve the shared `numou-parent` from `core/parent/pom.xml`, rather than relying on a nonexistent repository-root parent. Repository-level CI must be located under root .github/workflows/ and invoke real reactor entry points explicitly.
 
 ### 7. Example compositions
 
@@ -65,6 +65,6 @@ The detailed artifact-role, dependency-direction, composition-profile, persisten
 
 ## Consequences
 
-- The shared framework parent remains at core/framework/pom.xml until a deliberate root build-layout migration is designed.
+- The shared Maven build parent is `core/parent/pom.xml`; the Core platform aggregator remains `core/pom.xml`.
 - The first repository CI baseline will verify the framework and selected high-value capability reactors. Expanding coverage to every reactor is a tracked follow-up, not something this first workflow will claim.
 - Existing boundary violations are fixed incrementally with architecture tests and compatibility-preserving migrations; this ADR does not claim that the entire repository already satisfies every criterion.

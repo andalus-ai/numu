@@ -149,6 +149,10 @@ def main() -> int:
         coordinate: paths for coordinate, paths in bom_coordinates.items()
         if len(paths) > 1
     }
+    for coordinate, paths in sorted(duplicate_boms.items()):
+        anomalies.append(
+            "- Duplicate BOM GAV " + ":".join(coordinate) + " is declared by " + ", ".join(paths) + "."
+        )
     managed_rows = []
     for bom in bom_records:
         for group, artifact, version, scope, kind in bom["dependencies"]:
