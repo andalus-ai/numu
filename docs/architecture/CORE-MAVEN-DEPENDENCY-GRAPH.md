@@ -73,21 +73,21 @@ The 77 POMs in the inspected default-branch tree are grouped below. This is a pa
 | Core event | 7 | `core/event/pom.xml` and six child POMs |
 | Core integration | 4 | `core/integration/pom.xml` and three child POMs |
 | Core observability | 4 | `core/observability/pom.xml` and three child POMs |
-| Core reliability | 6 | `core/reliability/pom.xml` and five child POMs |
+| Core reliability | 5 | `core/reliability/pom.xml` and five child POMs |
 | Core cache | 3 | `core/cache/pom.xml` and two child POMs |
 | Core planning | 4 | `core/planning/pom.xml` and three child POMs |
-| Core scope | 6 | `core/scope/pom.xml` and five child POMs |
+| Core scope | 5 | `core/scope/pom.xml` and five child POMs |
 | Core aggregate | 3 | `core/aggregate/pom.xml` and two child POMs |
-| Core runtime / plugin / workflow | 3 | `core/runtime/pom.xml`, `core/runtime-quarkus/pom.xml`, `core/plugin/pom.xml`, `core/workflow/pom.xml` |
+| Core runtime / plugin / workflow | 4 | `core/runtime/pom.xml`, `core/runtime-quarkus/pom.xml`, `core/plugin/pom.xml`, `core/workflow/pom.xml` |
 | Common root / BOM / communication | 3 | `common/pom.xml`, `common/bom/pom.xml`, `common/numou-communication/pom.xml` |
 | Common analytics | 2 | `common/analytics/pom.xml`, `common/analytics/domain/pom.xml` |
 | Common application-platform | 4 | Root aggregator and three child POMs |
 | Common quantity | 3 | Root aggregator, BOM and domain POM |
-| Common scheduling | 5 | Root aggregator, BOM and four child POMs |
+| Common scheduling | 6 | Root aggregator, BOM and four child POMs |
 | Common tenancy | 6 | Root aggregator, BOM and four child POMs |
 | Agent integration | 1 | `common/agent-integration/numou-agent-integration-application/pom.xml` |
 
-**Counting note:** the grouped counts above are a navigation aid; the recursive Git tree's exact total of 77 is authoritative. The Core runtime/plugin/workflow group has four paths, not three.
+**Counting note:** the grouped counts above sum to the recursive Git tree total of 77 POM files. Counts include each aggregator POM and each child POM exactly once.
 
 ## 4. Dependency-graph status
 
