@@ -27,6 +27,7 @@
     </description>
 
     <modules>
+        <module>bom</module>
         <module>analytics</module>
         <module>numou-communication</module>
     </modules>
