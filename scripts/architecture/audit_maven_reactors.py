@@ -126,6 +126,36 @@ def main() -> int:
                                 ":".join(expected) + " but " + parent_rel + " declares " + ":".join(actual) + "."
                             )
 
+    # Dependency-management is a version catalog, not a runtime dependency.
+    # Report managed coordinates separately and compare them with local POM GAVs;
+    # absence locally is informational because extracted capabilities may be published
+    # from independent repositories.
+    local_gavs = {
+        (r["group"], r["artifact"])
+        for r in records
+        if "error" not in r and r["group"] and r["artifact"]
+    }
+    bom_records = [
+        r for r in records
+        if "error" not in r and (
+            r["artifact"].endswith("-bom") or "/bom/" in r["path"]
+        )
+    ]
+    bom_coordinates = {}
+    for bom in bom_records:
+        coordinate = (bom["group"], bom["artifact"], bom["version"])
+        bom_coordinates.setdefault(coordinate, []).append(bom["path"])
+    duplicate_boms = {
+        coordinate: paths for coordinate, paths in bom_coordinates.items()
+        if len(paths) > 1
+    }
+    managed_rows = []
+    for bom in bom_records:
+        for group, artifact, version, scope, kind in bom["dependencies"]:
+            if kind == "managed":
+                locality = "declared in repository" if (group, artifact) in local_gavs else "not declared in this repository"
+                managed_rows.append((bom["path"], group, artifact, version, locality))
+
     aggregators = [r for r in records if "error" not in r and r["modules"]]
     roots = [r for r in aggregators if r["path"] not in referenced]
     lines = [
@@ -159,6 +189,22 @@ def main() -> int:
         for group, artifact, version, scope, kind in r["dependencies"]:
             lines.append("- " + r["path"] + ": " + group + ":" + artifact +
                          ":" + version + " [" + scope + "; " + kind + "]")
+    lines += ["", "## BOM inventory and managed-coordinate audit", ""]
+    lines += [
+        "Dependency-management entries align versions for consumers; they do not create runtime dependencies.",
+        "A coordinate absent from this repository may be published by an extracted capability repository and is therefore informational, not automatically stale.",
+        "",
+        "| BOM POM | Managed coordinate | Version | Local POM evidence |",
+        "|---|---|---|---|",
+    ]
+    for bom_path, group, artifact, version, locality in managed_rows:
+        lines.append("| " + bom_path + " | " + group + ":" + artifact + " | " + version + " | " + locality + " |")
+    lines += ["", "### Duplicate BOM coordinates", ""]
+    for coordinate, paths in sorted(duplicate_boms.items()):
+        lines.append("- " + ":".join(coordinate) + " is declared by " + ", ".join(paths) + ".")
+    if not duplicate_boms:
+        lines.append("- None detected.")
+
     lines += ["", "## Topology anomalies", ""]
     lines += anomalies or ["- None detected by the static path checks."]
     lines += [

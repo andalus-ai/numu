@@ -1,8 +1,8 @@
 # Core Module Inventory — M0 (Live Tree Reconciliation)
 
-- **Status:** Live path inventory reconciled; first Core/Common reactor corrections implemented, Maven verification pending
+- **Status:** Live path inventory reconciled; Core/Common reactor and BOM parent corrections implemented, Maven verification pending
 - **Repository:** `andalus-ai/numu`
-- **Branch:** `chore/core-consolidation-m0c-actions`
+- **Branch:** `chore/core-consolidation-m0d-bom-audit`
 - **Snapshot date:** 2026-11-30
 - **Evidence:** Recursive Git tree (2,445 entries, 77 POM files), `AGENTS.md`, and the POMs cited in `CORE-MAVEN-DEPENDENCY-GRAPH.md`
 
@@ -95,7 +95,7 @@ For every capability repository, record:
 - CI workflow, clean build command and published release;
 - migration state and compatibility/migration notes.
 
-## 7. M0-B / M0-C acceptance status
+## 7. M0-B / M0-C / M0-D acceptance status
 
 - [x] Inspect the recursive Git tree and establish the live POM count.
 - [x] Identify candidate Core and Common aggregator POMs.
@@ -103,8 +103,11 @@ For every capability repository, record:
 - [x] Identify the stale Common parent relative paths.
 - [x] Identify Core module paths that escape the repository.
 - [x] Record the discrepancy between the old source-root matrix and the live tree.
-- [ ] Run the static audit script in a full checkout and verify its generated output.
-- [x] Remove Core aggregator declarations that escaped the repository and include the existing Tenancy source root.\n- [x] Align Common and Tenancy parent coordinates/relative paths with `core/parent/pom.xml`.\n- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
+- [ ] Run the static audit script in a full checkout and verify its generated output, including the BOM inventory.
+- [x] Confirm Core aggregates only in-repository modules and includes the existing Tenancy source root.
+- [x] Align Common and Tenancy BOM parent coordinates/relative paths with their actual parent POMs.
+- [ ] Resolve duplicate BOM GAVs after publication/consumer audit.
+- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
 - [ ] Generate effective POMs and the resolved dependency graph.
 - [ ] Reconcile Tenancy's canonical location and all capability repository migration states.
 - [ ] Verify clean independent builds, publication and consumers before changing source ownership.
