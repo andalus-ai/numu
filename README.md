@@ -28,51 +28,56 @@ These principles describe the intended architecture. Existing modules may still 
 - [Numou Application Platform — M8 operator operations and audited redrive](docs/architecture/NUMOU-APPLICATION-PLATFORM-M8-OPERATOR-OPERATIONS-REDRIVE.md)
 - [Architecture decisions and plans](docs/architecture/)
 
-This repository contains multiple Maven reactor roots; do not assume a single root-level `pom.xml`. Use the relevant module's documented reactor and the repository CI workflow when building or testing changes.
+This repository contains multiple Maven reactor roots; do not assume a single root-level pom.xml. Use the relevant module's documented reactor and the repository CI workflow when building or testing changes.
 
+## Repository and capability ownership
 
-## Numou Modules
+**andalus-ai/numu is Numou Core.** It owns the shared framework/Foundation and the canonical Tenancy implementation. It is not the active source repository for every business capability.
 
-| Name | Repo | Description |
-|------|------|-------------|
-| Core | github.com/andalus-ai/numou | Numou Core module: platform API, tenant installation, etc.  |
-| Advertising | github.com/andalus-ai/numou-advertising | Advertising module |
-| Asset | github.com/andalus-ai/numou-asset |  module |
-| Automotive | github.com/andalus-ai/numou-automotive |  module |
-| Budget | github.com/andalus-ai/numou-budget |  module |
-| Commerce | github.com/andalus-ai/numou-commerce |  module |
-| Construction | github.com/andalus-ai/numou-construction |  module |
-| Content | github.com/andalus-ai/numou-content | Content management module |
-| Corporate | github.com/andalus-ai/numou-corporate | Corporate module |
-| CRM | github.com/andalus-ai/numou-crm | Customer Relationship Management module |
-| Developer Platform | github.com/andalus-ai/numou-developer-platform |  module |
-| Document | github.com/andalus-ai/numou-document | Document management module |
-| Education | github.com/andalus-ai/numou-education | Education module |
-| Events | github.com/andalus-ai/numou-events | Events module |
-| Feedback | github.com/andalus-ai/numou-feedback | Feedback module |
-| Finance | github.com/andalus-ai/numou-finance | Finance module |
-| F&B | github.com/andalus-ai/numou-fnb | Food and Beverage module |
-| Geo | github.com/andalus-ai/numou-geo | Geo module |
-| History | github.com/andalus-ai/numou-history | History module |
-| Identity | github.com/andalus-ai/numou-identity | Identity module |
-| IT | github.com/andalus-ai/numou-it | IT module |
-| Leaderboard | github.com/andalus-ai/numou-leaderboard | Leaderboard module |
-| Logistics | github.com/andalus-ai/numou-logistics | Logistics module |
-| Mobility | github.com/andalus-ai/numou-mobility | Mobility module |
-| Notification | github.com/andalus-ai/numou-notification |  module |
-| Organization | github.com/andalus-ai/numou-organization | Organization module |
-| Product | github.com/andalus-ai/numou-product | Product module |
-| Project | github.com/andalus-ai/numou-project | Project module |
-| Queue | github.com/andalus-ai/numou-queue | Queue module |
-| Reservation | github.com/andalus-ai/numou-reservation | Reservation module |
-| Security | github.com/andalus-ai/numou-security | Security module |
-| Social | github.com/andalus-ai/numou-social | Social module |
-| Supply Chain | github.com/andalus-ai/numou-supply-chain | Supply Chain module |
-| Support | github.com/andalus-ai/numou-support | Support module |
-| Survey | github.com/andalus-ai/numou-survey | Survey module |
-| Workforce | github.com/andalus-ai/numou-workforce | Workforce module |
-| Workspace | github.com/andalus-ai/numou-workspace | Workspace module |
+The initial extraction portfolio is the Core Platform plus the nine capability repositories below. The [Domain Capability Matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md) is normative for ownership and migration status; a repository's existence or a staged source copy does not mean that migration has been accepted.
+
+| Repository | Capability | Ownership |
+|---|---|---|
+| [numu](https://github.com/andalus-ai/numu) | Core + Tenancy | Shared framework, Foundation, common primitives, tenant lifecycle, tenant context, provisioning and isolation contracts |
+| [numou-identity](https://github.com/andalus-ai/numou-identity) | Identity | Canonical person, organization, party, principal references, profiles, contact points and addresses |
+| [numou-security](https://github.com/andalus-ai/numou-security) | Security | Authentication, credentials, sessions, authorization, policy, roles/permissions and security audit |
+| [numou-finance](https://github.com/andalus-ai/numou-finance) | Finance | Money-related business invariants, accounting, ledger, payment, wallet, billing, AR/AP, settlement and Syirkah finance |
+| [numou-commerce](https://github.com/andalus-ai/numou-commerce) | Commerce | Product/catalog, offers, pricing, promotion, cart, checkout, orders, POS, merchant and marketplace lifecycle |
+| [numou-customer](https://github.com/andalus-ai/numou-customer) | Customer | Customer lifecycle, CRM, leads, opportunities, interactions, consent, loyalty and customer projections |
+| [numou-supply-chain](https://github.com/andalus-ai/numou-supply-chain) | Supply Chain | Inventory, warehouse, procurement, purchasing, receiving, fulfillment, manufacturing and quality |
+| [numou-logistics](https://github.com/andalus-ai/numou-logistics) | Logistics | Shipment, parcel, cargo, courier, consignment, dispatch, delivery, tracking, custody and proof of delivery |
+| [numou-mobility](https://github.com/andalus-ai/numou-mobility) | Mobility | Driver/fleet operations, vehicles, trips/rides, dispatch, fare policy and mobility-specific location behavior |
+| [numou-workforce](https://github.com/andalus-ai/numou-workforce) | Workforce | Employee/worker lifecycle, workforce profile, attendance, shifts, leave, scheduling, skills, recruitment and performance |
+
+### Migration status and repository hygiene
+
+- The nine capability repositories are the target ownership portfolio, not an assertion that all nine migrations are complete. Follow the migration evidence and status in the [Domain Capability Matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md).
+- numou-tenancy is a historical/staged copy only. Core's tenancy/ reactor remains canonical; do not develop or publish a competing Tenancy implementation there.
+- Security has a staged transfer, but it is not accepted until its independent clean build, security tests, publication and consumer migration are verified.
+- Identity extraction remains pending according to the matrix. Do not remove its source from Core until the destination and consumers pass the migration criteria.
+- budget/ is currently inventoried as a Finance source root; product/ as a Commerce source root. Their standalone repository names must not create competing ownership for those invariants.
+- Logistics, Mobility and Workforce source roots contain boundaries that require the splits documented in the matrix (notably fleet vs shipment, and scheduled passenger transport vs parcel transport).
+
+### Deferred and later-wave capabilities
+
+The following areas remain in Core/the monorepo or are subject to a later repository decision. Their presence in the wider Andalus/Numou GitHub organization does not make them part of the initial extraction wave or authorize moving their source in this consolidation:
+
+- Advertising, content/CMS, documents and storage;
+- Asset management, automotive, automotive parts and vehicle service;
+- Budget and Product as source roots owned by Finance and Commerce respectively (not separate competing capability owners);
+- Construction, hospitality, restaurant/F&B, education, events, attendee and other industry extensions;
+- Corporate governance, geo primitives and history/timeline;
+- Developer platform and Iket integration;
+- Feedback and survey;
+- IT, queue management and reservation;
+- Leaderboard and social graph;
+- Notification and communication;
+- Project, workspace and knowledge management;
+- Support/ticketing (subject to the Customer/Support ownership decision in the matrix);
+- AI, agents, MCP, analytics and application platform/runtime.
+
+Do not delete, relocate or turn these areas into new cross-repository dependencies as part of a documentation alignment change. Update the matrix and obtain an explicit ownership decision before a later extraction wave.
 
 ## Contributing
 
-Before changing a capability, inspect its existing contract, implementation, tests, and related architecture documents. Follow [AGENTS.md](AGENTS.md) for dependency boundaries, test expectations, and AI-agent safeguards. For architectural changes, explain the ownership decision and update the relevant architecture documentation.
+Before changing code, inspect the owning capability's existing contract, implementation, tests, migrations, build metadata and consumers. Follow [AGENTS.md](AGENTS.md) for dependency boundaries, test expectations and AI-agent safeguards. For architectural changes, explain the ownership decision and update the relevant architecture documentation.
