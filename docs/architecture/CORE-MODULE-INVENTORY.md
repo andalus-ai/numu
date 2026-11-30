@@ -60,7 +60,7 @@ The current Core BOM contains dependency-management entries for multiple capabil
 ## 4. Current Maven topology facts
 
 - `core/pom.xml` is a candidate platform reactor root with parent `core/parent/pom.xml`.
-- `common/pom.xml` is a separate candidate reactor root and declares `analytics` and `numou-communication`.
+- `common/pom.xml` is a separate candidate reactor root and declares `bom`, `analytics` and `numou-communication`.
 - `common/pom.xml` inherits `numou-parent` from `../core/parent/pom.xml`; Tenancy is included in Core from `common/tenancy/`.
 - Quantity and Scheduling aggregators now inherit `numou-parent` from `../../core/parent/pom.xml`.
 - Common, Tenancy, Quantity and Scheduling now each include a capability-scoped BOM module. Their unique BOM coordinates and managed artifact sets are documented in `MAVEN-BOM-OWNERSHIP.md`.
@@ -104,9 +104,9 @@ For every capability repository, record:
 - [x] Identify Core module paths that escape the repository.
 - [x] Record the discrepancy between the old source-root matrix and the live tree.
 - [ ] Run the static audit script in a full checkout and verify unique BOM GAVs and module paths.
-- [ ] Run `tests/architecture/test_maven_bom_ownership.py`.
+- [ ] Run `tests/architecture/test_maven_bom_ownership.py` (also wired into the dedicated GitHub Actions workflow).
 - [x] Confirm Core aggregates only in-repository modules and includes the existing Tenancy source root.
-- [x] Align Common and Tenancy BOM parent coordinates/relative paths with their actual parent POMs.
+- [x] Align Common, Tenancy, Quantity and Scheduling BOM parent coordinates/relative paths with their actual parent POMs.
 - [x] Assign distinct GAVs to Common, Tenancy, Quantity and Scheduling BOMs; retain Core `numou-bom`.
 - [x] Scope each capability BOM to artifacts owned by that capability and include it in its reactor.
 - [ ] Verify publication history and consumer imports before release.
