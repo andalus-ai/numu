@@ -177,7 +177,7 @@ def main() -> int:
         destination.write_text(report, encoding="utf-8")
     else:
         print(report)
-    return 0
+    return 1 if anomalies else 0
 
 
 if __name__ == "__main__":
