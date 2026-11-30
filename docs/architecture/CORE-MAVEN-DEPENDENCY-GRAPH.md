@@ -28,24 +28,7 @@ Coordinates: `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT`
 
 Parent: `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT`, relative path `parent/pom.xml`.
 
-Declared in-repository modules:
-
-- `parent`, `bom`
-- `foundation`, `ecosystem`, `event`, `integration`, `observability`, `reliability`, `cache`, `plugin`
-- `runtime`, `runtime-quarkus`, `workflow`, `scope`, `planning`, `aggregate`
-
-Declared module paths that escape the repository root:
-
-- `../../tenancy`
-- `../../identity`
-- `../../documents`
-- `../../advertising`
-- `../../attendee`
-- `../../feedback`
-- `../../survey`
-- `../../developer-platform`
-
-The latter group must not be silently normalized to a different path. Confirm whether these modules were meant to be separate repositories, previously nested directories, or removed from this reactor. Until then, they are unresolved reactor declarations.
+Declared in-repository modules include `parent`, `bom`, Foundation, ecosystem, event, integration, observability, reliability, cache, plugin, runtime, runtime-quarkus, workflow, scope, planning, aggregate, and the current Tenancy source at `../common/tenancy`. The current POM does not declare sibling-repository paths outside this checkout.
 
 ### `common/pom.xml`
 
