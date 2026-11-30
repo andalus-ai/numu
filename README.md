@@ -19,7 +19,7 @@ These principles describe the intended architecture. Existing modules may still 
 - [ADR-003: Reusable capability modules across deployment topologies](docs/architecture/ADR-003-reusable-capability-modules.md)
 - [Domain capability ownership matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md)
 - [Core module inventory — M0](docs/architecture/CORE-MODULE-INVENTORY.md)
-- [Core dependency matrix — M0](docs/architecture/CORE-DEPENDENCY-MATRIX.md)
+- [Core dependency matrix — M0](docs/architecture/CORE-DEPENDENCY-MATRIX.md)\n- [Core Maven reactor topology and dependency audit](docs/architecture/CORE-MAVEN-DEPENDENCY-GRAPH.md)
 - [Numou Application Platform — M1 foundation and capability architecture audit](docs/architecture/NUMOU-APPLICATION-PLATFORM-M1-FOUNDATION.md)
 - [Numou Application Platform — M2 descriptor and Gamelan workflow contract](docs/architecture/NUMOU-APPLICATION-PLATFORM-M2-DESCRIPTOR-GAMELAN-CONTRACT.md)
 - [Numou Application Platform — M3 manifest validator and capability resolver](docs/architecture/NUMOU-APPLICATION-PLATFORM-M3-VALIDATOR-RESOLVER.md)
@@ -54,7 +54,7 @@ The initial extraction portfolio is the Core Platform plus the nine capability r
 ### Migration status and repository hygiene
 
 - The nine capability repositories are the target ownership portfolio, not an assertion that all nine migrations are complete. Follow the migration evidence and status in the [Domain Capability Matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md).
-- numou-tenancy is a historical/staged copy only. Core's tenancy reactor remains canonical; do not develop or publish a competing Tenancy implementation there.
+- `common/tenancy/` is the current in-repository source path for canonical Core Tenancy and is included by `core/pom.xml`; `numou-tenancy` is a historical/staged copy only. Do not develop or publish a competing Tenancy implementation there.
 - Security has a staged transfer, but it is not accepted until its independent clean build, security tests, publication and consumer migration are verified.
 - Identity extraction remains pending according to the matrix. Do not remove its source from Core until the destination and consumers pass the migration criteria.
 - budget/ is currently inventoried as a Finance source root; product/ as a Commerce source root. Their standalone repository names must not create competing ownership for those invariants.
