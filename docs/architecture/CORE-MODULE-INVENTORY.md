@@ -1,8 +1,8 @@
 # Core Module Inventory — M0 (Live Tree Reconciliation)
 
-- **Status:** Live path inventory reconciled; Core/Common reactor and BOM parent corrections implemented, Maven verification pending
+- **Status:** Live path inventory reconciled; Core/Common reactor, parent and capability BOM ownership corrections implemented, Maven verification pending
 - **Repository:** `andalus-ai/numu`
-- **Branch:** `chore/core-consolidation-m0d-bom-audit`
+- **Branch:** `chore/core-consolidation-m0e-bom-ownership`
 - **Snapshot date:** 2026-11-30
 - **Evidence:** Recursive Git tree (2,445 entries, 77 POM files), `AGENTS.md`, and the POMs cited in `CORE-MAVEN-DEPENDENCY-GRAPH.md`
 
@@ -61,9 +61,9 @@ The current Core BOM contains dependency-management entries for multiple capabil
 
 - `core/pom.xml` is a candidate platform reactor root with parent `core/parent/pom.xml`.
 - `common/pom.xml` is a separate candidate reactor root and declares `analytics` and `numou-communication`.
-- `common/pom.xml` and `common/tenancy/pom.xml` point to `../core/framework/pom.xml`, which is absent from the inspected tree.
-- `core/pom.xml` declares several `../../...` module paths that resolve outside the repository.
-- These are unresolved topology defects. Do not repair them by guessing new paths or reintroducing extracted modules.
+- `common/pom.xml` inherits `numou-parent` from `../core/parent/pom.xml`; Tenancy is included in Core from `common/tenancy/`.
+- Quantity and Scheduling aggregators now inherit `numou-parent` from `../../core/parent/pom.xml`.
+- Common, Tenancy, Quantity and Scheduling now each include a capability-scoped BOM module. Their unique BOM coordinates and managed artifact sets are documented in `MAVEN-BOM-OWNERSHIP.md`.
 - The effective Maven dependency graph has not yet been generated; the current graph document distinguishes declared POM structure from resolved dependency edges.
 
 See `CORE-MAVEN-DEPENDENCY-GRAPH.md` for details.
@@ -95,7 +95,7 @@ For every capability repository, record:
 - CI workflow, clean build command and published release;
 - migration state and compatibility/migration notes.
 
-## 7. M0-B / M0-C / M0-D acceptance status
+## 7. M0-B / M0-C / M0-D / M0-E acceptance status
 
 - [x] Inspect the recursive Git tree and establish the live POM count.
 - [x] Identify candidate Core and Common aggregator POMs.
@@ -103,11 +103,14 @@ For every capability repository, record:
 - [x] Identify the stale Common parent relative paths.
 - [x] Identify Core module paths that escape the repository.
 - [x] Record the discrepancy between the old source-root matrix and the live tree.
-- [ ] Run the static audit script in a full checkout and verify its generated output, including the BOM inventory.
+- [ ] Run the static audit script in a full checkout and verify unique BOM GAVs and module paths.
+- [ ] Run `tests/architecture/test_maven_bom_ownership.py`.
 - [x] Confirm Core aggregates only in-repository modules and includes the existing Tenancy source root.
 - [x] Align Common and Tenancy BOM parent coordinates/relative paths with their actual parent POMs.
-- [ ] Resolve duplicate BOM GAVs after publication/consumer audit.
-- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
+- [x] Assign distinct GAVs to Common, Tenancy, Quantity and Scheduling BOMs; retain Core `numou-bom`.
+- [x] Scope each capability BOM to artifacts owned by that capability and include it in its reactor.
+- [ ] Verify publication history and consumer imports before release.
+- [ ] Run Maven validation on Core, Common, Tenancy, Quantity and Scheduling reactors.
 - [ ] Generate effective POMs and the resolved dependency graph.
 - [ ] Reconcile Tenancy's canonical location and all capability repository migration states.
 - [ ] Verify clean independent builds, publication and consumers before changing source ownership.
@@ -117,6 +120,6 @@ For every capability repository, record:
 - Do not delete, relocate or rename source modules during this inventory milestone.
 - Do not add placeholder Maven dependencies for unpublished artifacts.
 - Do not make Core depend on all capability repositories.
-- Do not change package names or artifact coordinates as part of inventory.
+- Keep the Core `numou-bom` coordinate stable; capability BOMs use distinct artifactIds. Any future published-coordinate change requires consumer inventory and a compatibility plan.
 - Do not mark a capability Migrated or Verified without independent repository and consumer evidence.
 - Do not claim Maven validation, tests or CI passed until run results are available.
