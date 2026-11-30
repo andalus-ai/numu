@@ -1,0 +1,38 @@
+name: Maven BOM architecture
+
+on:
+  pull_request:
+    paths:
+      - "core/**"
+      - "common/**"
+      - "scripts/architecture/audit_maven_reactors.py"
+      - "tests/architecture/test_maven_bom_ownership.py"
+      - ".github/workflows/maven-bom-architecture.yml"
+      - "docs/architecture/MAVEN-BOM-OWNERSHIP.md"
+  push:
+    branches: [main]
+    paths:
+      - "core/**"
+      - "common/**"
+      - "scripts/architecture/audit_maven_reactors.py"
+      - "tests/architecture/test_maven_bom_ownership.py"
+      - ".github/workflows/maven-bom-architecture.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bom-ownership:
+    name: BOM ownership architecture tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify BOM ownership and reactor inclusion
+        run: python -m unittest discover -s tests/architecture -p "test_maven_bom_ownership.py" -v
+      - name: Run declared Maven topology audit
+        run: python scripts/architecture/audit_maven_reactors.py --output /tmp/maven-reactor-audit.md
