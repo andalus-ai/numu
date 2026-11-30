@@ -33,9 +33,13 @@ def parse_pom(path: Path) -> dict:
         return {"path": path.relative_to(ROOT).as_posix(), "error": str(exc)}
 
     parent = root.find("m:parent", NS)
-    parent_rel = value(parent, "m:relativePath")
-    if parent is not None and parent_rel is None:
+    relative_path_node = parent.find("m:relativePath", NS) if parent is not None else None
+    if parent is None:
+        parent_rel = None
+    elif relative_path_node is None:
         parent_rel = "../pom.xml"
+    else:
+        parent_rel = (relative_path_node.text or "").strip() or None
     modules = [x.text.strip() for x in root.findall("m:modules/m:module", NS) if x.text]
     deps = []
     for dep in root.findall("m:dependencies/m:dependency", NS):
