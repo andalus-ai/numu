@@ -6,9 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 EXPECTED_BOMS = {
-    "core/bom/pom.xml": ("numou-bom", None, {
-        None,
-    }),
+    "core/bom/pom.xml": ("numou-bom", None, None),
     "common/bom/pom.xml": ("numou-common-bom", "numou-common", {
         "numou-analytics-domain", "numou-communication-domain",
     }),
