@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Validate top-level Maven capability reactors resolve the tracked framework parent."""
+"""Validate top-level Maven reactors resolve the tracked shared build parent."""
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
-EXPECTED = ROOT / "core" / "framework" / "pom.xml"
+EXPECTED = ROOT / "core" / "parent" / "pom.xml"
 errors = []
 checked = 0
 
 if not EXPECTED.is_file():
-    errors.append("Expected framework parent is missing: core/framework/pom.xml")
+    errors.append("Expected shared Maven parent is missing: core/parent/pom.xml")
 
 for pom in sorted(ROOT.glob("*/pom.xml")):
     try:
@@ -25,7 +25,7 @@ for pom in sorted(ROOT.glob("*/pom.xml")):
         continue
     artifact = parent.findtext("m:artifactId", default="", namespaces=NS)
     group = parent.findtext("m:groupId", default="", namespaces=NS)
-    if group != "tech.kayys.numou" or artifact != "numou-framework":
+    if group != "tech.kayys.numou" or artifact != "numou-parent":
         continue
 
     checked += 1
@@ -53,7 +53,7 @@ for pom in sorted(ROOT.glob("*/pom.xml")):
     if resolved != EXPECTED.resolve():
         errors.append(
             f"{pom.relative_to(ROOT)}: expected shared parent at "
-            f"core/framework/pom.xml, got {resolved.relative_to(ROOT)}"
+            f"core/parent/pom.xml, got {resolved.relative_to(ROOT)}"
         )
 
 if checked == 0:
@@ -65,4 +65,4 @@ if errors:
         print(f" - {error}", file=sys.stderr)
     sys.exit(1)
 
-print(f"Maven module topology check passed: {checked} top-level capability reactors use core/framework/pom.xml.")
+print(f"Maven module topology check passed: {checked} top-level Maven reactors use core/parent/pom.xml.")
