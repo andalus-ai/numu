@@ -1,7 +1,7 @@
 # Maven Reactor Topology — M0-B
 
-- **Status:** Static POM/tree inspection; Maven effective-POM graph and builds not yet run
-- **Repository snapshot:** `andalus-ai/numu`, default branch `main`, inspected 2026-11-30
+- **Status:** Static POM/tree inspection plus first reactor/parent corrections; Maven effective-POM graph and builds not yet run
+- **Baseline inspected:** `andalus-ai/numu` default branch `main`, 2026-11-30; implementation changes recorded on `chore/core-consolidation-m0c-actions`
 - **Tool evidence:** Git tree contains 2,445 entries and 77 files named `pom.xml`
 - **Related tooling:** `scripts/architecture/audit_maven_reactors.py`
 
@@ -15,9 +15,9 @@ The live repository tree differs materially from the source-root inventory inher
 | 77 POM files exist | Recursive tree scan | Inventory must be based on actual paths, not previous source-root counts |
 | Two apparent top-level aggregator roots | `core/pom.xml` and `common/pom.xml` both declare modules and are not declared as child modules by another POM in the inspected tree | Validate them independently before assuming a single reactor |
 | Core is the main platform aggregator | `core/pom.xml` declares parent, BOM, Foundation, event, integration, runtime, workflow, scope, planning and aggregate modules | Keep Core build and platform ownership centered on this reactor |
-| Common has a stale parent path | `common/pom.xml` uses `../core/framework/pom.xml`; the inspected tree has `core/pom.xml` and `core/parent/pom.xml`, but no `core/framework/pom.xml` | Common's parent relationship requires repair or a documented compatibility bridge |
+| Common parent path | Fixed in this branch: `common/pom.xml` now inherits `numou-parent` from `../core/parent/pom.xml` | Parent path now targets the actual shared parent POM; Maven validation remains pending |
 | Tenancy's current source path is under Common | The tree contains `common/tenancy/**`, not a top-level `tenancy/**` directory | The earlier inventory's `tenancy/` canonical path is not supported by this snapshot |
-| Core declares modules outside the repository | `core/pom.xml` uses `../../tenancy`, `../../identity`, `../../documents`, `../../advertising`, `../../attendee`, `../../feedback`, `../../survey` and `../../developer-platform` | These module paths resolve outside the repository from the Core POM directory; Maven cannot treat them as in-repository modules |
+| Core reactor boundary | Fixed in this branch: removed the out-of-repository `../../...` module declarations and added `../common/tenancy` | Extracted repositories are no longer aggregated as sibling checkouts; Tenancy is explicitly included from its current in-repository path |
 | Capability source roots from the old inventory are absent | Top-level directories are only `.github`, `common`, `core`, `docs`, `scripts`, `tests`, and `tools` | Treat prior extraction mappings as intended ownership, not evidence of current source presence |
 
 ## 2. Candidate reactor entry points
@@ -55,7 +55,7 @@ Parent declaration: `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT` with `../c
 
 Declared children: `analytics` and `numou-communication`.
 
-The declared parent path does not exist in the inspected tree. The actual Core root is `core/pom.xml`; its shared parent is `core/parent/pom.xml`. This is a topology defect to resolve deliberately, not by changing paths blindly.
+The parent now resolves to the actual shared parent POM in the Core repository. Maven model validation is still required to confirm the reactor and inherited model.
 
 ### Nested aggregators
 
@@ -89,6 +89,12 @@ The 77 POMs in the inspected default-branch tree are grouped below. This is a pa
 
 **Counting note:** the grouped counts above sum to the recursive Git tree total of 77 POM files. Counts include each aggregator POM and each child POM exactly once.
 
+### Remaining POM defect found during the parallel pass
+
+- `common/tenancy/bom/pom.xml` declares parent coordinates `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT`, while its `../pom.xml` relative path resolves to `common/tenancy/pom.xml`, whose artifactId is `numou-tenancy`.
+- That BOM POM is not listed in the Tenancy aggregator's `<modules>`, and its artifactId `numou-bom` duplicates the Core platform BOM artifactId.
+- This appears to be an orphaned/stale Tenancy BOM, but it is not deleted or renamed in this pass. Confirm whether it should be removed as obsolete or retained as a distinct, explicitly named Tenancy BOM before changing its publication contract.
+
 ## 4. Dependency-graph status
 
 No resolved module-to-module dependency graph is published by this milestone. The POMs contain both actual dependencies and dependency-management entries; those must not be conflated. A complete graph requires Maven model building with profiles and properties resolved, followed by classification of compile, runtime, optional, test, imported-BOM and plugin relationships.
@@ -107,4 +113,4 @@ The Core BOM's dependency-management section contains artifact entries for capab
 
 ## 6. Safety / scope
 
-This milestone is inventory and build-topology evidence only. It does not delete, relocate, rename, or repackage any source module; it does not change public coordinates; and it does not claim that any Maven build or test has passed.
+M0-C makes bounded build-topology changes: it removes out-of-repository capability aggregation, includes the existing Tenancy source from its in-repository path, and aligns Common/Tenancy parent references with the actual shared parent POM. It does not delete, relocate, rename, or repackage source modules; it does not change artifact coordinates; and it does not claim that any Maven build or test has passed.

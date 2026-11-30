@@ -49,19 +49,11 @@
         <module>planning</module>
         <module>aggregate</module>
 
-        <!-- Core platform tenancy: tenant lifecycle and tenant-context contracts. -->
-        <module>../../tenancy</module>
+        <!-- Core-owned Tenancy source currently resides under common/tenancy. -->
+        <module>../common/tenancy</module>
 
-        <!-- Shared business-facing capabilities used by Developer Platform adapters. -->
-        <module>../../identity</module>
-        <module>../../documents</module>
-        <module>../../advertising</module>
-        <module>../../attendee</module>
-        <module>../../feedback</module>
-        <module>../../survey</module>
-
-        <!-- Business-facing developer ecosystem capability -->
-        <module>../../developer-platform</module>
+        <!-- Extracted capabilities are separate repositories and are not aggregated here.
+             Host applications select their published contracts and adapters explicitly. -->
     </modules>
 
     <properties>

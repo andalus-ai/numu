@@ -1,8 +1,8 @@
 # Core Module Inventory — M0 (Live Tree Reconciliation)
 
-- **Status:** Live path inventory reconciled against the inspected default-branch Git tree; migration ownership decisions still require review
+- **Status:** Live path inventory reconciled; first Core/Common reactor corrections implemented, Maven verification pending
 - **Repository:** `andalus-ai/numu`
-- **Branch:** `chore/core-repository-consolidation-m0b`
+- **Branch:** `chore/core-consolidation-m0c-actions`
 - **Snapshot date:** 2026-11-30
 - **Evidence:** Recursive Git tree (2,445 entries, 77 POM files), `AGENTS.md`, and the POMs cited in `CORE-MAVEN-DEPENDENCY-GRAPH.md`
 
@@ -29,8 +29,8 @@ There is no repository-root `pom.xml`. The tree contains 77 POM files.
 | Area | Observed source location | Current interpretation |
 |---|---|---|
 | Core platform | `core/` | Main platform Maven aggregator and technical platform modules |
-| Shared/common | `common/` | Separate POM hierarchy; parent path currently points to missing `core/framework/pom.xml` |
-| Tenancy | `common/tenancy/` | Current source path in this snapshot; conflicts with earlier decision that Core owns canonical Tenancy |
+| Shared/common | `common/` | Separate POM hierarchy; parent now targets `core/parent/pom.xml` through `numou-parent` |
+| Tenancy | `common/tenancy/` | Current source path; now explicitly aggregated by `core/pom.xml` as a Core-owned module |
 | Identity | No matching top-level source root | Prior extraction mapping is not proof of destination repository acceptance |
 | Security | No matching top-level source root | Prior staged-transfer status must be rechecked in `numou-security` |
 | Finance | No matching top-level source root | Finance repository/build/consumer acceptance must be checked separately |
@@ -49,7 +49,7 @@ The intended Core responsibility remains:
 
 - shared Maven parent and Core-owned BOM/version alignment;
 - Foundation primitives and technical framework;
-- tenant context, tenancy lifecycle and platform-level tenancy contracts, subject to reconciling the current `common/tenancy/` source path;
+- tenant context, tenancy lifecycle and platform-level tenancy contracts, currently sourced at `common/tenancy/` and included by the Core reactor;
 - eventing, integration, observability, reliability, cache, plugin, runtime and workflow infrastructure;
 - application composition and platform extension points.
 
@@ -95,7 +95,7 @@ For every capability repository, record:
 - CI workflow, clean build command and published release;
 - migration state and compatibility/migration notes.
 
-## 7. M0-B acceptance status
+## 7. M0-B / M0-C acceptance status
 
 - [x] Inspect the recursive Git tree and establish the live POM count.
 - [x] Identify candidate Core and Common aggregator POMs.
@@ -104,7 +104,7 @@ For every capability repository, record:
 - [x] Identify Core module paths that escape the repository.
 - [x] Record the discrepancy between the old source-root matrix and the live tree.
 - [ ] Run the static audit script in a full checkout and verify its generated output.
-- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
+- [x] Remove Core aggregator declarations that escaped the repository and include the existing Tenancy source root.\n- [x] Align Common and Tenancy parent coordinates/relative paths with `core/parent/pom.xml`.\n- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
 - [ ] Generate effective POMs and the resolved dependency graph.
 - [ ] Reconcile Tenancy's canonical location and all capability repository migration states.
 - [ ] Verify clean independent builds, publication and consumers before changing source ownership.
