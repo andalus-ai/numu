@@ -137,6 +137,13 @@ def main() -> int:
                        " (" + str(parent["relative_path"]) + ")") if parent else "—"
         lines.append("| " + r["path"] + " | " + r["group"] + ":" + r["artifact"] + ":" + r["version"] +
                      " | " + r["packaging"] + " | " + parent_text + " |")
+    lines += ["", "## Declared dependencies and managed coordinates", ""]
+    for r in records:
+        if "error" in r:
+            continue
+        for group, artifact, version, scope, kind in r["dependencies"]:
+            lines.append("- " + r["path"] + ": " + group + ":" + artifact +
+                         ":" + version + " [" + scope + "; " + kind + "]")
     lines += ["", "## Topology anomalies", ""]
     lines += anomalies or ["- None detected by the static path checks."]
     lines += [
