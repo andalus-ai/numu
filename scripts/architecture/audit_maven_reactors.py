@@ -86,6 +86,7 @@ def main() -> int:
     referenced = set()
     module_edges = []
     anomalies = []
+    records_by_path = {r["path"]: r for r in records}
 
     for record in records:
         if "error" in record:
@@ -114,6 +115,16 @@ def main() -> int:
             else:
                 if not parent_path.is_file():
                     anomalies.append("- " + record["path"] + " parent relativePath points to missing " + parent_rel + ".")
+                else:
+                    local_parent = records_by_path.get(parent_rel)
+                    if local_parent and "error" not in local_parent:
+                        expected = (record["parent"]["group"], record["parent"]["artifact"], record["parent"]["version"])
+                        actual = (local_parent["group"], local_parent["artifact"], local_parent["version"])
+                        if all(expected) and expected != actual:
+                            anomalies.append(
+                                "- " + record["path"] + " parent GAV mismatch: expects " +
+                                ":".join(expected) + " but " + parent_rel + " declares " + ":".join(actual) + "."
+                            )
 
     aggregators = [r for r in records if "error" not in r and r["modules"]]
     roots = [r for r in aggregators if r["path"] not in referenced]
