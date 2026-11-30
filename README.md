@@ -31,12 +31,11 @@ These principles describe the intended architecture. Existing modules may still 
 This repository contains multiple Maven reactor roots; do not assume a single root-level `pom.xml`. Use the relevant module's documented reactor and the repository CI workflow when building or testing changes.
 
 
-## Numou Domain Capability
+## Numou Modules
 
 | Name | Repo | Description |
 |------|------|-------------|
 | Core | github.com/andalus-ai/numou | Numou Core module: platform API, tenant installation, etc.  |
-| Finance | github.com/andalus-ai/numou | Finance module |
 | Advertising | github.com/andalus-ai/numou-advertising | Advertising module |
 | Asset | github.com/andalus-ai/numou-asset |  module |
 | Automotive | github.com/andalus-ai/numou-automotive |  module |
