@@ -38,6 +38,8 @@ Parent declaration: `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT` with `../core
 
 Declared children: `bom`, `analytics` and `numou-communication`.
 
+The Common BOM manages only `numou-analytics-domain` and `numou-communication-domain`.
+
 The declared relative path targets the shared parent POM in Core. Maven model validation is still required to confirm the reactor and inherited model.
 
 ### Nested aggregators
@@ -82,7 +84,7 @@ The repository now has five distinct BOM coordinates:
 - Quantity: `tech.kayys.numou:numou-quantity-bom` — Quantity artifacts only.
 - Scheduling: `tech.kayys.numou:numou-scheduling-bom` — Scheduling artifacts only.
 
-The Common, Tenancy, Quantity and Scheduling BOMs are now declared as modules of their owning aggregators. Quantity and Scheduling roots also inherit the actual shared `numou-parent` from `core/parent/pom.xml`. The Core BOM's existing managed catalog is deliberately retained; it is a version catalog, not a runtime dependency graph. See [Maven BOM Ownership](MAVEN-BOM-OWNERSHIP.md).
+The Common, Tenancy, Quantity and Scheduling BOMs are now declared as modules of their owning aggregators. Each capability BOM manages only its own artifacts; the Core catalog remains available separately. Quantity and Scheduling roots also inherit the actual shared `numou-parent` from `core/parent/pom.xml`. The Core BOM's existing managed catalog is deliberately retained; it is a version catalog, not a runtime dependency graph. See [Maven BOM Ownership](MAVEN-BOM-OWNERSHIP.md).
 
 ## 4. Dependency-graph status
 
