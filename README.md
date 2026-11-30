@@ -18,6 +18,8 @@ These principles describe the intended architecture. Existing modules may still 
 - [Numou vs HashMicro — Competitive Audit M0 baseline](docs/architecture/NUMOU-HASHMICRO-COMPETITIVE-AUDIT-M0.md)
 - [ADR-003: Reusable capability modules across deployment topologies](docs/architecture/ADR-003-reusable-capability-modules.md)
 - [Domain capability ownership matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md)
+- [Core module inventory — M0](docs/architecture/CORE-MODULE-INVENTORY.md)
+- [Core dependency matrix — M0](docs/architecture/CORE-DEPENDENCY-MATRIX.md)
 - [Numou Application Platform — M1 foundation and capability architecture audit](docs/architecture/NUMOU-APPLICATION-PLATFORM-M1-FOUNDATION.md)
 - [Numou Application Platform — M2 descriptor and Gamelan workflow contract](docs/architecture/NUMOU-APPLICATION-PLATFORM-M2-DESCRIPTOR-GAMELAN-CONTRACT.md)
 - [Numou Application Platform — M3 manifest validator and capability resolver](docs/architecture/NUMOU-APPLICATION-PLATFORM-M3-VALIDATOR-RESOLVER.md)
