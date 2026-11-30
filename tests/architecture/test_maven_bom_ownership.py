@@ -34,6 +34,13 @@ def child_text(node, path):
 
 
 class MavenBomOwnershipTest(unittest.TestCase):
+    def test_repository_bom_inventory_is_explicit(self):
+        actual = {
+            path.relative_to(ROOT).as_posix()
+            for path in ROOT.rglob("bom/pom.xml")
+        }
+        self.assertEqual(actual, set(EXPECTED_BOMS))
+
     def test_bom_coordinates_are_unique(self):
         coordinates = {}
         for relative in EXPECTED_BOMS:
@@ -51,6 +58,7 @@ class MavenBomOwnershipTest(unittest.TestCase):
                 parent = root.find("m:parent", NS)
                 if expected_parent:
                     self.assertEqual(child_text(parent, "m:artifactId"), expected_parent)
+                    self.assertEqual(child_text(parent, "m:relativePath"), "../pom.xml")
                 if expected_managed is not None:
                     managed = {
                         child_text(dep, "m:artifactId")
