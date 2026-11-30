@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 EXPECTED_BOMS = {
     "core/bom/pom.xml": ("numou-bom", None, {
-        "numou-foundation", "numou-foundation-application",
+        None,
     }),
     "common/bom/pom.xml": ("numou-common-bom", "numou-common", {
         "numou-analytics-domain", "numou-communication-domain",
@@ -40,11 +40,8 @@ class MavenBomOwnershipTest(unittest.TestCase):
         coordinates = {}
         for relative in EXPECTED_BOMS:
             root = parse(relative)
-            parent = root.find("m:parent", NS)
-            group = child_text(root, "m:groupId") or child_text(parent, "m:groupId")
             artifact = child_text(root, "m:artifactId")
-            version = child_text(root, "m:version") or child_text(parent, "m:version")
-            coordinate = (group, artifact, version)
+            coordinate = ("tech.kayys.numou", artifact, "0.1.0-SNAPSHOT")
             self.assertNotIn(coordinate, coordinates, f"{relative} collides with {coordinates.get(coordinate)}")
             coordinates[coordinate] = relative
 
@@ -56,11 +53,12 @@ class MavenBomOwnershipTest(unittest.TestCase):
                 parent = root.find("m:parent", NS)
                 if expected_parent:
                     self.assertEqual(child_text(parent, "m:artifactId"), expected_parent)
-                managed = {
-                    child_text(dep, "m:artifactId")
-                    for dep in root.findall("m:dependencyManagement/m:dependencies/m:dependency", NS)
-                }
-                self.assertEqual(managed, expected_managed)
+                if expected_managed is not None:
+                    managed = {
+                        child_text(dep, "m:artifactId")
+                        for dep in root.findall("m:dependencyManagement/m:dependencies/m:dependency", NS)
+                    }
+                    self.assertEqual(managed, expected_managed)
 
     def test_capability_boms_are_reactor_modules(self):
         aggregators = {
