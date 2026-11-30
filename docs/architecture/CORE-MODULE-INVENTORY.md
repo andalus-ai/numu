@@ -1,106 +1,119 @@
-# Core Module Inventory — M0
+# Core Module Inventory — M0 (Live Tree Reconciliation)
 
-- **Status:** Initial evidence-based inventory; reconciliation required
+- **Status:** Live path inventory reconciled against the inspected default-branch Git tree; migration ownership decisions still require review
 - **Repository:** `andalus-ai/numu`
-- **Branch:** `chore/core-repository-consolidation-m0`
-- **Authority:** `AGENTS.md`, `docs/architecture/DOMAIN-CAPABILITY-MATRIX.md`, and `docs/architecture/CAPABILITY-PACKAGING-AND-COMPOSITION.md`
+- **Branch:** `chore/core-repository-consolidation-m0b`
+- **Snapshot date:** 2026-11-30
+- **Evidence:** Recursive Git tree (2,445 entries, 77 POM files), `AGENTS.md`, and the POMs cited in `CORE-MAVEN-DEPENDENCY-GRAPH.md`
 
-## 1. Purpose
+## 1. Important correction
 
-This inventory identifies which source roots are intended to remain in Numou Core, which roots are assigned to the initial nine capability repositories, and which roots are deferred or need a split review.
+The prior version of this document repeated source roots and POM counts from a 2026-11-12 capability-matrix snapshot. Those roots do not match the live tree inspected for M0-B. In particular, the current repository tree has no top-level `tenancy/`, `identity/`, `security/`, `finance/`, `commerce/`, `supply/`, `logistics/`, `mobility/`, or `workforce/` source roots.
 
-It is a migration-control document, not proof that a source root has already moved. The capability matrix records an observed source-tree snapshot dated 2026-11-12. The source-root counts below are inherited from that snapshot and must be refreshed against the current branch before any source deletion, reactor edit, or migration acceptance.
+Do not use the older counts as current filesystem evidence, and do not infer that every capability repository is fully migrated merely because its former source root is absent. Source presence, repository ownership, published artifacts, consumers, and migration acceptance are separate facts.
 
-## 2. Core ownership decision
+## 2. Live repository layout
 
-`andalus-ai/numu` is the canonical owner of:
+The inspected tree has these top-level directories:
 
-- `core/framework/`: shared framework, build conventions, Foundation, common technical infrastructure, platform integration and composition infrastructure.
-- `tenancy/`: tenant lifecycle, tenant context, membership-in-tenant, provisioning and isolation contracts.
+- `.github/`
+- `common/`
+- `core/`
+- `docs/`
+- `scripts/`
+- `tests/`
+- `tools/`
 
-The shared Maven parent and platform BOM are sourced from Core. Foundation artifacts remain owned by Core until a separately approved Foundation extraction. Do not create a competing Tenancy implementation in `numou-tenancy`; the matrix identifies that repository as historical/staged only.
+There is no repository-root `pom.xml`. The tree contains 77 POM files.
 
-## 3. Initial source-root inventory
-
-The following counts and source roots are the matrix's observed M0 snapshot, not a fresh live filesystem scan.
-
-| Destination | Observed source roots | POM count | Inventory disposition |
-|---|---|---:|---|
-| Core | `core/framework/`, `tenancy/` | Tenancy: 6; framework count not stated | Retain canonical platform and tenancy ownership |
-| numou-identity | `identity/`, `organization/` | 11 | Target extraction; verify party, organization and tenant-membership boundaries |
-| numou-security | `security/` | 14 | Staged transfer; independent build/publication/consumer acceptance pending |
-| numou-finance | `finance/`, `budget/` | 85 | Target extraction; inventory financial primitives, budgets and consumers |
-| numou-commerce | `commerce/`, `product/` | 57 | Target extraction; preserve catalog/product and commerce lifecycle ownership |
-| numou-customer | `crm/`, `support/` | 11 | Target extraction; review support/ticketing boundary and Identity references |
-| numou-supply-chain | `supply/` | 19 | Target extraction; inventory inventory, purchasing, fulfillment and warehouse |
-| numou-logistics | `logistics/` | 6 | Target extraction; split fleet/driver ownership from shipment/courier ownership |
-| numou-mobility | `mobility/`, `transport/` | 21 | Target extraction; keep scheduled passenger transport distinct from parcel shipment |
-| numou-workforce | `workforce/`, `talent/` | 17 | Target extraction; verify talent/recruitment and marketplace boundaries |
-
-## 4. Deferred and split-review roots
-
-| Source root | Decision | Required follow-up |
+| Area | Observed source location | Current interpretation |
 |---|---|---|
-| `geo/` | Deferred shared Foundation contract | Define provider-neutral geo primitives separately from mobility location/trip behavior |
-| `vehicle-service/` | Deferred industry extension | Keep workshop/service-order lifecycle distinct from fleet operations |
-| `asset/` | Deferred asset-management capability | Decide shared asset ownership without conflating it with inventory |
-| `automotive-parts/`, `automotive-parts-purchasing/` | Deferred automotive extension | Reuse Supply Chain contracts; preserve automotive-specific policies |
-| `restaurant/`, `hospitality/` | Deferred industry extensions | Compose Commerce, Finance, Workforce and reservation contracts |
-| `reservation/`, `events/`, `attendee/` | Deferred capability decision | Define booking, admission entitlement and attendee lifecycle ownership |
-| `corporate/` | Deferred corporate governance extension | Review against canonical Identity Organization |
-| `feedback/`, `survey/`, `notification/`, `documents/`, `document/`, `workspace/`, `project/`, `queue-management/`, `developer-platform/`, `application-platform/`, `agent-integration/` | Deferred | Remain in Core until a later ownership decision and migration plan |
-| `transport/` | Mobility target, distinct sub-capability | Preserve passenger transport semantics and contracts |
-| `talent/` | Workforce target, distinct sub-capability | Preserve talent/recruitment lifecycle and marketplace contracts |
+| Core platform | `core/` | Main platform Maven aggregator and technical platform modules |
+| Shared/common | `common/` | Separate POM hierarchy; parent path currently points to missing `core/framework/pom.xml` |
+| Tenancy | `common/tenancy/` | Current source path in this snapshot; conflicts with earlier decision that Core owns canonical Tenancy |
+| Identity | No matching top-level source root | Prior extraction mapping is not proof of destination repository acceptance |
+| Security | No matching top-level source root | Prior staged-transfer status must be rechecked in `numou-security` |
+| Finance | No matching top-level source root | Finance repository/build/consumer acceptance must be checked separately |
+| Commerce | No matching top-level source root | Commerce repository/build/consumer acceptance must be checked separately |
+| Customer | No matching top-level source root | Customer repository/build/consumer acceptance must be checked separately |
+| Supply Chain | No matching top-level source root | Supply Chain repository/build/consumer acceptance must be checked separately |
+| Logistics | No matching top-level source root | Logistics repository/build/consumer acceptance must be checked separately |
+| Mobility | No matching top-level source root | Mobility repository/build/consumer acceptance must be checked separately |
+| Workforce | No matching top-level source root | Workforce repository/build/consumer acceptance must be checked separately |
 
-Social Graph is a shared platform concern in the current matrix and is not to be absorbed into Identity or Security merely because an adapter exists in Security. The matrix specifically notes a `social-graph-adapter` under Security as adapter code, not graph-domain ownership.
+The exact Maven POM paths and declared reactor relationships are recorded in `CORE-MAVEN-DEPENDENCY-GRAPH.md`. The live POM scan is available through `scripts/architecture/audit_maven_reactors.py`.
 
-## 5. Migration status vocabulary
+## 3. Core boundary — target decision, not current path evidence
 
-Use only these states in subsequent inventory updates:
+The intended Core responsibility remains:
 
-1. **Not inventoried** — source path and consumers not yet enumerated.
-2. **Inventoried** — source modules, Maven coordinates and consumers recorded.
-3. **Staged** — destination contains a transfer, but acceptance gates are incomplete.
-4. **Migrated** — source is no longer authoritative and consumers use destination contracts.
+- shared Maven parent and Core-owned BOM/version alignment;
+- Foundation primitives and technical framework;
+- tenant context, tenancy lifecycle and platform-level tenancy contracts, subject to reconciling the current `common/tenancy/` source path;
+- eventing, integration, observability, reliability, cache, plugin, runtime and workflow infrastructure;
+- application composition and platform extension points.
+
+Core must not become a catch-all for extracted business capabilities. It must not regain private domain implementations from Identity, Security, Finance, Commerce, Customer, Supply Chain, Logistics, Mobility or Workforce merely to simplify a build.
+
+The current Core BOM contains dependency-management entries for multiple capability artifacts. These entries must be reviewed individually: dependency management is not the same as a runtime dependency, but stale or unpublished coordinates still create maintenance and consumer risks.
+
+## 4. Current Maven topology facts
+
+- `core/pom.xml` is a candidate platform reactor root with parent `core/parent/pom.xml`.
+- `common/pom.xml` is a separate candidate reactor root and declares `analytics` and `numou-communication`.
+- `common/pom.xml` and `common/tenancy/pom.xml` point to `../core/framework/pom.xml`, which is absent from the inspected tree.
+- `core/pom.xml` declares several `../../...` module paths that resolve outside the repository.
+- These are unresolved topology defects. Do not repair them by guessing new paths or reintroducing extracted modules.
+- The effective Maven dependency graph has not yet been generated; the current graph document distinguishes declared POM structure from resolved dependency edges.
+
+See `CORE-MAVEN-DEPENDENCY-GRAPH.md` for details.
+
+## 5. Capability migration status
+
+Use these states, and attach repository-specific evidence before advancing any capability:
+
+1. **Not inventoried** — source path, POMs, consumers and contracts not enumerated.
+2. **Inventoried** — source modules, Maven coordinates, APIs, persistence and consumers recorded.
+3. **Staged** — destination has a transfer, but independent acceptance gates are incomplete.
+4. **Migrated** — destination is authoritative and consumers use destination contracts.
 5. **Verified** — clean independent build, publication, compatibility, tests and CI evidence recorded.
 
-A directory copy or merged transfer PR is not equivalent to Migrated or Verified.
+A missing source directory in this repository does not prove Migrated or Verified. A merged transfer PR does not prove a published artifact or migrated consumers.
 
-## 6. Required per-module evidence
+## 6. Required evidence for each extracted capability
 
-For every Maven module in each source root, record:
+For every capability repository, record:
 
-- source path, `pom.xml`, groupId, artifactId, version, packaging and parent;
-- destination repository and destination artifact/module;
-- all in-repository and known external consumers;
-- compile, runtime, optional and test dependencies;
+- canonical repository and source commit;
+- Maven reactor roots, GAVs, parents and published artifacts;
 - public Java APIs, SPIs, REST/RPC endpoints and event schemas;
+- compile, runtime, optional, test and dependency-management relationships;
+- in-repository and external consumers;
 - persistence tables, migrations, transaction ownership and tenant isolation;
 - outbox/inbox, idempotency, replay and audit behavior;
 - unit, integration, architecture and contract tests;
-- CI workflow and build command;
-- migration state, source commit, destination commit/PR and release version.
+- CI workflow, clean build command and published release;
+- migration state and compatibility/migration notes.
 
-Do not infer module-level dependencies from directory names or capability-level ownership. Inspect the POMs and source imports before recording an edge.
+## 7. M0-B acceptance status
 
-## 7. M0 acceptance gates
-
-- [ ] Refresh source-root list and POM counts from the current branch.
-- [ ] Enumerate every Maven reactor root and its aggregator modules.
-- [ ] Export all Maven coordinates and parent relationships.
-- [ ] Build a module-to-module dependency graph from effective POMs.
-- [ ] Identify all references to the old relative parent path `../core/framework/pom.xml`.
-- [ ] Identify modules whose dependencies are only available through the old monorepo reactor.
-- [ ] Map database migrations, event contracts and API consumers for each extraction group.
-- [ ] Reconcile staged Security and Tenancy copies against canonical source.
-- [ ] Record exact migration state for each module and capability.
-- [ ] Attach clean-build and CI evidence before changing source ownership.
+- [x] Inspect the recursive Git tree and establish the live POM count.
+- [x] Identify candidate Core and Common aggregator POMs.
+- [x] Inspect Core parent and aggregator declarations.
+- [x] Identify the stale Common parent relative paths.
+- [x] Identify Core module paths that escape the repository.
+- [x] Record the discrepancy between the old source-root matrix and the live tree.
+- [ ] Run the static audit script in a full checkout and verify its generated output.
+- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
+- [ ] Generate effective POMs and the resolved dependency graph.
+- [ ] Reconcile Tenancy's canonical location and all capability repository migration states.
+- [ ] Verify clean independent builds, publication and consumers before changing source ownership.
 
 ## 8. Safety constraints
 
-- Do not delete or relocate source modules during M0 inventory.
+- Do not delete, relocate or rename source modules during this inventory milestone.
 - Do not add placeholder Maven dependencies for unpublished artifacts.
-- Do not add every capability BOM to the Core platform BOM.
 - Do not make Core depend on all capability repositories.
 - Do not change package names or artifact coordinates as part of inventory.
-- Do not claim a repository migration is complete without satisfying the matrix's migration acceptance criteria.
+- Do not mark a capability Migrated or Verified without independent repository and consumer evidence.
+- Do not claim Maven validation, tests or CI passed until run results are available.
