@@ -7,6 +7,7 @@ on:
       - "common/**"
       - "scripts/architecture/audit_maven_reactors.py"
       - "tests/architecture/test_maven_bom_ownership.py"
+      - "tools/verify-module-topology.py"
       - ".github/workflows/maven-bom-architecture.yml"
       - "docs/architecture/MAVEN-BOM-OWNERSHIP.md"
   push:
@@ -34,3 +35,5 @@ jobs:
           python-version: "3.12"
       - name: Verify BOM ownership and reactor inclusion
         run: python -m unittest discover -s tests/architecture -p "test_maven_bom_ownership.py" -v
+      - name: Verify top-level shared-parent resolution
+        run: python tools/verify-module-topology.py
