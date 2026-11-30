@@ -96,6 +96,17 @@ For instance, Shipment remains the owner of shipment lifecycle and parcel custod
 
 ## 7. Versioning and distribution
 
+### Maven BOM boundaries
+
+- The shared Maven parent defines build conventions; it is not a capability BOM.
+- The Core `numou-bom` remains the broad platform/composition version catalog for compatibility.
+- A capability BOM manages only artifacts published by that capability and must have a unique Maven GAV.
+- Importing a BOM does not add its managed artifacts as dependencies. Product applications still declare the exact capability artifacts they use.
+- Do not copy the entire Core BOM into every capability BOM. Consumers may import the Core catalog and one or more capability BOMs deliberately.
+- Before renaming a published BOM coordinate, inventory consumers and provide a deprecation/migration path.
+
+See [Maven BOM Ownership](MAVEN-BOM-OWNERSHIP.md) for the current repository-specific BOM map.
+
 - Publish only APIs, SPIs, events, and configuration keys that consumers are intended to rely on.
 - Treat internal classes, database tables, migration filenames, and package-private implementation as non-contractual.
 - Version public HTTP/event schemas independently when necessary; document compatibility and deprecation windows.
