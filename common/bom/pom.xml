@@ -9,7 +9,7 @@
         <groupId>tech.kayys.numou</groupId>
         <artifactId>numou-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../core/parent/pom.xml</relativePath>
+        <relativePath>../../core/parent/pom.xml</relativePath>
     </parent>
 
     <artifactId>numou-bom</artifactId>
