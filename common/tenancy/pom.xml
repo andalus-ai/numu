@@ -22,6 +22,7 @@
     </description>
 
     <modules>
+        <module>bom</module>
         <module>tenancy-domain</module>
         <module>tenancy-spi</module>
         <module>tenancy-application</module>
