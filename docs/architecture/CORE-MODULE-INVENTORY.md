@@ -104,7 +104,10 @@ For every capability repository, record:
 - [x] Identify Core module paths that escape the repository.
 - [x] Record the discrepancy between the old source-root matrix and the live tree.
 - [ ] Run the static audit script in a full checkout and verify its generated output, including the BOM inventory.
-- [x] Remove Core aggregator declarations that escaped the repository and include the existing Tenancy source root.\n- [x] Align Common and Tenancy parent coordinates/relative paths with `core/parent/pom.xml`.\n- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
+- [x] Confirm Core aggregates only in-repository modules and includes the existing Tenancy source root.
+- [x] Align Common and Tenancy BOM parent coordinates/relative paths with their actual parent POMs.
+- [ ] Resolve duplicate BOM GAVs after publication/consumer audit.
+- [ ] Run Maven validation on each candidate reactor after path/parent decisions.
 - [ ] Generate effective POMs and the resolved dependency graph.
 - [ ] Reconcile Tenancy's canonical location and all capability repository migration states.
 - [ ] Verify clean independent builds, publication and consumers before changing source ownership.
