@@ -2,8 +2,8 @@ package tech.kayys.numou.aggregate.persistence;
 
 import tech.kayys.numou.reliability.adapter.json.JsonDomainEvent;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import io.smallrye.mutiny.Uni;
 import tech.kayys.numou.event.domain.EventEnvelope;
 import tech.kayys.numou.event.domain.identifier.CorrelationId;
