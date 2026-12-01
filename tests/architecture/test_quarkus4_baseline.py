@@ -48,6 +48,14 @@ class Quarkus4BaselineTest(unittest.TestCase):
         self.assertIn("WRITE_BIGDECIMAL_AS_PLAIN", source)
         self.assertIn("FAIL_ON_UNKNOWN_PROPERTIES", source)
 
+    def test_no_legacy_jackson2_core_or_databind_imports_remain(self):
+        legacy = ("com.fasterxml.jackson.core.", "com.fasterxml.jackson.databind.")
+        for path in (ROOT / "core").rglob("*.java"):
+            source = path.read_text(encoding="utf-8")
+            with self.subTest(path=path.relative_to(ROOT)):
+                self.assertFalse(any(package in source for package in legacy),
+                                 "Jackson 2 core/databind import remains")
+
     def test_no_jackson2_databind_dependencies_remain_in_core_poms(self):
         for path in (ROOT / "core").rglob("pom.xml"):
             source = path.read_text(encoding="utf-8")
