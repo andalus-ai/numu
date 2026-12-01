@@ -1,30 +1,28 @@
 package tech.kayys.numou.reliability.adapter.json;
 
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.databind.DeserializationFeature;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import tools.jackson.core.StreamWriteFeature;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.cfg.JsonNodeFeature;
 
 /**
- * The one ObjectMapper configuration every service must use for money-carrying JSON (events, snapshots, API bodies).
+ * Applies the shared JSON compatibility policy for money-carrying payloads
+ * (events, snapshots and API bodies) to the immutable Jackson 3 mapper builder.
  *
  * <ul>
- *   <li><b>Exact BigDecimals.</b> By default Jackson's tree model strips trailing zeros, so {@code 28000} round-trips as
- *       {@code 2.8E+4}: a different scale, unequal under {@code BigDecimal.equals}, and unreadable in an API response.</li>
- *   <li><b>Plain notation</b> when writing ({@code 28000}, never {@code 2.8E+4}).</li>
- *   <li><b>Unknown properties are ignored</b> so a rolling deployment that adds a field to a stored snapshot does not break
- *       instances still running the previous version. New snapshot fields must therefore be nullable or defaulted.</li>
+ *   <li>Preserve BigDecimal scale in tree nodes.</li>
+ *   <li>Write BigDecimal values in plain notation, never scientific notation.</li>
+ *   <li>Ignore unknown properties so rolling deployments can read older snapshots.</li>
  * </ul>
  */
 public final class JsonMapperConfig {
 
     private JsonMapperConfig() { }
 
-    @SuppressWarnings("deprecation")
-    public static ObjectMapper apply(ObjectMapper mapper) {
-        mapper.setNodeFactory(JsonNodeFactory.withExactBigDecimals(true));
-        mapper.configure(JsonGenerator.Feature.WRITE_BIGDECIMAL_AS_PLAIN, true);
-        mapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        return mapper;
+    public static JsonMapper.Builder apply(JsonMapper.Builder builder) {
+        return builder
+                .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
+                .configure(StreamWriteFeature.WRITE_BIGDECIMAL_AS_PLAIN, true)
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     }
 }

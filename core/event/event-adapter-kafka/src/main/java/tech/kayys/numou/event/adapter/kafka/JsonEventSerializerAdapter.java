@@ -1,9 +1,9 @@
 package tech.kayys.numou.event.adapter.kafka;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import tech.kayys.numou.event.domain.BusinessEvent;
@@ -15,7 +15,6 @@ import tech.kayys.numou.event.domain.valueobject.EventMetadata;
 import tech.kayys.numou.event.domain.valueobject.EventVersion;
 import tech.kayys.numou.event.spi.port.EventSerializerPort;
 
-import java.io.IOException;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -64,7 +63,7 @@ public class JsonEventSerializerAdapter implements EventSerializerPort {
             putNullable(meta, "traceId", metadata.traceId());
             root.set("payload", mapper.valueToTree(envelope.payload()));
             return mapper.writeValueAsString(root);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Unable to serialize business event envelope", e);
         }
     }
@@ -119,10 +118,8 @@ public class JsonEventSerializerAdapter implements EventSerializerPort {
                 throw new IllegalArgumentException("Payload contract identity does not match envelope");
             }
             return new EventEnvelope<>(metadata, version, payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Malformed event wire payload", e);
-        } catch (IOException e) {
-            throw new IllegalArgumentException("Unable to read event wire payload", e);
         }
     }
 

@@ -1,6 +1,6 @@
 package tech.kayys.numou.reliability.adapter.json;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import tech.kayys.numou.event.domain.BusinessEvent;
 import tech.kayys.numou.event.domain.valueobject.EventVersion;
 

@@ -1,8 +1,9 @@
 package tech.kayys.numou.aggregate.persistence;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
+import tools.jackson.databind.ser.std.ToStringSerializer;
 import io.smallrye.mutiny.Uni;
 import org.junit.jupiter.api.Test;
 import tech.kayys.numou.foundation.domain.event.DomainEvent;
@@ -31,7 +32,7 @@ class OutboxDomainEventSinkTest {
     }
 
     // The production mapper has JavaTimeModule; here a minimal Instant serializer stands in for it.
-    final ObjectMapper mapper = new ObjectMapper().registerModule(new SimpleModule().addSerializer(Instant.class, ToStringSerializer.instance));
+    final ObjectMapper mapper = JsonMapper.builder().addModule(new SimpleModule().addSerializer(Instant.class, ToStringSerializer.instance)).build();
     final MemStore store = new MemStore();
     final UUID tenant = UUID.randomUUID();
     final OutboxDomainEventSink sink = new OutboxDomainEventSink(store, mapper, () -> "host-7", () -> "corr-42");

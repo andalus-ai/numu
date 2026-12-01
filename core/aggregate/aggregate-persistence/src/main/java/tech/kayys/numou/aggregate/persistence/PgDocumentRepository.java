@@ -1,7 +1,7 @@
 package tech.kayys.numou.aggregate.persistence;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.smallrye.mutiny.Uni;
 import org.hibernate.query.TypedParameterValue;
@@ -26,7 +26,7 @@ import java.util.function.Function;
  * <p>Uses the Hibernate Reactive session (not a second pool) so every statement runs in the caller's
  * unit-of-work transaction, which is what makes aggregate + outbox atomic.
  *
- * @param <S> snapshot record (plain types only; JavaTimeModule must be registered on the ObjectMapper)
+ * @param <S> snapshot record (plain types only; java.time support is provided by Jackson 3 databind)
  */
 public abstract class PgDocumentRepository<A extends VersionedAggregate<ID>, ID extends DomainId<UUID>, S>
         implements VersionedRepository<A, ID> {
@@ -150,7 +150,7 @@ public abstract class PgDocumentRepository<A extends VersionedAggregate<ID>, ID 
             final A aggregate = fromSnapshot.apply(snapshot);
             aggregate.markStored(Long.parseLong(versionAndDoc.substring(0, sep)));
             return aggregate;
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Corrupt " + kind + " document", e);
         }
     }
@@ -161,7 +161,7 @@ public abstract class PgDocumentRepository<A extends VersionedAggregate<ID>, ID 
      * that bound an already-serialized document as a JSON scalar.
      */
     static <T> T decodeSnapshot(String json, Class<T> snapshotType, ObjectMapper mapper)
-            throws JsonProcessingException {
+            throws JacksonException {
         var node = mapper.readTree(json);
         if (node != null && node.isTextual()) {
             node = mapper.readTree(node.textValue());
@@ -175,7 +175,7 @@ public abstract class PgDocumentRepository<A extends VersionedAggregate<ID>, ID 
     private String write(S snapshot) {
         try {
             return mapper.writeValueAsString(snapshot);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("Cannot serialise " + kind, e);
         }
     }
