@@ -1,44 +1,50 @@
 package tech.kayys.numou.plugin.application.manifest;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import com.networknt.schema.Error;
+import com.networknt.schema.InputFormat;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
+import com.networknt.schema.serialization.JsonMapperFactory;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.util.*;
 
 public final class ApplicationManifestValidator {
     private final ObjectMapper mapper;
-    private final JsonSchema schema;
+    private final Schema schema;
 
     public ApplicationManifestValidator(InputStream schemaDocument) {
-        this(new ObjectMapper(), schemaDocument);
+        this(JsonMapperFactory.getInstance(), schemaDocument);
     }
 
     public ApplicationManifestValidator(ObjectMapper mapper, InputStream schemaDocument) {
         this.mapper = Objects.requireNonNull(mapper);
         Objects.requireNonNull(schemaDocument, "Schema document is required");
-        this.schema = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(schemaDocument);
+        this.schema = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
+                .getSchema(schemaDocument);
     }
 
     public ApplicationManifest validate(String json, Set<String> knownPermissions) {
         Objects.requireNonNull(knownPermissions, "Known permission catalog is required");
         final JsonNode root;
-        try { root = mapper.readTree(json); }
-        catch (IOException | RuntimeException e) {
+        try {
+            root = mapper.readTree(json);
+        } catch (RuntimeException e) {
             throw new ManifestValidationException(List.of("Invalid JSON: " + e.getMessage()));
         }
-        if (root == null || !root.isObject())
+        if (root == null || !root.isObject()) {
             throw new ManifestValidationException(List.of("Manifest root must be an object"));
+        }
 
         List<String> violations = new ArrayList<>();
-        schema.validate(root).stream().map(ValidationMessage::getMessage).sorted().forEach(violations::add);
-        if (!violations.isEmpty()) throw new ManifestValidationException(violations);
+        schema.validate(root).stream().map(Error::getMessage).sorted().forEach(violations::add);
+        if (!violations.isEmpty()) {
+            throw new ManifestValidationException(violations);
+        }
 
         JsonNode metadata = root.path("metadata");
         JsonNode requires = root.path("requires");
@@ -53,27 +59,44 @@ public final class ApplicationManifestValidator {
 
         Set<String> permissions = new TreeSet<>();
         root.path("permissions").forEach(p -> permissions.add(p.asText()));
-        for (String permission : permissions)
-            if (!knownPermissions.contains(permission)) violations.add("Unknown permission: " + permission);
+        for (String permission : permissions) {
+            if (!knownPermissions.contains(permission)) {
+                violations.add("Unknown permission: " + permission);
+            }
+        }
 
         List<NavigationContribution> navigation = new ArrayList<>();
         Set<String> navigationIds = new HashSet<>();
         JsonNode nav = root.path("contributions").path("navigation");
-        if (nav.isArray()) for (JsonNode n : nav) {
-            String id = n.path("id").asText();
-            String permission = n.path("requiredPermission").asText();
-            if (!navigationIds.add(id)) violations.add("Duplicate navigation contribution ID: " + id);
-            if (!permissions.contains(permission))
-                violations.add("Navigation permission is not declared by the application: " + permission);
-            navigation.add(new NavigationContribution(id, n.path("label").asText(),
-                    n.path("route").asText(), permission));
+        if (nav.isArray()) {
+            for (JsonNode n : nav) {
+                String id = n.path("id").asText();
+                String permission = n.path("requiredPermission").asText();
+                if (!navigationIds.add(id)) {
+                    violations.add("Duplicate navigation contribution ID: " + id);
+                }
+                if (!permissions.contains(permission)) {
+                    violations.add("Navigation permission is not declared by the application: " + permission);
+                }
+                navigation.add(new NavigationContribution(id, n.path("label").asText(),
+                        n.path("route").asText(), permission));
+            }
         }
-        try { SemanticVersion.parse(metadata.path("version").asText()); }
-        catch (IllegalArgumentException e) { violations.add(e.getMessage()); }
+        try {
+            SemanticVersion.parse(metadata.path("version").asText());
+        } catch (IllegalArgumentException e) {
+            violations.add(e.getMessage());
+        }
         String website = metadata.path("website").asText(null);
-        if (website != null) try {
-            if (!URI.create(website).isAbsolute()) violations.add("metadata.website must be an absolute URI");
-        } catch (IllegalArgumentException e) { violations.add("metadata.website must be a valid URI"); }
+        if (website != null) {
+            try {
+                if (!URI.create(website).isAbsolute()) {
+                    violations.add("metadata.website must be an absolute URI");
+                }
+            } catch (IllegalArgumentException e) {
+                violations.add("metadata.website must be a valid URI");
+            }
+        }
 
         if (!violations.isEmpty()) {
             violations.sort(String::compareTo);
@@ -83,7 +106,6 @@ public final class ApplicationManifestValidator {
                 metadata.path("publisher").asText(), metadata.path("displayName").asText(),
                 required, optional, permissions, navigation);
     }
-
 
     private static void collectCapabilityDeclarations(
             List<CapabilityRequirement> requirements,
@@ -118,7 +140,7 @@ public final class ApplicationManifestValidator {
         });
     }
 
-    private record CapabilityDeclaration(String kind, String contractRange) {}
+    private record CapabilityDeclaration(String kind, String contractRange) { }
 
     private static List<CapabilityRequirement> requirements(
             JsonNode array, String field, List<String> violations) {
