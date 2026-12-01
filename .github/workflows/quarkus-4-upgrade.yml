@@ -50,5 +50,5 @@ jobs:
       - name: Compile and test Quarkus-backed Core dependency closure
         run: >-
           mvn -B -ntp -f core/pom.xml
-          -pl runtime-quarkus,aggregate/aggregate-persistence,reliability/reliability-adapter
+          -pl runtime-quarkus,event/event-adapter-kafka,event/event-adapter-postgres,observability/observability-adapter,planning/planning-postgres-adapter
           -am test
