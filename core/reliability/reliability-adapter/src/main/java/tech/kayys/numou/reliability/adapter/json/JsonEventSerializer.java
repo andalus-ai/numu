@@ -57,7 +57,7 @@ public final class JsonEventSerializer implements EventSerializerPort {
         root.set("payload", mapper.valueToTree(envelope.payload()));
         try {
             return mapper.writeValueAsString(root);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Cannot serialise event " + envelope.eventType(), e);
         }
     }
@@ -86,7 +86,7 @@ public final class JsonEventSerializer implements EventSerializerPort {
                     optional(root, "traceId"));
             final var version = parseVersion(text(root, "eventVersion"));
             return new EventEnvelope<>(meta, version, payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Malformed event JSON", e);
         }
     }
