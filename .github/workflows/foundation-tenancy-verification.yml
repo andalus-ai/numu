@@ -21,7 +21,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: foundation-tenancy-\${{ github.ref }}
+  group: foundation-tenancy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
