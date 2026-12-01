@@ -49,7 +49,7 @@ The dedicated Quarkus upgrade workflow checks:
 
 - Quarkus BOM alignment and Java 21 baseline;
 - the migrated Jackson customizer and money serialization regression tests;
-- compilation and tests for the Quarkus runtime, Event Kafka/PostgreSQL adapters, Observability adapter, and Planning PostgreSQL adapter dependency closures.
+- compilation and tests for the Quarkus runtime, Event Kafka adapter, Observability adapter, and Planning PostgreSQL adapter dependency closures.
 
 The first run showed that `reliability-adapter` cannot resolve `numou-security-spi:0.1.0-SNAPSHOT` because the Security capability source is no longer in this repository and the artifact is not available from the configured package repositories. `aggregate-persistence` depends on that adapter, so both are temporarily excluded from this Quarkus verification command. This is a cross-repository contract/publication prerequisite, not a Quarkus 4 source incompatibility. Do not restore Security source into Core to make the workflow green.
 
