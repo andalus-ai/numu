@@ -31,6 +31,17 @@ public final class ApplicationCapabilityResolver {
         preflightTransitiveDependencies(manifest.requiredCapabilities(), index, selected);
         preflightTransitiveDependencies(manifest.optionalCapabilities(), index, selected);
 
+        // Diagnose cycles from the manifest's declared root order so the message is stable
+        // and points back to the first declared application requirement.
+        Map<String, Integer> cycleState = new HashMap<>();
+        Deque<String> cyclePath = new ArrayDeque<>();
+        List<CapabilityProvider> cycleProbe = new ArrayList<>();
+        for (CapabilityRequirement root : manifest.requiredCapabilities())
+            visit(root.id(), selected, index, cycleState, cyclePath, cycleProbe);
+        for (CapabilityRequirement root : manifest.optionalCapabilities())
+            visit(root.id(), selected, index, cycleState, cyclePath, cycleProbe);
+
+        // Keep actual initialization order deterministic independent of manifest/provider input order.
         List<CapabilityProvider> order = new ArrayList<>();
         Map<String, Integer> state = new HashMap<>();
         Deque<String> path = new ArrayDeque<>();
