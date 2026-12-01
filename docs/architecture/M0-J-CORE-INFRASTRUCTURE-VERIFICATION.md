@@ -1,7 +1,7 @@
 # M0-J: Core Infrastructure Build and Test Gate
 
 - **Status:** CI workflow added; results are reported by GitHub Actions
-- **Scope:** Event, Reliability contracts/application, Observability, Cache, Plugin, Workflow and Runtime
+- **Scope:** Event domain/SPI/adapters, Reliability contracts/application, Observability, Cache, Plugin, Workflow and Runtime
 - **Build root:** `core/pom.xml`
 - **Java:** 21
 - **Related:** ADR-003, Maven Reactor CI Baseline, Core Maven Dependency Graph, M0-G Foundation/Tenancy gate
@@ -16,7 +16,7 @@ M0-J adds bounded compile/test jobs against the actual Core reactor. Each job se
 
 | Group | Selected projects | Scope |
 |---|---|---|
-| Event | Event domain, application, SPI, in-memory adapter, Kafka adapter, PostgreSQL adapter | Transport-neutral event contracts and adapters |
+| Event | Event domain, SPI, in-memory adapter, Kafka adapter, PostgreSQL adapter | Transport-neutral event contracts and adapters |
 | Reliability contracts/application | Reliability API, SPI, application | Idempotency, retry, outbox/inbox contracts and orchestration |
 | Observability | API, application, adapter | Health, telemetry context, metrics/tracing adapters |
 | Cache | API and Caffeine adapter | Tenant-safe cache port and in-process adapter |
@@ -24,12 +24,18 @@ M0-J adds bounded compile/test jobs against the actual Core reactor. Each job se
 
 Every group runs `verify` from the Core aggregator with `-pl` and `-am`. Java compilation, configured unit tests, packaging and Maven verification are therefore part of the gate. Jobs run independently so one infrastructure group's failure does not hide the results from the others.
 
-## Evidence-driven correction
+## Evidence-driven corrections
 
-The existing Quarkus 4 dependency-closure run reached `numou-reliability-api` test compilation and failed because `OutboxEntryDiagnosticTest` imports AssertJ while the module POM did not declare `assertj-core`. M0-J adds the missing test-scoped dependency, using the version managed by the shared parent. No production dependency or API is added.
+The initial CI run found two concrete source/build defects:
+
+- `numou-reliability-api`'s `OutboxEntryDiagnosticTest` imports AssertJ but the module POM did not declare `assertj-core`. M0-J adds the missing test-scoped dependency, using the version managed by the shared parent.
+- `ApplicationRuntimeSession` used `Set` without importing it and referenced `providerId` without declaring the loop variable. M0-J fixes compilation and skips providers already stopped successfully on a retry, preserving the documented retry-only-failed-providers lifecycle behavior.
+
+The initial Cache and Observability groups passed. Reliability contracts/application passed after the AssertJ correction. The updated runtime group must rerun to verify the plugin fix.
 
 ## Explicit exclusions and ownership
 
+- `event-application` is temporarily excluded. Its current `DeadLetterReplayOperations` contract and `DeadLetterReplayServiceTest` refer to `DeadLetterReplayRecord`, `DeadLetterSourceKey`, `DeadLetterReplayClaim` and a replay service that are absent from the repository tree. There is also no adapter implementation of the port. This is an incomplete dead-letter replay feature, not a Maven or dependency-resolution problem. Restore the application service and durable adapter together in a dedicated follow-up; do not add placeholder types merely to make the reactor compile.
 - `reliability-adapter` is not included in this first gate. Its POM currently depends on `numou-security-spi`, whose source is no longer part of the Core reactor after capability decomposition. Do not reintroduce Security source or add a private implementation to Core merely to satisfy this build. Adapter verification needs an independently published Security contract and an explicit package-resolution/consumer strategy.
 - Database-backed integration tests are only claimed when the selected module already configures and executes them. Docker-dependent tests may run on GitHub-hosted Ubuntu; failures must be classified from their actual logs.
 - This workflow does not build extracted capability repositories or publish artifacts.
