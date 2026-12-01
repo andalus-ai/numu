@@ -1,9 +1,9 @@
 package tech.kayys.numou.reliability.adapter.json;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import tech.kayys.numou.event.domain.BusinessEvent;
 import tech.kayys.numou.event.domain.EventEnvelope;
 import tech.kayys.numou.event.domain.identifier.CausationId;
@@ -22,7 +22,7 @@ import java.util.UUID;
  * <p>The envelope is written field by field instead of letting Jackson reflect over the
  * Java records, so the wire contract is explicit and does not change when a record is
  * refactored. Payload classes must be Jackson-serialisable records (primitives, strings,
- * UUIDs, java.time with the JavaTimeModule registered on the supplied mapper).
+ * UUIDs, java.time types supported by Jackson 3 databind).
  *
  * <p>This replaces storing {@code event.toString()} as the payload, which is neither
  * parseable nor length-safe.
