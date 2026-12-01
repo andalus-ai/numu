@@ -1,0 +1,73 @@
+name: Maven reactor validation
+
+on:
+  pull_request:
+    paths:
+      - "core/**"
+      - "common/**"
+      - "tools/verify-maven-reactors.py"
+      - "tests/architecture/test_maven_reactor_topology.py"
+      - ".github/workflows/maven-reactor-validation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "core/**"
+      - "common/**"
+      - "tools/verify-maven-reactors.py"
+      - "tests/architecture/test_maven_reactor_topology.py"
+      - ".github/workflows/maven-reactor-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  topology:
+    name: Static reactor and parent topology
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify supported reactor module and parent paths
+        run: python3 tools/verify-maven-reactors.py
+      - name: Test Maven reactor topology validator
+        run: python3 -m unittest discover -s tests/architecture -p "test_maven_reactor_topology.py" -v
+
+  maven-model:
+    name: Maven model validation (\${{ matrix.name }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Shared parent
+            pom: core/parent/pom.xml
+            non_recursive: true
+          - name: Core and Tenancy
+            pom: core/pom.xml
+            non_recursive: false
+          - name: Common
+            pom: common/pom.xml
+            non_recursive: false
+          - name: Quantity
+            pom: common/quantity/pom.xml
+            non_recursive: false
+          - name: Scheduling
+            pom: common/scheduling/pom.xml
+            non_recursive: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Validate Maven project model
+        shell: bash
+        run: |
+          if [[ "\${{ matrix.non_recursive }}" == "true" ]]; then
+            mvn -B -ntp -N -f "\${{ matrix.pom }}" validate
+          else
+            mvn -B -ntp -f "\${{ matrix.pom }}" validate
+          fi
