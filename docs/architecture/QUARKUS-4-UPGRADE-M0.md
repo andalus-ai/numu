@@ -14,6 +14,8 @@ The Quarkus platform BOM is aligned to `4.0.1` in both:
 
 No Java baseline change is required: Core and the shared parent already compile with Java 21. Java 25 is optional, not a prerequisite.
 
+Mutiny is now version-managed by the Quarkus 4 BOM in both reactors. Do not pin a separate Mutiny version in the shared parent or Core: the Quarkus 4 Vert.x integration calls `Infrastructure.setDefaultExecutor(Executor, boolean)`, which is not present in the old explicit Mutiny 2.6.2 override. The override caused a runtime `NoSuchMethodError` when Quarkus tests booted even though compilation succeeded.
+
 ## Jackson 3 migration
 
 Quarkus 4 uses Jackson 3. The migration changes databind/core packages and Maven coordinates from `com.fasterxml.jackson.*` to `tools.jackson.*`; `com.fasterxml.jackson.annotation` remains unchanged.
@@ -47,7 +49,9 @@ The dedicated Quarkus upgrade workflow checks:
 
 - Quarkus BOM alignment and Java 21 baseline;
 - the migrated Jackson customizer and money serialization regression tests;
-- compilation and tests for the Quarkus runtime, aggregate persistence and reliability adapter dependency closure.
+- compilation and tests for the Quarkus runtime, Event Kafka adapter, Observability adapter, and Planning PostgreSQL adapter dependency closures.
+
+The first run showed that `reliability-adapter` cannot resolve `numou-security-spi:0.1.0-SNAPSHOT` because the Security capability source is no longer in this repository and the artifact is not available from the configured package repositories. `aggregate-persistence` depends on that adapter, so both are temporarily excluded from this Quarkus verification command. This is a cross-repository contract/publication prerequisite, not a Quarkus 4 source incompatibility. Do not restore Security source into Core to make the workflow green.
 
 This workflow does not by itself certify every extracted capability repository or a production deployment. The downstream repository matrix and integration/native-image checks remain release gates.
 

@@ -70,15 +70,13 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/capabilityRequirement"
-          },
-          "uniqueItems": true
+          }
         },
         "optionalCapabilities": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/capabilityRequirement"
-          },
-          "uniqueItems": true
+          }
         }
       }
     },

@@ -23,6 +23,8 @@ class ApplicationRuntimeCoordinatorTest {
         private final String failureAt;
         private PluginContext receivedContext;
         private Object observedSharedService;
+        private SharedMarker registeredService;
+        private int stopFailuresRemaining;
         private PluginState state = PluginState.LOADED;
 
         private TestPlugin(String id, String capability, String contractVersion,
@@ -69,6 +71,10 @@ class ApplicationRuntimeCoordinatorTest {
         @Override
         public void stop() {
             events.add("stop:" + id);
+            if (stopFailuresRemaining > 0) {
+                stopFailuresRemaining--;
+                throw new IllegalStateException("stop failed once");
+            }
             state = PluginState.STOPPED;
         }
     }
@@ -421,7 +427,8 @@ class ApplicationRuntimeCoordinatorTest {
                 ApplicationRuntimeLifecycleEvent.Type.PROVIDER_ROLLBACK_COMPLETED,
                 ApplicationRuntimeLifecycleEvent.Type.ROLLBACK_COMPLETED);
     }
-\n
+
+
     @Test
     void adaptsApplicationReadinessToSharedHealthCheckContract() {
         List<String> events = new ArrayList<>();
@@ -448,4 +455,6 @@ class ApplicationRuntimeCoordinatorTest {
         assertThat(stoppedRuntime.status()).isEqualTo(tech.kayys.numou.observability.HealthStatus.Status.DOWN);
         assertThat(stoppedRuntime.message()).contains("stopped");
     }
-\n}\n
+
+}
+

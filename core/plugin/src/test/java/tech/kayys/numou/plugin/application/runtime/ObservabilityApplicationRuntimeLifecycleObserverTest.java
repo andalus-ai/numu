@@ -97,7 +97,7 @@ class ObservabilityApplicationRuntimeLifecycleObserverTest {
                 failingMetrics, recordingTracing);
         assertThatCode(() -> metricsFailureObserver.onEvent(event())).doesNotThrowAnyException();
 
-        MetricsPort recordingMetrics = new RecordingMetrics();
+        RecordingMetrics recordingMetrics = new RecordingMetrics();
         TracingPort failingTracing = new TracingPort() {
             @Override public <T> Uni<T> inSpan(String spanName, Map<String, String> attributes,
                     Supplier<Uni<T>> work) {

@@ -116,6 +116,10 @@ public final class ApplicationPluginRuntimeFactory implements CapabilityRuntimeF
                 throw new IllegalArgumentException("Contract version is required");
             }
             Objects.requireNonNull(plugin, "Plugin is required");
+            if (pluginIds.contains(plugin.id())) {
+                throw new IllegalArgumentException("Plugin instance is already registered in this application: "
+                        + plugin.id());
+            }
             boolean providesCapability = plugin.capabilities().stream()
                     .map(Capability::name)
                     .anyMatch(name -> name.equalsIgnoreCase(capabilityId));
@@ -123,10 +127,7 @@ public final class ApplicationPluginRuntimeFactory implements CapabilityRuntimeF
                 throw new IllegalArgumentException("Plugin " + plugin.id()
                         + " does not advertise capability " + capabilityId);
             }
-            if (!pluginIds.add(plugin.id())) {
-                throw new IllegalArgumentException("Plugin instance is already registered in this application: "
-                        + plugin.id());
-            }
+            pluginIds.add(plugin.id());
             Registration registration = new Registration(providerId, capabilityId, contractVersion,
                     plugin, properties == null ? Map.of() : Map.copyOf(properties));
             if (registrations.putIfAbsent(providerId, registration) != null) {

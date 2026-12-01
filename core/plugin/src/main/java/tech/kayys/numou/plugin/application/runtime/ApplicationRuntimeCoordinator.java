@@ -113,7 +113,7 @@ public final class ApplicationRuntimeCoordinator {
                     failure.getClass().getSimpleName());
             ApplicationRuntimeException startupFailure = new ApplicationRuntimeException(
                     "Failed to start application " + composition.applicationId()
-                            + " at provider " + currentProvider,
+                            + " at provider " + currentProvider + ": " + String.valueOf(failure.getMessage()),
                     currentProvider, failure);
             rollback(attempted, startupFailure, composition.applicationId(), observer);
             throw startupFailure;

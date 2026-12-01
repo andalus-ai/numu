@@ -28,6 +28,20 @@ public final class ApplicationCapabilityResolver {
         for (CapabilityRequirement requirement : manifest.optionalCapabilities())
             select(requirement, index, selected, true, unavailable);
 
+        preflightTransitiveDependencies(manifest.requiredCapabilities(), index, selected);
+        preflightTransitiveDependencies(manifest.optionalCapabilities(), index, selected);
+
+        // Diagnose cycles from the manifest's declared root order so the message is stable
+        // and points back to the first declared application requirement.
+        Map<String, Integer> cycleState = new HashMap<>();
+        Deque<String> cyclePath = new ArrayDeque<>();
+        List<CapabilityProvider> cycleProbe = new ArrayList<>();
+        for (CapabilityRequirement root : manifest.requiredCapabilities())
+            visit(root.id(), selected, index, cycleState, cyclePath, cycleProbe);
+        for (CapabilityRequirement root : manifest.optionalCapabilities())
+            visit(root.id(), selected, index, cycleState, cyclePath, cycleProbe);
+
+        // Keep actual initialization order deterministic independent of manifest/provider input order.
         List<CapabilityProvider> order = new ArrayList<>();
         Map<String, Integer> state = new HashMap<>();
         Deque<String> path = new ArrayDeque<>();
@@ -130,6 +144,31 @@ public final class ApplicationCapabilityResolver {
                     + " but found " + matches.size() + ": " + candidates);
         }
         selected.put(requirement.id(), matches.get(0));
+    }
+
+    private static void preflightTransitiveDependencies(List<CapabilityRequirement> roots,
+            Map<String, List<CapabilityProvider>> index, Map<String, CapabilityProvider> selected) {
+        Set<String> visited = new HashSet<>();
+        for (CapabilityRequirement root : roots) {
+            CapabilityProvider provider = selected.get(root.id());
+            if (provider != null) {
+                preflightProviderDependencies(provider, index, selected, visited);
+            }
+        }
+    }
+
+    private static void preflightProviderDependencies(CapabilityProvider provider,
+            Map<String, List<CapabilityProvider>> index, Map<String, CapabilityProvider> selected,
+            Set<String> visited) {
+        if (!visited.add(provider.capabilityId())) return;
+        for (CapabilityRequirement dependency : provider.dependencies().stream()
+                .sorted(Comparator.comparing(CapabilityRequirement::id)).toList()) {
+            select(dependency, index, selected, false, new ArrayList<>());
+            CapabilityProvider selectedDependency = selected.get(dependency.id());
+            if (selectedDependency != null) {
+                preflightProviderDependencies(selectedDependency, index, selected, visited);
+            }
+        }
     }
 
     private static void visit(String capability, Map<String, CapabilityProvider> selected,

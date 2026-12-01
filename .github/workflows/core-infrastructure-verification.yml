@@ -1,0 +1,94 @@
+name: Core infrastructure verification
+
+on:
+  pull_request:
+    paths:
+      - "core/parent/**"
+      - "core/pom.xml"
+      - "core/foundation/**"
+      - "core/ecosystem/**"
+      - "core/event/**"
+      - "core/reliability/**"
+      - "core/observability/**"
+      - "core/cache/**"
+      - "core/plugin/**"
+      - "core/workflow/**"
+      - "core/runtime/**"
+      - "core/runtime-quarkus/**"
+      - ".github/workflows/core-infrastructure-verification.yml"
+  push:
+    branches: [main]
+    paths:
+      - "core/parent/**"
+      - "core/pom.xml"
+      - "core/foundation/**"
+      - "core/ecosystem/**"
+      - "core/event/**"
+      - "core/reliability/**"
+      - "core/observability/**"
+      - "core/cache/**"
+      - "core/plugin/**"
+      - "core/workflow/**"
+      - "core/runtime/**"
+      - "core/runtime-quarkus/**"
+      - ".github/workflows/core-infrastructure-verification.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-infrastructure-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify ${{ matrix.area }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - area: Event contracts and adapters
+            projects: event/event-domain,event/event-spi,event/event-adapter,event/event-adapter-kafka
+          - area: Reliability contracts and application
+            projects: reliability/reliability-api,reliability/reliability-spi,reliability/reliability-application
+          - area: Observability API and adapters
+            projects: observability/observability-api,observability/observability-application,observability/observability-adapter
+          - area: Cache API and adapter
+            projects: cache/cache-api,cache/cache-adapter
+          - area: Plugin, workflow and runtime composition
+            projects: plugin,workflow,runtime,runtime-quarkus
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compile and test selected Core infrastructure dependency closure
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          -pl "${{ matrix.projects }}"
+          -am
+          verify
+
+      - name: Upload Maven test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-infrastructure-${{ strategy.job-index }}-reports
+          path: |
+            core/**/target/surefire-reports/**
+            core/**/target/failsafe-reports/**
+          if-no-files-found: warn
+          retention-days: 14

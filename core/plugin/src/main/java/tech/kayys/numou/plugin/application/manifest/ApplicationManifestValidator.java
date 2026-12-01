@@ -131,7 +131,7 @@ public final class ApplicationManifestValidator {
             entries.forEach(entry -> ranges.add(entry.contractRange()));
             if (ranges.size() > 1) {
                 violations.add("Conflicting " + entries.get(0).kind()
-                        + " capability contract ranges for " + id + ": " + String.join(", ", ranges));
+                        + " capability contract ranges for " + id + ": " + (ranges.size() == 2 ? String.join(" and ", ranges) : String.join(", ", ranges)));
             } else if (entries.size() > 1) {
                 violations.add("Duplicate " + entries.get(0).kind()
                         + " capability requirement: " + id);
