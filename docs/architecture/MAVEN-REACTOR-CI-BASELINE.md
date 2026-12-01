@@ -35,3 +35,14 @@ The refreshed workflow keeps repository-level architecture and boundary checks, 
 ## Explicitly excluded legacy POM
 
 `core/--pom.xml` is a historical, non-root POM whose module declaration points to `core/Framework`; it is not included by any maintained reactor root and is not used by CI. Its retirement or restoration is a separate inventory decision, not silently folded into this milestone.
+
+
+## M0-H: Stabilize Foundation/Tenancy build tooling
+
+The first Foundation/Tenancy build gate reached Maven project scanning but stopped before compilation because the runner attempted to resolve `maven-install-plugin:3.2.0` and Maven Central returned “artifact not found”. The lifecycle plugin version was implicit, making the selected version dependent on the Maven distribution used by the runner.
+
+M0-H makes the install lifecycle plugin explicit in the shared Maven parent and pins it to `3.1.4`, a published Maven 3-compatible release. This affects build tooling only; it does not change application dependencies or runtime behavior. The Foundation workflow continues to run `install` followed by the independent Tenancy `verify` reactor.
+
+The workflow concurrency group also uses the GitHub Actions expression directly so runs are grouped per ref rather than sharing a literal string.
+
+Acceptance: CI must resolve the pinned install plugin, complete the Foundation build/test/install step, then execute the canonical Tenancy verification step. A successful Maven model validation alone is not sufficient.

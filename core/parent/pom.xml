@@ -32,6 +32,7 @@
         <mutiny.version>2.6.2</mutiny.version>
         <surefire.version>3.5.0</surefire.version>
         <compiler.version>3.13.0</compiler.version>
+        <maven.install.plugin.version>3.1.4</maven.install.plugin.version>
         <assertj.version>3.26.3</assertj.version>
     </properties>
 
@@ -74,6 +75,11 @@
     <build>
         <pluginManagement>
             <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-install-plugin</artifactId>
+                    <version>${maven.install.plugin.version}</version>
+                </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
