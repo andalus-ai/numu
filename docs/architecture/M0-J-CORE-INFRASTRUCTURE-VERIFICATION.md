@@ -29,9 +29,12 @@ Every group runs `verify` from the Core aggregator with `-pl` and `-am`. Java co
 The initial CI run found two concrete source/build defects:
 
 - `numou-reliability-api`'s `OutboxEntryDiagnosticTest` imports AssertJ but the module POM did not declare `assertj-core`. M0-J adds the missing test-scoped dependency, using the version managed by the shared parent.
-- `ApplicationRuntimeSession` used `Set` without importing it and referenced `providerId` without declaring the loop variable. M0-J fixes compilation and skips providers already stopped successfully on a retry, preserving the documented retry-only-failed-providers lifecycle behavior.
+- `ApplicationRuntimeSession` used `Set` without importing it and referenced `providerId` without declaring the loop variable. M0-J fixes compilation, exposes the in-progress shutdown state, disables capability routing at the start of shutdown, and skips providers already stopped successfully on a retry.
+- The plugin runtime tests had malformed newline escapes, missing fixture fields, and a recording metrics variable typed too broadly. M0-J repairs those test fixtures without weakening assertions.
+- Capability resolution now preflights transitive requirements in manifest declaration order so a previously selected provider produces a precise version-conflict diagnostic instead of an order-dependent generic missing-provider error.
+- The Application manifest JSON Schema now allows duplicate capability entries to reach semantic validation, which reports stable duplicate/conflicting-range violations. Permissions and navigation uniqueness constraints remain in the schema.
 
-The initial Cache and Observability groups passed. Reliability contracts/application passed after the AssertJ correction. The runtime group then exposed malformed literal `\\n` sequences in `ApplicationRuntimeCoordinatorTest.java`, which caused Java test compilation to fail after production compilation succeeded. M0-J replaces those accidental escape sequences with real line breaks; the latest runtime verification must confirm both compilation and lifecycle retry tests.
+The initial Cache and Observability groups passed. Reliability contracts/application passed after the AssertJ correction. The runtime group also exposed malformed literal `\\n` sequences in `ApplicationRuntimeCoordinatorTest.java` and incomplete test fixtures; these are repaired. The next test run reached four behavioral failures and identified real defects: shutdown did not disable routing until fully stopped, startup errors hid their root-cause detail, transitive provider constraints were evaluated in lexical rather than declaration order, and JSON Schema's `uniqueItems` masked the manifest validator's more useful duplicate/conflict diagnostics. M0-J corrects these behaviors and reruns the complete group.
 
 ## Explicit exclusions and ownership
 
