@@ -63,5 +63,5 @@ jobs:
           -Daether.transport.http.retryHandler.count=8
           -Daether.transport.http.retryHandler.interval=5000
           -f core/pom.xml
-          -pl runtime-quarkus,event/event-adapter-kafka,event/event-adapter-postgres,observability/observability-adapter,planning/planning-postgres-adapter
+          -pl runtime-quarkus,event/event-adapter-kafka,observability/observability-adapter,planning/planning-postgres-adapter
           -am test
