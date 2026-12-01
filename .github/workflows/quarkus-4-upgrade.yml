@@ -45,10 +45,23 @@ jobs:
         run: python -m unittest discover -s tests/architecture -p "test_quarkus4_baseline.py" -v
 
       - name: Install shared Maven parent
-        run: mvn -B -ntp -N -f core/parent/pom.xml install
+        run: >-
+          mvn -B -ntp
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -N -f core/parent/pom.xml install
 
       - name: Compile and test Quarkus-backed Core dependency closure
         run: >-
-          mvn -B -ntp -f core/pom.xml
+          mvn -B -ntp
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
           -pl runtime-quarkus,event/event-adapter-kafka,event/event-adapter-postgres,observability/observability-adapter,planning/planning-postgres-adapter
           -am test
