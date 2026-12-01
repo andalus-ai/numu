@@ -63,7 +63,7 @@ public class JsonEventSerializerAdapter implements EventSerializerPort {
             putNullable(meta, "traceId", metadata.traceId());
             root.set("payload", mapper.valueToTree(envelope.payload()));
             return mapper.writeValueAsString(root);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Unable to serialize business event envelope", e);
         }
     }
@@ -118,7 +118,7 @@ public class JsonEventSerializerAdapter implements EventSerializerPort {
                 throw new IllegalArgumentException("Payload contract identity does not match envelope");
             }
             return new EventEnvelope<>(metadata, version, payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException("Malformed event wire payload", e);
         }
     }
