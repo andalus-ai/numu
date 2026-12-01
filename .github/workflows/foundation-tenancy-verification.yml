@@ -1,0 +1,65 @@
+name: Foundation and Tenancy verification
+
+on:
+  pull_request:
+    paths:
+      - "core/foundation/**"
+      - "common/tenancy/**"
+      - "core/parent/**"
+      - "core/pom.xml"
+      - ".github/workflows/foundation-tenancy-verification.yml"
+  push:
+    branches: [main]
+    paths:
+      - "core/foundation/**"
+      - "common/tenancy/**"
+      - "core/parent/**"
+      - "core/pom.xml"
+      - ".github/workflows/foundation-tenancy-verification.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: foundation-tenancy-\${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  foundation-tenancy:
+    name: Foundation and canonical Tenancy build/test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Build, test and install Foundation
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -f core/foundation/pom.xml
+          install
+
+      - name: Build and test canonical Tenancy
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -f common/tenancy/pom.xml
+          verify
+
+      - name: Upload Foundation and Tenancy test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: foundation-tenancy-maven-reports
+          path: |
+            core/foundation/**/target/surefire-reports/**
+            core/foundation/**/target/failsafe-reports/**
+            common/tenancy/**/target/surefire-reports/**
+            common/tenancy/**/target/failsafe-reports/**
+          if-no-files-found: warn
+          retention-days: 14
