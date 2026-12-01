@@ -23,7 +23,7 @@ class ApplicationRuntimeCoordinatorTest {
         private final String failureAt;
         private PluginContext receivedContext;
         private Object observedSharedService;
-        private Object registeredService;
+        private SharedMarker registeredService;
         private int stopFailuresRemaining;
         private PluginState state = PluginState.LOADED;
 
