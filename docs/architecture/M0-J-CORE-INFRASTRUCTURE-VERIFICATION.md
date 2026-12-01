@@ -1,0 +1,43 @@
+# M0-J: Core Infrastructure Build and Test Gate
+
+- **Status:** CI workflow added; results are reported by GitHub Actions
+- **Scope:** Event, Reliability contracts/application, Observability, Cache, Plugin, Workflow and Runtime
+- **Build root:** `core/pom.xml`
+- **Java:** 21
+- **Related:** ADR-003, Maven Reactor CI Baseline, Core Maven Dependency Graph, M0-G Foundation/Tenancy gate
+
+## Why this milestone
+
+The M0-F baseline validates Maven project models and module/parent topology. The M0-G/M0-I gate proves Foundation and canonical Tenancy compile and test as separate reactors. Neither establishes that the remaining reusable Core infrastructure compiles or that its tests pass.
+
+M0-J adds bounded compile/test jobs against the actual Core reactor. Each job selects only its target projects and Maven's required upstream dependency closure (`-am`). This avoids turning the CI gate into an unconditional build of every module in the repository.
+
+## Verification groups
+
+| Group | Selected projects | Scope |
+|---|---|---|
+| Event | Event domain, application, SPI, in-memory adapter, Kafka adapter, PostgreSQL adapter | Transport-neutral event contracts and adapters |
+| Reliability contracts/application | Reliability API, SPI, application | Idempotency, retry, outbox/inbox contracts and orchestration |
+| Observability | API, application, adapter | Health, telemetry context, metrics/tracing adapters |
+| Cache | API and Caffeine adapter | Tenant-safe cache port and in-process adapter |
+| Composition runtime | Plugin, Workflow, Runtime host, Quarkus runtime adapter | Capability composition and host lifecycle |
+
+Every group runs `verify` from the Core aggregator with `-pl` and `-am`. Java compilation, configured unit tests, packaging and Maven verification are therefore part of the gate. Jobs run independently so one infrastructure group's failure does not hide the results from the others.
+
+## Evidence-driven correction
+
+The existing Quarkus 4 dependency-closure run reached `numou-reliability-api` test compilation and failed because `OutboxEntryDiagnosticTest` imports AssertJ while the module POM did not declare `assertj-core`. M0-J adds the missing test-scoped dependency, using the version managed by the shared parent. No production dependency or API is added.
+
+## Explicit exclusions and ownership
+
+- `reliability-adapter` is not included in this first gate. Its POM currently depends on `numou-security-spi`, whose source is no longer part of the Core reactor after capability decomposition. Do not reintroduce Security source or add a private implementation to Core merely to satisfy this build. Adapter verification needs an independently published Security contract and an explicit package-resolution/consumer strategy.
+- Database-backed integration tests are only claimed when the selected module already configures and executes them. Docker-dependent tests may run on GitHub-hosted Ubuntu; failures must be classified from their actual logs.
+- This workflow does not build extracted capability repositories or publish artifacts.
+- It does not change capability ownership, public contracts, schemas, or runtime behavior.
+
+## Acceptance
+
+1. All five matrix groups complete Maven `verify` successfully, or each remaining failure is captured as an explicit follow-up with its owning boundary.
+2. No tests or architecture checks are disabled to obtain a green result.
+3. Core remains application-neutral and does not regain extracted business capabilities.
+4. The Quarkus 4 upgrade workflow is evaluated independently; its result is not inferred from the Maven model or topology checks.
