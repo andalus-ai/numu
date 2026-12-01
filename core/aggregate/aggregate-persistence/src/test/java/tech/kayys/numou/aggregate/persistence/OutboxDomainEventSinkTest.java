@@ -32,7 +32,7 @@ class OutboxDomainEventSinkTest {
     }
 
     // The production mapper has JavaTimeModule; here a minimal Instant serializer stands in for it.
-    final ObjectMapper mapper = JsonMapper.builder().build().registerModule(new SimpleModule().addSerializer(Instant.class, ToStringSerializer.instance));
+    final ObjectMapper mapper = JsonMapper.builder().addModule(new SimpleModule().addSerializer(Instant.class, ToStringSerializer.instance)).build();
     final MemStore store = new MemStore();
     final UUID tenant = UUID.randomUUID();
     final OutboxDomainEventSink sink = new OutboxDomainEventSink(store, mapper, () -> "host-7", () -> "corr-42");
