@@ -1,6 +1,7 @@
 package tech.kayys.numou.reliability.adapter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import tech.kayys.numou.event.domain.BusinessEvent;
 import tech.kayys.numou.event.domain.EventEnvelope;
@@ -24,7 +25,7 @@ class JsonEventSerializerTest {
         public EventVersion eventVersion() { return EventVersion.of(1, 2); }
     }
 
-    private final ObjectMapper mapper = new ObjectMapper();
+    private final ObjectMapper mapper = JsonMapper.builder().build();
     private final EventTypeRegistry registry = new EventTypeRegistry().register("restaurant.table.seated", TableSeated.class);
     private final JsonEventSerializer serializer = new JsonEventSerializer(mapper, registry);
 
