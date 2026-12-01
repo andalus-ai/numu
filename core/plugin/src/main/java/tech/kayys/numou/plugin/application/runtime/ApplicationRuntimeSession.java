@@ -77,6 +77,9 @@ public final class ApplicationRuntimeSession implements AutoCloseable {
 
     public boolean isStopped() { return stopped.get(); }
 
+    /** True after shutdown has begun but before every provider has stopped. */
+    public boolean isStopping() { return stopRequested.get() && !stopped.get(); }
+
     /** Immutable point-in-time health view; readiness requires every selected plugin to be ACTIVE. */
     public ApplicationRuntimeHealth health() {
         List<ApplicationRuntimeProviderHealth> providers = new ArrayList<>();
