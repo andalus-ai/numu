@@ -35,3 +35,12 @@ Tenancy remains canonical Core-owned source under common/tenancy and is included
 ## Next verification layers
 
 After this gate is stable, add separately scoped compile/test jobs for the remaining Core infrastructure reactors, prioritizing Event, Reliability, Observability, Cache, and Runtime. Keep Quarkus adapter/reactor issues isolated from the pure Foundation and Tenancy gates.
+
+
+## M0-I follow-up: reactor parent installation and Quarkus 4 REST extension
+
+The M0-H run confirmed that the pinned Maven Install Plugin resolves and that the shared parent can be installed. It then exposed a separate reactor prerequisite: the Foundation aggregator inherits `numou-framework` from `core/pom.xml`, and the installed `numou-foundation` artifact descriptor retains that parent reference. A standalone Tenancy reactor therefore needs the Core aggregator POM installed locally before Foundation is installed. The verification workflow now performs that explicit, non-recursive install first.
+
+The Quarkus 4 dependency-closure check also reached Maven model construction and found the removed Quarkus 3 RESTEasy Reactive Jackson extension in Planning's PostgreSQL adapter. The dependency is migrated to the Quarkus 4 `quarkus-rest-jackson` extension; the adapter remains the owning integration boundary and no domain/application dependency is introduced.
+
+The workflow's acceptance remains compilation and tests, not only POM model validation. Maven Central HTTP 429 responses are treated as infrastructure noise and require a successful rerun before the gate can be considered green.
