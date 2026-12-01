@@ -1,6 +1,7 @@
 package tech.kayys.numou.reliability.adapter.postgres;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,7 +64,7 @@ class PgOutboxStorePoisonRowPostgresTest {
                 .setUser(POSTGRES.getUsername())
                 .setPassword(POSTGRES.getPassword());
         pool = PgPool.pool(vertx, connect, new PoolOptions().setMaxSize(4));
-        serializer = new JsonEventSerializer(new ObjectMapper(),
+        serializer = new JsonEventSerializer(JsonMapper.builder().build(),
                 new EventTypeRegistry().registerFallback(JsonDomainEvent.class));
         store = new PgOutboxStore();
         store.pool = pool;
@@ -93,7 +94,7 @@ class PgOutboxStorePoisonRowPostgresTest {
         String eventType = "organization.party-association.changed";
         Instant now = Instant.now();
 
-        var data = new ObjectMapper().createObjectNode();
+        var data = JsonMapper.builder().build().createObjectNode();
         data.put("associationId", UUID.randomUUID().toString());
         data.put("transition", "PENDING_VERIFICATION_TO_ACTIVE");
         var payload = new JsonDomainEvent(UUID.randomUUID(), now.toString(), eventType, data);
