@@ -1,16 +1,16 @@
 package tech.kayys.numou.aggregate.persistence;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import io.quarkus.jackson.ObjectMapperCustomizer;
+import io.quarkus.jackson.JsonMapperBuilderCustomizer;
 import jakarta.inject.Singleton;
 import tech.kayys.numou.reliability.adapter.json.JsonMapperConfig;
+import tools.jackson.databind.json.JsonMapper;
 
-/** Applies {@link JsonMapperConfig} to Quarkus' shared ObjectMapper (API bodies, snapshots, outbox payloads). NOT COMPILED in sandbox. */
+/** Applies the shared money-safe JSON policy to Quarkus' immutable Jackson 3 mapper. */
 @Singleton
-public class MoneySafeJsonCustomizer implements ObjectMapperCustomizer {
+public class MoneySafeJsonCustomizer implements JsonMapperBuilderCustomizer {
 
     @Override
-    public void customize(ObjectMapper mapper) {
-        JsonMapperConfig.apply(mapper);
+    public void customize(JsonMapper.Builder builder) {
+        JsonMapperConfig.apply(builder);
     }
 }
