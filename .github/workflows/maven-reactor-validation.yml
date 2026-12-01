@@ -35,7 +35,7 @@ jobs:
         run: python3 -m unittest discover -s tests/architecture -p "test_maven_reactor_topology.py" -v
 
   maven-model:
-    name: Maven model validation (\${{ matrix.name }})
+    name: Maven model validation (${{ matrix.name }})
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -66,8 +66,8 @@ jobs:
       - name: Validate Maven project model
         shell: bash
         run: |
-          if [[ "\${{ matrix.non_recursive }}" == "true" ]]; then
-            mvn -B -ntp -N -f "\${{ matrix.pom }}" validate
+          if [[ "${{ matrix.non_recursive }}" == "true" ]]; then
+            mvn -B -ntp -N -f "${{ matrix.pom }}" validate
           else
-            mvn -B -ntp -f "\${{ matrix.pom }}" validate
+            mvn -B -ntp -f "${{ matrix.pom }}" validate
           fi
