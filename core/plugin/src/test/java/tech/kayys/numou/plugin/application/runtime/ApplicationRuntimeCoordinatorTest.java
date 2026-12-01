@@ -23,6 +23,8 @@ class ApplicationRuntimeCoordinatorTest {
         private final String failureAt;
         private PluginContext receivedContext;
         private Object observedSharedService;
+        private Object registeredService;
+        private int stopFailuresRemaining;
         private PluginState state = PluginState.LOADED;
 
         private TestPlugin(String id, String capability, String contractVersion,
@@ -69,6 +71,10 @@ class ApplicationRuntimeCoordinatorTest {
         @Override
         public void stop() {
             events.add("stop:" + id);
+            if (stopFailuresRemaining > 0) {
+                stopFailuresRemaining--;
+                throw new IllegalStateException("stop failed once");
+            }
             state = PluginState.STOPPED;
         }
     }
