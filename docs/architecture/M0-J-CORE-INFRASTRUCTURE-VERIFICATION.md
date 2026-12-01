@@ -31,7 +31,7 @@ The initial CI run found two concrete source/build defects:
 - `numou-reliability-api`'s `OutboxEntryDiagnosticTest` imports AssertJ but the module POM did not declare `assertj-core`. M0-J adds the missing test-scoped dependency, using the version managed by the shared parent.
 - `ApplicationRuntimeSession` used `Set` without importing it and referenced `providerId` without declaring the loop variable. M0-J fixes compilation and skips providers already stopped successfully on a retry, preserving the documented retry-only-failed-providers lifecycle behavior.
 
-The initial Cache and Observability groups passed. Reliability contracts/application passed after the AssertJ correction. The updated runtime group must rerun to verify the plugin fix.
+The initial Cache and Observability groups passed. Reliability contracts/application passed after the AssertJ correction. The runtime group then exposed malformed literal `\\n` sequences in `ApplicationRuntimeCoordinatorTest.java`, which caused Java test compilation to fail after production compilation succeeded. M0-J replaces those accidental escape sequences with real line breaks; the latest runtime verification must confirm both compilation and lifecycle retry tests.
 
 ## Explicit exclusions and ownership
 
