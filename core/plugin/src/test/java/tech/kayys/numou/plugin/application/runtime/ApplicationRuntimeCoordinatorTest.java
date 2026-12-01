@@ -421,7 +421,8 @@ class ApplicationRuntimeCoordinatorTest {
                 ApplicationRuntimeLifecycleEvent.Type.PROVIDER_ROLLBACK_COMPLETED,
                 ApplicationRuntimeLifecycleEvent.Type.ROLLBACK_COMPLETED);
     }
-\n
+
+
     @Test
     void adaptsApplicationReadinessToSharedHealthCheckContract() {
         List<String> events = new ArrayList<>();
@@ -448,4 +449,6 @@ class ApplicationRuntimeCoordinatorTest {
         assertThat(stoppedRuntime.status()).isEqualTo(tech.kayys.numou.observability.HealthStatus.Status.DOWN);
         assertThat(stoppedRuntime.message()).contains("stopped");
     }
-\n}\n
+
+}
+
