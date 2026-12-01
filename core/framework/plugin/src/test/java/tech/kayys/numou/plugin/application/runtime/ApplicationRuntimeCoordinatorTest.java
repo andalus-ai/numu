@@ -454,4 +454,80 @@ class ApplicationRuntimeCoordinatorTest {
         assertThat(stoppedRuntime.status()).isEqualTo(tech.kayys.numou.observability.HealthStatus.Status.DOWN);
         assertThat(stoppedRuntime.message()).contains("stopped");
     }
+
+
+    @Test
+    void hostOwnsMultipleApplicationsAndStopsThemInReverseStartupOrder() {
+        List<String> events = new ArrayList<>();
+        var healthChecks = new tech.kayys.numou.observability.DefaultHealthCheckRegistry();
+        var host = new ApplicationRuntimeHost(new ApplicationRuntimeCoordinator(), healthChecks);
+
+        TestPlugin partyOne = new TestPlugin("runtime.party.one", "numou.party", "1.2.0", events, null);
+        TestPlugin accountingOne = new TestPlugin("runtime.ledger.one", "numou.accounting", "2.1.0", events, null);
+        TestPlugin partyTwo = new TestPlugin("runtime.party.two", "numou.party", "1.2.0", events, null);
+        TestPlugin accountingTwo = new TestPlugin("runtime.ledger.two", "numou.accounting", "2.1.0", events, null);
+
+        var first = host.start(composition("app-one"),
+                Map.of("party-provider", partyOne, "accounting-provider", accountingOne));
+        var second = host.start(composition("app-two"),
+                Map.of("party-provider", partyTwo, "accounting-provider", accountingTwo));
+
+        assertThat(host.size()).isEqualTo(2);
+        assertThat(host.find("app-one")).isSameAs(first);
+        assertThat(host.applicationIds()).containsExactly("app-one", "app-two");
+        assertThat(healthChecks.checks()).hasSize(2);
+        assertThatThrownBy(() -> host.start(composition("app-one"),
+                Map.of("party-provider", new TestPlugin("duplicate.party", "numou.party", "1.2.0",
+                                events, null),
+                        "accounting-provider", new TestPlugin("duplicate.ledger", "numou.accounting",
+                                "2.1.0", events, null))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("already running");
+
+        host.close();
+
+        assertThat(host.size()).isZero();
+        assertThat(healthChecks.checks()).isEmpty();
+        assertThat(first.isStopped()).isTrue();
+        assertThat(second.isStopped()).isTrue();
+        assertThat(events).containsSubsequence(
+                "stop:runtime.ledger.two", "stop:runtime.party.two",
+                "stop:runtime.ledger.one", "stop:runtime.party.one");
+        assertThatThrownBy(() -> host.start(composition("app-three"),
+                Map.of("party-provider", new TestPlugin("runtime.party.three", "numou.party", "1.2.0",
+                                events, null),
+                        "accounting-provider", new TestPlugin("runtime.ledger.three", "numou.accounting",
+                                "2.1.0", events, null))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("shutdown has been requested");
+    }
+
+    @Test
+    void hostRetainsFailedSessionAndHealthCheckForShutdownRetry() {
+        List<String> events = new ArrayList<>();
+        var healthChecks = new tech.kayys.numou.observability.DefaultHealthCheckRegistry();
+        var host = new ApplicationRuntimeHost(new ApplicationRuntimeCoordinator(), healthChecks);
+        TestPlugin party = new TestPlugin("runtime.party.retry", "numou.party", "1.2.0", events, "stop");
+        TestPlugin accounting = new TestPlugin("runtime.ledger.retry", "numou.accounting", "2.1.0",
+                events, null);
+
+        host.start(composition("retry-app"),
+                Map.of("party-provider", party, "accounting-provider", accounting));
+
+        assertThatThrownBy(host::close)
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("1 application runtime(s)");
+        assertThat(host.size()).isEqualTo(1);
+        assertThat(healthChecks.checks()).hasSize(1);
+        assertThat(healthChecks.checks().get(0).check().await().indefinitely().status())
+                .isEqualTo(tech.kayys.numou.observability.HealthStatus.Status.DOWN);
+
+        host.close();
+
+        assertThat(host.size()).isZero();
+        assertThat(healthChecks.checks()).isEmpty();
+        assertThat(events).containsExactly("init:runtime.party.retry", "init:runtime.ledger.retry",
+                "start:runtime.party.retry", "start:runtime.ledger.retry",
+                "stop:runtime.ledger.retry", "stop:runtime.party.retry", "stop:runtime.party.retry");
+    }
 \n}\n
