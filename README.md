@@ -52,6 +52,37 @@ The initial extraction portfolio is the Core Platform plus the nine capability r
 | [numou-logistics](https://github.com/andalus-ai/numou-logistics) | Logistics | Shipment, parcel, cargo, courier, consignment, dispatch, delivery, tracking, custody and proof of delivery |
 | [numou-mobility](https://github.com/andalus-ai/numou-mobility) | Mobility | Driver/fleet operations, vehicles, trips/rides, dispatch, fare policy and mobility-specific location behavior |
 | [numou-workforce](https://github.com/andalus-ai/numou-workforce) | Workforce | Employee/worker lifecycle, workforce profile, attendance, shifts, leave, scheduling, skills, recruitment and performance |
+| [numou-advertising](https://github.com/andalus-ai/numou-advertising) | Advertising |  module |
+| [numou-asset](https://github.com/andalus-ai/numou-asset) | Asset |  module |
+| [numou-automotive](https://github.com/andalus-ai/numou-automotive) | Automotive |  module |
+| [numou-budget](https://github.com/andalus-ai/numou-budget) |  module |
+|  [numou-commerce](https://github.com/andalus-ai/numou-commerce) |  Commerce | module |
+|  [numou-construction](https://github.com/andalus-ai/numou-construction) | Construction | module |
+| [numou-content](https://github.com/andalus-ai/numou-content) | Content |  module |
+| [numou-corporate](https://github.com/andalus-ai/numou-corporate) | Corporate | Corporate module |
+| [numou-crm](https://github.com/andalus-ai/numou-crm) | Customer Relationship Management | Customer Relationship Management module |
+| [numou-developer-platform](https://github.com/andalus-ai/numou-developer-platform) | Developer Platform |  module |
+| [numou-document](https://github.com/andalus-ai/numou-document) | Document management | Document management module |
+| [numou-education](https://github.com/andalus-ai/numou-education) | Education | Education module |
+|  [numou-events](https://github.com/andalus-ai/numou-events) | Events |Events module |
+|  [numou-feedback](https://github.com/andalus-ai/numou-feedback) | Feedback |Feedback module |
+| [numou-fnb](https://github.com/andalus-ai/numou-fnb) | Food and Beverage | Food and Beverage module |
+| [numou-geo](https://github.com/andalus-ai/numou-geo) | Geo | Geo module |
+|  [numou-history](https://github.com/andalus-ai/numou-history) | History | History module |
+| [numou-it](https://github.com/andalus-ai/numou-it) | IT | IT module |
+| [numou-leaderboard](https://github.com/andalus-ai/numou-leaderboard) | Leaderboard | Leaderboard module |
+| [numou-notification](https://github.com/andalus-ai/numou-notification) | Notification | Notification module |
+|  [numou-organization](https://github.com/andalus-ai/numou-organization) | Organization | Organization module |
+|  [numou-product](https://github.com/andalus-ai/numou-product) | Product |Product module |
+| [numou-project](https://github.com/andalus-ai/numou-project) | Project | Project module |
+| [numou-queue](https://github.com/andalus-ai/numou-queue) | Queue | Queue module |
+| [numou-reservation](https://github.com/andalus-ai/numou-reservation) | Reservation | Reservation module |
+|  [numou-social](https://github.com/andalus-ai/numou-social) | Social | Social module |
+|  [](https://github.com/andalus-ai/numou-supply-chain | Supply Chain | Supply Chain module |
+| Support | ](https:/github.com/andalus-ai/numou-support | Support module |
+| Survey | ](https:/github.com/andalus-ai/numou-survey | Survey module |
+| Workforce | ](https:/github.com/andalus-ai/numou-workforce | Workforce module |
+| Workspace | ](https:/github.com/andalus-ai/numou-workspace | Workspace module |
 
 ### Migration status and repository hygiene
 
