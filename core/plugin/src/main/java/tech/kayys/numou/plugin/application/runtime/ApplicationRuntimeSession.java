@@ -68,7 +68,7 @@ public final class ApplicationRuntimeSession implements AutoCloseable {
      * routable only while its plugin reports ACTIVE and the session has not been stopped.
      */
     public Optional<NumouPlugin> route(String capabilityId) {
-        if (stopped.get() || capabilityId == null) return Optional.empty();
+        if (stopRequested.get() || capabilityId == null) return Optional.empty();
         String providerId = providerByCapability.get(capabilityId);
         NumouPlugin plugin = providerId == null ? null : pluginsByProvider.get(providerId);
         return plugin != null && plugin.state() == PluginState.ACTIVE
