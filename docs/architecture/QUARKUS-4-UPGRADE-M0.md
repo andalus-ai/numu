@@ -24,7 +24,7 @@ The shared money-safe mapper policy is now builder-based because Jackson 3 mappe
 - write BigDecimal values in plain notation;
 - ignore unknown properties for rolling snapshot compatibility.
 
-The Quarkus customizer now implements `JsonMapperBuilderCustomizer` and configures the Jackson 3 `JsonMapper.Builder`. Explicit Jackson databind dependencies use `tools.jackson.core:jackson-databind`. An unused Jackson 2 dependency was removed from the Foundation adapter.
+The Quarkus customizer now implements `JsonMapperBuilderCustomizer` and configures the Jackson 3 `JsonMapper.Builder`. Explicit Jackson databind dependencies use `tools.jackson.core:jackson-databind`. The Plugin Engine's manifest validator now uses NetworkNT JSON Schema Validator `3.0.9` (the Jackson 3 line), `SchemaRegistry`, Jackson 3 nodes and the new `Error` API. Event serializers, the JSONB document repository and their tests have also moved to Jackson 3. The unused Jackson 2 dependency was removed from the Foundation adapter.
 
 The tests cover decimal scale, plain-number output and tolerant snapshot reads.
 
@@ -34,7 +34,7 @@ Quarkus 4 includes breaking upgrades to Vert.x 5, Netty 4.2, Jackson 3, Hibernat
 
 Review areas before considering the migration complete:
 
-1. Search every Core source set and dependency tree for remaining Jackson 2 databind/core packages and artifacts. Keep Jackson annotations on the `com.fasterxml.jackson.annotation` namespace.
+1. Search every Core source set and dependency tree for remaining Jackson 2 databind/core packages and artifacts. Keep Jackson annotations on the `com.fasterxml.jackson.annotation` namespace; Quarkus 4 and NetworkNT 3 still use that annotation package.
 2. Compile all Quarkus-backed adapters and run their tests, including JSON snapshot/event compatibility tests.
 3. Review direct Vert.x and reactive SQL client usage for callback API removals and Vert.x 5 changes.
 4. Review Hibernate ORM/Reactive query behavior, flush ordering, dialect/database-version assumptions and schema validation.
