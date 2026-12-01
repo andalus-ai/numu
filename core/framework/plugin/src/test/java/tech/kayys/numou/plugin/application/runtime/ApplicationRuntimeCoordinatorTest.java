@@ -530,4 +530,26 @@ class ApplicationRuntimeCoordinatorTest {
                 "start:runtime.party.retry", "start:runtime.ledger.retry",
                 "stop:runtime.ledger.retry", "stop:runtime.party.retry", "stop:runtime.party.retry");
     }
-\n}\n
+
+
+    @Test
+    void hostRollsBackSessionWhenHealthCheckRegistrationIsRejected() {
+        List<String> events = new ArrayList<>();
+        var healthChecks = new tech.kayys.numou.observability.DefaultHealthCheckRegistry();
+        healthChecks.freeze();
+        var host = new ApplicationRuntimeHost(new ApplicationRuntimeCoordinator(), healthChecks);
+        TestPlugin party = new TestPlugin("runtime.party.registration", "numou.party", "1.2.0", events, null);
+        TestPlugin accounting = new TestPlugin("runtime.ledger.registration", "numou.accounting",
+                "2.1.0", events, null);
+
+        assertThatThrownBy(() -> host.start(composition("registration-app"),
+                Map.of("party-provider", party, "accounting-provider", accounting)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Unable to register readiness check");
+        assertThat(host.size()).isZero();
+        assertThat(events).containsSubsequence("start:runtime.party.registration",
+                "start:runtime.ledger.registration", "stop:runtime.ledger.registration",
+                "stop:runtime.party.registration");
+    }
+
+}\n
