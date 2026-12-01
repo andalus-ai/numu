@@ -49,19 +49,21 @@ public final class ApplicationRuntimeHost implements AutoCloseable {
 
         ApplicationRuntimeSession session =
                 coordinator.start(composition, implementations, contextFactory, observer);
+        sessions.put(applicationId, session);
         ApplicationRuntimeHealthCheck healthCheck = new ApplicationRuntimeHealthCheck(session);
         try {
             healthChecks.register(healthCheck);
         } catch (RuntimeException registrationFailure) {
             try {
                 session.stop();
+                sessions.remove(applicationId);
             } catch (RuntimeException rollbackFailure) {
+                // Retain ownership so close()/stop() can retry incomplete cleanup.
                 registrationFailure.addSuppressed(rollbackFailure);
             }
             throw new IllegalStateException("Unable to register readiness check for application "
                     + applicationId, registrationFailure);
         }
-        sessions.put(applicationId, session);
         return session;
     }
 
