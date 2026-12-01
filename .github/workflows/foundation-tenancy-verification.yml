@@ -37,6 +37,13 @@ jobs:
           java-version: "21"
           cache: maven
 
+      - name: Install Core aggregator parent for downstream reactor resolution
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -N -f core/pom.xml
+          install
+
       - name: Build, test and install Foundation
         run: >-
           mvn -B -ntp
