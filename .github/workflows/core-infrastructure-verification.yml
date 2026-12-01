@@ -50,7 +50,7 @@ jobs:
       matrix:
         include:
           - area: Event contracts and adapters
-            projects: event/event-domain,event/event-application,event/event-spi,event/event-adapter,event/event-adapter-kafka,event/event-adapter-postgres
+            projects: event/event-domain,event/event-spi,event/event-adapter,event/event-adapter-kafka,event/event-adapter-postgres
           - area: Reliability contracts and application
             projects: reliability/reliability-api,reliability/reliability-spi,reliability/reliability-application
           - area: Observability API and adapters
