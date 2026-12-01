@@ -14,6 +14,8 @@ The Quarkus platform BOM is aligned to `4.0.1` in both:
 
 No Java baseline change is required: Core and the shared parent already compile with Java 21. Java 25 is optional, not a prerequisite.
 
+Mutiny is now version-managed by the Quarkus 4 BOM in both reactors. Do not pin a separate Mutiny version in the shared parent or Core: the Quarkus 4 Vert.x integration calls `Infrastructure.setDefaultExecutor(Executor, boolean)`, which is not present in the old explicit Mutiny 2.6.2 override. The override caused a runtime `NoSuchMethodError` when Quarkus tests booted even though compilation succeeded.
+
 ## Jackson 3 migration
 
 Quarkus 4 uses Jackson 3. The migration changes databind/core packages and Maven coordinates from `com.fasterxml.jackson.*` to `tools.jackson.*`; `com.fasterxml.jackson.annotation` remains unchanged.
