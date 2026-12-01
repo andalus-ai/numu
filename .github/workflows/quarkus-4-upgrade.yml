@@ -1,0 +1,54 @@
+name: Quarkus 4 Upgrade
+
+on:
+  pull_request:
+    paths:
+      - "core/**"
+      - "tests/architecture/test_quarkus4_baseline.py"
+      - ".github/workflows/quarkus-4-upgrade.yml"
+      - "docs/architecture/QUARKUS-4-UPGRADE-M0.md"
+  push:
+    branches: [main]
+    paths:
+      - "core/**"
+      - "tests/architecture/test_quarkus4_baseline.py"
+      - ".github/workflows/quarkus-4-upgrade.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quarkus-4-upgrade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quarkus-4:
+    name: Quarkus 4.0.1 and Jackson 3 verification
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify Quarkus 4 and Jackson 3 architecture baseline
+        run: python -m unittest discover -s tests/architecture -p "test_quarkus4_baseline.py" -v
+
+      - name: Install shared Maven parent
+        run: mvn -B -ntp -N -f core/parent/pom.xml install
+
+      - name: Compile and test Quarkus-backed Core dependency closure
+        run: >-
+          mvn -B -ntp -f core/pom.xml
+          -pl runtime-quarkus,aggregate/aggregate-persistence,reliability/reliability-adapter
+          -am test
