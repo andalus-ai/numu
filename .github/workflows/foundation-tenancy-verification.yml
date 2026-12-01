@@ -37,11 +37,22 @@ jobs:
           java-version: "21"
           cache: maven
 
-      - name: Install Core aggregator parent for downstream reactor resolution
+      # The Foundation reactor is consumed by a separate Maven reactor.
+      # Install its complete parent chain first so the published module POMs
+      # can be read from the local repository by the Tenancy build.
+      - name: Install shared Maven parent
         run: >-
           mvn -B -ntp
           -Dmaven.wagon.http.retryHandler.count=5
-          -N -f core/pom.xml
+          -f core/parent/pom.xml
+          install
+
+      - name: Install Core framework parent POM
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -N
+          -f core/pom.xml
           install
 
       - name: Build, test and install Foundation

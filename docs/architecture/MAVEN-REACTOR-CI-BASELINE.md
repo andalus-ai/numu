@@ -25,12 +25,24 @@ The former monolithic `Numou CI` workflow invoked numerous paths such as `core/f
 
 The refreshed workflow keeps repository-level architecture and boundary checks, and runs Maven model validation against the five maintained entry points above. Capability repositories extracted from this monorepo must own their own build/test workflows; this repository must not simulate their CI by referencing absent directories.
 
+## Foundation and Tenancy consumer gate
+
+The separate [Foundation and Tenancy verification workflow](../../.github/workflows/foundation-tenancy-verification.yml) performs a real cross-reactor consumer build:
+
+1. Install `core/parent/pom.xml`, the repository-neutral shared Maven parent.
+2. Install `core/pom.xml` with Maven's `-N` option, publishing only the `numou-framework` parent POM without recursively building Core.
+3. Build, test and install `core/foundation/pom.xml`.
+4. Build and verify `common/tenancy/pom.xml` against the installed Foundation artifacts.
+
+The parent-install steps are required because Maven consumers resolve the complete parent chain embedded in an installed artifact's POM. Installing only the Foundation child artifacts is insufficient when the consuming Tenancy reactor runs independently.
+
 ## Verification scope and limits
 
 - Static topology validation confirms reachable module declarations and local parent paths.
 - Maven `validate` confirms Maven can construct the project models for the selected reactors.
-- These checks do **not** claim Java compilation, unit/integration test execution, packaging, publication, or downstream consumer compatibility.
-- Follow-up milestones should add `test` / `verify` coverage per reactor after resolving its dependency and environment prerequisites, then add clean consumer fixtures for published BOMs.
+- The Foundation/Tenancy workflow adds compilation, configured test execution, packaging/install and an independent Tenancy consumer build.
+- These checks do **not** claim all Core modules compile, database-backed integration tests pass, artifacts are published remotely, or extracted capability repositories are compatible.
+- Follow-up milestones should add `test` / `verify` coverage per remaining Core reactor after resolving its dependency and environment prerequisites, then add clean consumer fixtures for published BOMs.
 
 ## Explicitly excluded legacy POM
 
