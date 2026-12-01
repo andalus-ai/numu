@@ -1,0 +1,37 @@
+# Maven Reactor CI Baseline
+
+- **Status:** Implemented baseline; expanded build/test coverage remains incremental
+- **Related:** [ADR-003](ADR-003-reusable-capability-modules.md), [Maven BOM ownership](MAVEN-BOM-OWNERSHIP.md), [Core Maven dependency graph](CORE-MAVEN-DEPENDENCY-GRAPH.md)
+
+## Repository build shape
+
+This repository has multiple Maven reactor roots and intentionally has no repository-root \`pom.xml\`. CI must invoke maintained entry points explicitly; a path appearing in an old workflow is not evidence that its reactor still exists.
+
+The current CI baseline validates these maintained reactor roots:
+
+| Reactor | Entry point | Coverage |
+|---|---|---|
+| Shared Maven parent | \`core/parent/pom.xml\` | Standalone POM model validation |
+| Core + canonical Tenancy | \`core/pom.xml\` | Recursive Maven model validation |
+| Common | \`common/pom.xml\` | Recursive Maven model validation |
+| Quantity | \`common/quantity/pom.xml\` | Recursive Maven model validation |
+| Scheduling | \`common/scheduling/pom.xml\` | Recursive Maven model validation |
+
+The static topology verifier traverses module declarations from these roots and checks every reachable module POM and local parent \`relativePath\`. It deliberately does not treat every historical POM in the tree as an active reactor.
+
+## CI ownership boundary
+
+The former monolithic \`Numou CI\` workflow invoked numerous paths such as \`core/framework/parent/pom.xml\`, \`identity/pom.xml\`, \`finance/pom.xml\`, and \`security/pom.xml\`. The live tree no longer contains those Maven entry points. The parent-install step failed before downstream tests could start, so those jobs did not provide meaningful verification of the current monorepo.
+
+The refreshed workflow keeps repository-level architecture and boundary checks, and runs Maven model validation against the five maintained entry points above. Capability repositories extracted from this monorepo must own their own build/test workflows; this repository must not simulate their CI by referencing absent directories.
+
+## Verification scope and limits
+
+- Static topology validation confirms reachable module declarations and local parent paths.
+- Maven \`validate\` confirms Maven can construct the project models for the selected reactors.
+- These checks do **not** claim Java compilation, unit/integration test execution, packaging, publication, or downstream consumer compatibility.
+- Follow-up milestones should add \`test\` / \`verify\` coverage per reactor after resolving its dependency and environment prerequisites, then add clean consumer fixtures for published BOMs.
+
+## Explicitly excluded legacy POM
+
+\`core/--pom.xml\` is a historical, non-root POM whose module declaration points to \`core/Framework\`; it is not included by any maintained reactor root and is not used by CI. Its retirement or restoration is a separate inventory decision, not silently folded into this milestone.
