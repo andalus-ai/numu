@@ -82,3 +82,18 @@ The plugin reactor now depends on the shared `numou-observability-api` contract.
 This is an adapter to the shared ports, not a direct dependency on Micrometer or OpenTelemetry. Hosts select and provide the concrete metrics and tracing adapters. Lifecycle spans currently represent individual events; end-to-end startup/shutdown duration spans and exporter delivery guarantees are not claimed.
 
 The runtime binding and observability follow-up has unit tests added, but Maven compilation and test execution remain unverified for the current branch.
+
+## 8. Host bootstrap and multi-application operations
+
+`ApplicationRuntimeHost` is the in-process owner of application runtime sessions. It composes through the existing coordinator rather than creating a second plugin lifecycle or deployment abstraction.
+
+- Enforces unique application IDs within one host and serializes startup/stop operations to prevent duplicate concurrent registration.
+- Registers an application-scoped readiness check only after its plugins have started.
+- Rolls back a newly started session if health-check registration is rejected. If rollback itself fails, the host retains ownership so cleanup can be retried.
+- Stops applications in reverse successful startup order and attempts every session even when an earlier shutdown fails.
+- Retains sessions and readiness checks for failed shutdowns; a subsequent `close()` retries only providers still requiring cleanup through the existing session lifecycle.
+- Once host shutdown is requested, new application startup is rejected. Successfully stopped sessions are removed from the host and their readiness checks are unregistered.
+
+The host accepts the shared `HealthCheckRegistry` contract and does not select a metrics, tracing, HTTP, CDI or deployment implementation. Timeout policy remains owned by plugin implementations/host adapters until the plugin lifecycle contract supports cancellation and bounded asynchronous stop semantics; the host does not block on arbitrary futures or forcibly interrupt plugins.
+
+Unit tests cover multiple application ownership, duplicate IDs, reverse-order shutdown, failed-stop retry and health-registration rollback. Maven compilation and test execution have not yet been run for this branch.
