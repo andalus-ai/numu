@@ -164,8 +164,13 @@ public final class PostgresDeadLetterReplayStore implements DeadLetterReplayStor
     @Override
     public Uni<Void> failReplay(ReplayClaim claim, String failureCode) {
         Objects.requireNonNull(claim, "claim");
-        String safeCode = failureCode == null ? "UnknownFailure"
-                : failureCode.substring(0, Math.min(120, failureCode.length()));
+        String safeCode = failureCode == null ? "UnknownFailure" : failureCode.trim();
+        if (safeCode.isEmpty()) {
+            throw new IllegalArgumentException("failureCode must not be blank");
+        }
+        if (safeCode.length() > 120) {
+            safeCode = safeCode.substring(0, 120);
+        }
         return finish(claim, false, safeCode);
     }
 
