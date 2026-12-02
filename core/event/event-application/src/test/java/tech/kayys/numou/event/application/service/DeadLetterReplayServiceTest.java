@@ -57,6 +57,19 @@ class DeadLetterReplayServiceTest {
         assertNull(publisher.published);
     }
 
+
+    @Test void completedReplayIsIdempotentAndDoesNotRepublish() {
+        FakeStore store = new FakeStore();
+        store.status = DeadLetterReplayStorePort.ClaimStatus.ALREADY_COMPLETED;
+        FakePublisher publisher = new FakePublisher();
+        var result = service(store, publisher, (t,a,r) -> Uni.createFrom().voidItem())
+                .replay(command(tenant)).await().indefinitely();
+        assertEquals(DeadLetterReplayService.ReplayStatus.ALREADY_PUBLISHED, result.status());
+        assertNull(publisher.published);
+        assertFalse(store.completed.get());
+        assertFalse(store.failed.get());
+    }
+
     @Test void inProgressClaimPreventsConcurrentDuplicatePublish() {
         FakeStore store = new FakeStore();
         store.status = DeadLetterReplayStorePort.ClaimStatus.IN_PROGRESS;
