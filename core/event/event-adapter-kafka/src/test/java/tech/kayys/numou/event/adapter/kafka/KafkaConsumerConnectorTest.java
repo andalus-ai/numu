@@ -102,6 +102,10 @@ class KafkaConsumerConnectorTest {
     @Test
     void transientHandlerFailureRetriesWithinBoundAndThenAcknowledges() throws Exception {
         String saleId = "retry-success-" + UUID.randomUUID();
+        // Force the lazy CDI test bean to initialize and register its handler
+        // before publishing; otherwise the already-running consumer can win
+        // the race and acknowledge this record before the probe subscribes.
+        retryPolicyProbe.attempts(saleId);
         send(SOURCE_TOPIC, serializer.serialize(retryEnvelope(saleId)), EVENT_TYPE);
 
         retryPolicyProbe.awaitAttempts(saleId, 3, Duration.ofSeconds(20));
@@ -111,6 +115,7 @@ class KafkaConsumerConnectorTest {
     @Test
     void exhaustedHandlerRetriesAreDeadLetteredWithOriginalEventIdentity() throws Exception {
         String saleId = "retry-terminal-" + UUID.randomUUID();
+        retryPolicyProbe.attempts(saleId);
         String payload = serializer.serialize(retryEnvelope(saleId));
         send(SOURCE_TOPIC, payload, EVENT_TYPE);
 
