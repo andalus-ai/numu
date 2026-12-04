@@ -58,8 +58,7 @@ class KafkaDeadLetterCaptureAdapterTest {
         ConsumerRecord<String, String> record = deadLetter("payload");
         header(record, "dead-letter-offset", "-1");
         KafkaDeadLetterCaptureAdapter adapter = new KafkaDeadLetterCaptureAdapter(
-                candidate -> Uni.createFrom().item(DeadLetterCaptureStorePort.CaptureResult.INSERTED),
-                "cluster-west");
+                acceptingStore(ignored -> {}), "cluster-west");
         assertThatThrownBy(() -> adapter.capture(record))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("dead-letter-offset");
