@@ -2,8 +2,10 @@ package tech.kayys.numou.event.adapter.rest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.smallrye.mutiny.Uni;
+import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.SecurityContext;
 import java.security.Principal;
@@ -75,11 +77,9 @@ class DeadLetterOperatorHostCompositionTest {
         DeadLetterOperatorResource resource =
                 new DeadLetterOperatorResource(inspection, replay, () -> TENANT);
 
-        Response response = resource.replay(RECORD,
+        assertThrows(NotFoundException.class, () -> resource.replay(RECORD,
                 new DeadLetterOperatorResource.ReplayRequest("recover after review"),
-                operator()).await().indefinitely();
-
-        assertEquals(404, response.getStatus());
+                operator()).await().indefinitely());
         assertEquals("authorize-replay:" + TENANT + ":operator-host-1:" + RECORD, calls.get(0));
         assertEquals("capture:" + TENANT + ":" + RECORD, calls.get(1));
         assertFalse(calls.stream().anyMatch(call -> call.startsWith("begin-replay:")));
