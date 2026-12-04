@@ -6,7 +6,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
 import org.postgresql.ds.PGSimpleDataSource;
-import tech.kayys.numou.event.spi.port.DeadLetterReplayStorePort;\nimport tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort;\nimport tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort.CapturedDeadLetter;
+import tech.kayys.numou.event.spi.port.DeadLetterReplayStorePort;
+import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort;
+import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort.CapturedDeadLetter;
 
 import java.sql.Connection;
 import java.sql.Statement;
@@ -23,7 +25,8 @@ class PostgresDeadLetterReplayStoreTest {
     private String schema;
     private PGSimpleDataSource root;
     private PGSimpleDataSource scoped;
-    private PostgresDeadLetterReplayStore store;\n    private PostgresDeadLetterCaptureStore captureStore;
+    private PostgresDeadLetterReplayStore store;
+    private PostgresDeadLetterCaptureStore captureStore;
     private final UUID tenant = UUID.randomUUID();
 
     @BeforeEach
@@ -49,7 +52,8 @@ class PostgresDeadLetterReplayStoreTest {
         scoped.setCurrentSchema(schema);
         Flyway.configure().dataSource(scoped).schemas(schema).defaultSchema(schema)
                 .locations("classpath:db/migration").load().migrate();
-        store = new PostgresDeadLetterReplayStore(scoped, Duration.ofMillis(150));\n        captureStore = new PostgresDeadLetterCaptureStore(scoped);
+        store = new PostgresDeadLetterReplayStore(scoped, Duration.ofMillis(150));
+        captureStore = new PostgresDeadLetterCaptureStore(scoped);
     }
 
     @AfterEach
