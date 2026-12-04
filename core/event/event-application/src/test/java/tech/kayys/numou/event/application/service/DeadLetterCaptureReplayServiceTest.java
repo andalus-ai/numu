@@ -9,6 +9,7 @@ import tech.kayys.numou.event.domain.identifier.EventId;
 import tech.kayys.numou.event.domain.valueobject.EventMetadata;
 import tech.kayys.numou.event.domain.valueobject.EventVersion;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort;
+import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort.CapturedDeadLetter;
 import tech.kayys.numou.event.spi.port.DeadLetterReplayAuthorizationPort;
 import tech.kayys.numou.event.spi.port.DeadLetterReplayStorePort;
 import tech.kayys.numou.event.spi.port.EventPublisherPort;
