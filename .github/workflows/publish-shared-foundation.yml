@@ -1,25 +1,73 @@
-name: Publish Shared Maven Parent and Platform Artifacts
+name: Release and Publish Numou Maven Packages
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "core/**"
+      - "common/tenancy/**"
+      - ".github/workflows/publish-shared-foundation.yml"
+      - "docs/RELEASING.md"
+  push:
+    tags:
+      - "v*"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Maven release version (for example 0.1.0); do not include the v prefix"
+        required: true
+        type: string
 
 permissions:
   contents: read
-  packages: write
+  packages: read
 
 concurrency:
-  group: publish-shared-platform-artifacts
+  group: numou-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  publish:
-    runs-on: ubuntu-latest
+  verify:
+    name: Verify Core Maven reactor
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
-      - name: Checkout
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Verify Core reactor modules (excluding extracted-Security adapter)
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          -pl '!reliability/reliability-adapter'
+          verify
+
+  publish:
+    name: Publish versioned Core artifacts
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+      packages: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout full history and tags
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 21 and GitHub Packages credentials
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -28,78 +76,96 @@ jobs:
           server-username: GITHUB_ACTOR
           server-password: GITHUB_TOKEN
 
-      - name: Publish shared parent
+      - name: Resolve and validate release version
+        id: version
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -f core/framework/parent/pom.xml deploy
-
-      - name: Publish framework parent POM without aggregating all capability reactors
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -N -f core/framework/pom.xml deploy
-
-      - name: Publish platform BOM
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -f core/framework/bom/pom.xml deploy
-
-      - name: Publish Foundation artifacts
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -f core/framework/foundation/pom.xml deploy
-
-      - name: Publish Ecosystem contracts
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -f core/framework/ecosystem/pom.xml deploy
-
-      - name: Publish Cache contracts
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -f core/framework/cache/pom.xml deploy
-
-      - name: Publish Observability contracts
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -f core/framework/observability/pom.xml deploy
-
-      - name: Publish Social Graph contracts
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: mvn -B -ntp -f core/framework/social-graph/pom.xml deploy
-
-      - name: Configure read credentials for clean-room package verification
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISPATCH_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+        shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/numou-maven-home"
-          cat > "$RUNNER_TEMP/numou-maven-home/settings.xml" <<XML
-          <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
-            <servers>
-              <server><id>numou-platform</id><username>${GITHUB_ACTOR}</username><password>${GITHUB_TOKEN}</password></server>
-            </servers>
-            <profiles>
-              <profile><id>numou-platform</id><repositories>
-                <repository><id>numou-platform</id><url>https://maven.pkg.github.com/andalus-ai/numu</url><releases><enabled>true</enabled></releases><snapshots><enabled>true</enabled></snapshots></repository>
-              </repositories></profile>
-            </profiles>
-            <activeProfiles><activeProfile>numou-platform</activeProfile></activeProfiles>
-          </settings>
-          XML
+          set -euo pipefail
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            if [[ "$REF_NAME" != v* ]]; then
+              echo "Tag releases must use v-prefixed tags (for example v0.1.0)." >&2
+              exit 1
+            fi
+            VERSION="${REF_NAME#v}"
+          else
+            VERSION="$DISPATCH_VERSION"
+          fi
 
-      - name: Verify published parent, BOM and required Core artifacts from an empty local repository
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release version: $VERSION" >&2
+            exit 1
+          fi
+          if [[ "$VERSION" == *SNAPSHOT* ]]; then
+            echo "Snapshot versions cannot be published as releases." >&2
+            exit 1
+          fi
+
+          echo "value=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Publishing Numou Core version $VERSION"
+
+      - name: Set the release version across the Core reactor
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          org.codehaus.mojo:versions-maven-plugin:2.18.0:set
+          -DnewVersion="$RELEASE_VERSION"
+          -DprocessAllModules=true
+          -DprocessDependencies=true
+          -DprocessParent=true
+          -DgenerateBackupPoms=false
+
+      - name: Verify version alignment before publishing
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+        shell: bash
         run: |
-          mkdir -p "$RUNNER_TEMP/numou-consumer"
-          cat > "$RUNNER_TEMP/numou-consumer/pom.xml" <<'POM'
+          set -euo pipefail
+          mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=5 -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=5000 -Daether.connector.http.retryHandler.intervalMax=30000 -Daether.transport.http.retryHandler.count=8 -Daether.transport.http.retryHandler.interval=5000 -f core/pom.xml -DskipTests validate
+          if grep -R --include='pom.xml' -n '<version>0.1.0-SNAPSHOT</version>' core common/tenancy; then
+            echo "A Core reactor POM still references the snapshot version." >&2
+            exit 1
+          fi
+          echo "Core reactor POMs are aligned to $RELEASE_VERSION."
+
+      - name: Publish Core reactor artifacts to GitHub Packages
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          -pl '!reliability/reliability-adapter'
+          -DaltDeploymentRepository=github::https://maven.pkg.github.com/andalus-ai/numu
+          deploy
+
+      - name: Configure an isolated Maven consumer
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_VERSION: ${{ steps.version.outputs.value }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/numou-package-consumer"
+          cat > "$RUNNER_TEMP/numou-package-consumer/pom.xml" <<POM
           <project xmlns="http://maven.apache.org/POM/4.0.0"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -107,36 +173,91 @@ jobs:
             <parent>
               <groupId>tech.kayys.numou</groupId>
               <artifactId>numou-parent</artifactId>
-              <version>0.1.0-SNAPSHOT</version>
+              <version>$RELEASE_VERSION</version>
               <relativePath/>
             </parent>
             <groupId>tech.kayys.numou.verification</groupId>
-            <artifactId>platform-package-consumer</artifactId>
+            <artifactId>numou-package-consumer-smoke-test</artifactId>
             <version>1.0.0</version>
-            <dependencyManagement><dependencies>
+            <repositories>
+              <repository>
+                <id>github</id>
+                <url>https://maven.pkg.github.com/andalus-ai/numu</url>
+              </repository>
+            </repositories>
+            <dependencyManagement>
+              <dependencies>
+                <dependency>
+                  <groupId>tech.kayys.numou</groupId>
+                  <artifactId>numou-bom</artifactId>
+                  <version>$RELEASE_VERSION</version>
+                  <type>pom</type>
+                  <scope>import</scope>
+                </dependency>
+              </dependencies>
+            </dependencyManagement>
+            <dependencies>
               <dependency>
                 <groupId>tech.kayys.numou</groupId>
-                <artifactId>numou-bom</artifactId>
-                <version>0.1.0-SNAPSHOT</version>
-                <type>pom</type><scope>import</scope>
+                <artifactId>numou-foundation-application</artifactId>
               </dependency>
-            </dependencies></dependencyManagement>
-            <dependencies>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-foundation</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-foundation-application</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-foundation-testing</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-foundation-adapter</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-cache-api</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-cache-adapter</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-observability-api</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-observability-application</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-social-graph-application</artifactId></dependency>
-              <dependency><groupId>tech.kayys.numou</groupId><artifactId>numou-social-graph-persistence-jdbc</artifactId></dependency>
+              <dependency>
+                <groupId>tech.kayys.numou</groupId>
+                <artifactId>numou-runtime-host</artifactId>
+                <version>$RELEASE_VERSION</version>
+              </dependency>
             </dependencies>
           </project>
           POM
+
+      - name: Configure clean-room consumer credentials and package repository
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > "$RUNNER_TEMP/numou-consumer-settings.xml" <<XML
+          <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+            <servers>
+              <server>
+                <id>github</id>
+                <username>${GITHUB_ACTOR}</username>
+                <password>${GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+            <profiles>
+              <profile>
+                <id>numou-packages</id>
+                <repositories>
+                  <repository>
+                    <id>github</id>
+                    <url>https://maven.pkg.github.com/andalus-ai/numu</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+              </profile>
+            </profiles>
+            <activeProfiles><activeProfile>numou-packages</activeProfile></activeProfiles>
+          </settings>
+          XML
+
+      - name: Resolve published packages from an empty local Maven repository
+        run: |
           mvn -B -ntp \
-            -s "$RUNNER_TEMP/numou-maven-home/settings.xml" \
+            -Dmaven.wagon.http.retryHandler.count=5 \
+            -Daether.connector.http.retryHandler.count=8 \
+            -Daether.connector.http.retryHandler.interval=5000 \
+            -Daether.connector.http.retryHandler.intervalMax=30000 \
+            -Daether.transport.http.retryHandler.count=8 \
+            -Daether.transport.http.retryHandler.interval=5000 \
+            -s "$RUNNER_TEMP/numou-consumer-settings.xml" \
             -Dmaven.repo.local="$RUNNER_TEMP/numou-empty-m2" \
-            -f "$RUNNER_TEMP/numou-consumer/pom.xml" \
-            dependency:go-offline
+            -f "$RUNNER_TEMP/numou-package-consumer/pom.xml" \
+            org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree
+
+      - name: Create GitHub Release for tag builds
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" --title "Numou $RELEASE_TAG" --generate-notes
