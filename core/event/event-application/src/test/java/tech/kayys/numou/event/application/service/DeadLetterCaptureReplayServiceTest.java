@@ -144,7 +144,7 @@ class DeadLetterCaptureReplayServiceTest {
             }
         };
         DeadLetterReplayService replay = new DeadLetterReplayService(authorization, replayStore, serializer, publisher);
-        return new DeadLetterCaptureReplayService(authorization, captures, replay);
+        return new DeadLetterCaptureReplayService(captures, replay);
     }
 
     private static CapturedDeadLetter captured() {
