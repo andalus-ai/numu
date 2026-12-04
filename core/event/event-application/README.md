@@ -29,6 +29,8 @@ using the original event ID. A store implementation must make
 `failReplay` must be fenced by the claim token. A failed attempt may be
 explicitly retried, but completed records are immutable.
 
-No concrete production store or authenticated operator endpoint is supplied
-by this milestone; those are deployment-specific adapters and must be added
-before enabling replay in a production environment.
+A PostgreSQL-backed `DeadLetterReplayStorePort` adapter is provided in
+`event-adapter-postgres`, including tenant-bound leases and append-only audit.
+This module does not supply an authenticated operator endpoint or a trusted
+Kafka DLQ reader/capture adapter. Those composition boundaries must be provided
+by the host application before replay is enabled in production.
