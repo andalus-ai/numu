@@ -23,7 +23,7 @@ The package-scoped replayAuthorized method is intentionally not a public authori
 - Payload and event type are sourced exclusively from the immutable capture. The operator cannot substitute a different body under an existing capture ID.
 - Envelope tenant and event type are validated before a replay claim or publish.
 - Existing replay idempotency, lease fencing, retry, and append-only audit semantics remain authoritative and unchanged.
-- A failed or missing capture never creates a replay claim or publishes an event.
+- A missing capture returns without creating a replay claim or publishing an event; a capture-store failure propagates before replay begins.
 
 ## Non-goals
 
