@@ -184,12 +184,44 @@ jobs:
           </project>
           POM
 
-      - name: Resolve published packages from an empty local Maven repository
+      - name: Configure clean-room consumer credentials and package repository
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: \${{ github.actor }}
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
         run: |
-          mvn -B -ntp             -s "$HOME/.m2/settings.xml"             -Dmaven.repo.local="$RUNNER_TEMP/numou-empty-m2"             -f "$RUNNER_TEMP/numou-package-consumer/pom.xml"             org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree
+          cat > "$RUNNER_TEMP/numou-consumer-settings.xml" <<XML
+          <settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+            <servers>
+              <server>
+                <id>github</id>
+                <username>\${GITHUB_ACTOR}</username>
+                <password>\${GITHUB_TOKEN}</password>
+              </server>
+            </servers>
+            <profiles>
+              <profile>
+                <id>numou-packages</id>
+                <repositories>
+                  <repository>
+                    <id>github</id>
+                    <url>https://maven.pkg.github.com/andalus-ai/numu</url>
+                    <releases><enabled>true</enabled></releases>
+                    <snapshots><enabled>false</enabled></snapshots>
+                  </repository>
+                </repositories>
+              </profile>
+            </profiles>
+            <activeProfiles><activeProfile>numou-packages</activeProfile></activeProfiles>
+          </settings>
+          XML
+
+      - name: Resolve published packages from an empty local Maven repository
+        run: |
+          mvn -B -ntp \
+            -s "$RUNNER_TEMP/numou-consumer-settings.xml" \
+            -Dmaven.repo.local="$RUNNER_TEMP/numou-empty-m2" \
+            -f "$RUNNER_TEMP/numou-package-consumer/pom.xml" \
+            org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree
 
       - name: Create GitHub Release for tag builds
         if: github.event_name == 'push'
