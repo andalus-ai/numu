@@ -17,8 +17,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -52,7 +50,7 @@ class DeadLetterOperatorResourceTest {
         when(inspection.inspect(TENANT, ACTOR, RECORD))
                 .thenReturn(io.smallrye.mutiny.Uni.createFrom().item(Optional.of(capture)));
 
-        var view = resource.inspect(RECORD, security);
+        var view = resource.inspect(RECORD, security).await().indefinitely();
 
         assertThat(view.tenantId()).isEqualTo(TENANT);
         assertThat(view.payload()).isEqualTo("original-payload");
@@ -64,7 +62,7 @@ class DeadLetterOperatorResourceTest {
         when(inspection.inspect(TENANT, ACTOR, RECORD))
                 .thenReturn(io.smallrye.mutiny.Uni.createFrom().item(Optional.empty()));
 
-        assertThrows(NotFoundException.class, () -> resource.inspect(RECORD, security));
+        assertThrows(NotFoundException.class, () -> resource.inspect(RECORD, security).await().indefinitely());
     }
 
     @Test
@@ -75,7 +73,7 @@ class DeadLetterOperatorResourceTest {
                                 DeadLetterReplayService.ReplayStatus.PUBLISHED, 2))));
 
         Response response = resource.replay(RECORD,
-                new DeadLetterOperatorResource.ReplayRequest("recover after outage"), security);
+                new DeadLetterOperatorResource.ReplayRequest("recover after outage"), security).await().indefinitely();
 
         assertThat(response.getStatus()).isEqualTo(202);
         verify(replay).replay(TENANT, ACTOR, RECORD, "recover after outage");
