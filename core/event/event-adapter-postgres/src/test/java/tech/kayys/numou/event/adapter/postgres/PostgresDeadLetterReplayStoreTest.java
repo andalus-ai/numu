@@ -183,6 +183,29 @@ class PostgresDeadLetterReplayStoreTest {
                 .await().indefinitely()).isInstanceOf(SecurityException.class);
     }
 
+
+    @Test
+    void capturedSourceSnapshotCannotBeMutatedOrDeleted() throws Exception {
+        captureStore.capture(capture("capture-immutable", tenant, "original payload")).await().indefinitely();
+        try (Connection connection = scoped.getConnection();
+             var update = connection.prepareStatement("""
+                     UPDATE numou_event_dead_letter_capture
+                        SET payload = 'tampered'
+                      WHERE dead_letter_record_id = ?
+                     """)) {
+            update.setString(1, "capture-immutable");
+            assertThatThrownBy(update::executeUpdate).isInstanceOf(java.sql.SQLException.class);
+        }
+        try (Connection connection = scoped.getConnection();
+             var delete = connection.prepareStatement("""
+                     DELETE FROM numou_event_dead_letter_capture
+                      WHERE dead_letter_record_id = ?
+                     """)) {
+            delete.setString(1, "capture-immutable");
+            assertThatThrownBy(delete::executeUpdate).isInstanceOf(java.sql.SQLException.class);
+        }
+    }
+
     private static CapturedDeadLetter capture(String id, UUID tenant, String payload) {
         return new CapturedDeadLetter(id, "cluster-west", "orders.v1", 3, 42,
                 tenant, "order.created", payload, "handler retries exhausted",
