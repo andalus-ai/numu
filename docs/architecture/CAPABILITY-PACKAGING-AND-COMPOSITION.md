@@ -74,6 +74,10 @@ Rules:
 
 Do not require every capability to support every profile. The capability contract and evidence should state which modes are supported. A module becomes a service only when there is an operational reason to do so.
 
+## 5. Runtime composition profiles
+
+The supported runtime topology profiles and their configuration contract are documented in [Runtime Composition Profiles](RUNTIME-COMPOSITION-PROFILES.md). Profile selection is a host/deployment concern: it must not fork capability business rules or load executable providers from untrusted configuration.
+
 ## 5. Example compositions
 
 These examples are conceptual and must be mapped to actual artifacts after inspecting the repository. They do not authorize creating duplicate models.

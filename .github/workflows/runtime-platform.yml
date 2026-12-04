@@ -4,23 +4,50 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "core/framework/foundation/numou-foundation-application/**"
+      - "core/runtime/**"
+      - "core/plugin/**"
+      - "core/pom.xml"
+      - "core/parent/**"
+      - ".github/workflows/runtime-platform.yml"
+  push:
+    branches: [main]
+    paths:
+      - "core/runtime/**"
+      - "core/plugin/**"
+      - "core/pom.xml"
+      - "core/parent/**"
       - ".github/workflows/runtime-platform.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: runtime-platform-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  runtime-lifecycle:
-    name: Application Runtime lifecycle tests
-    runs-on: ubuntu-latest
+  runtime-composition:
+    name: Application Runtime composition profiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Verify Application Runtime lifecycle
-        run: mvn -B -ntp -f core/framework/pom.xml -pl foundation/numou-foundation-application -am test
+      - name: Verify Runtime host and its dependency closure
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          -pl runtime
+          -am
+          verify
