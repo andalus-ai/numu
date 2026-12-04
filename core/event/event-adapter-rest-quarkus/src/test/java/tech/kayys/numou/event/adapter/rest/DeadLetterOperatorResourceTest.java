@@ -80,6 +80,34 @@ class DeadLetterOperatorResourceTest {
     }
 
     @Test
+    void missingAuthenticatedPrincipalFailsClosed() {
+        when(security.getUserPrincipal()).thenReturn(null);
+        assertThrows(jakarta.ws.rs.ForbiddenException.class, () -> resource.inspect(RECORD, security));
+    }
+
+    @Test
+    void activeReplayLeaseReturnsConflict() {
+        when(replay.replay(TENANT, ACTOR, RECORD, "operator retry"))
+                .thenReturn(io.smallrye.mutiny.Uni.createFrom().item(Optional.of(
+                        new DeadLetterReplayService.ReplayResult(
+                                DeadLetterReplayService.ReplayStatus.IN_PROGRESS, 3))));
+
+        Response response = resource.replay(RECORD,
+                new DeadLetterOperatorResource.ReplayRequest("operator retry"), security).await().indefinitely();
+
+        assertThat(response.getStatus()).isEqualTo(409);
+    }
+
+    @Test
+    void missingCaptureDoesNotReturnAcceptedReplay() {
+        when(replay.replay(TENANT, ACTOR, RECORD, "operator retry"))
+                .thenReturn(io.smallrye.mutiny.Uni.createFrom().item(Optional.empty()));
+
+        assertThrows(NotFoundException.class, () -> resource.replay(RECORD,
+                new DeadLetterOperatorResource.ReplayRequest("operator retry"), security).await().indefinitely());
+    }
+
+    @Test
     void missingTenantContextFailsClosed() {
         when(tenantContext.currentTenantId()).thenReturn(null);
         assertThrows(jakarta.ws.rs.ForbiddenException.class, () -> resource.inspect(RECORD, security));
