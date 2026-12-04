@@ -75,6 +75,15 @@ public final class PostgresDeadLetterReplayStore implements DeadLetterReplayStor
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             try {
+                // Serialize first-time inserts for the same source record before PostgreSQL
+                // performs speculative inserts against both the primary key and the
+                // (record, tenant) unique index. Without this transaction-scoped lock,
+                // concurrent ON CONFLICT inserts can deadlock while checking those indexes.
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
+                    statement.setString(1, request.deadLetterRecordId());
+                    statement.execute();
+                }
                 Instant now = databaseNow(connection);
                 Instant leaseUntil = now.plus(leaseDuration);
                 try (PreparedStatement statement = connection.prepareStatement(insert)) {
