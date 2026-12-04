@@ -20,10 +20,7 @@ class KafkaDeadLetterCaptureAdapterTest {
     @Test
     void derivesStableIdentityFromOriginalSourceCoordinatesAndPreservesPayload() {
         AtomicReference<CapturedDeadLetter> captured = new AtomicReference<>();
-        DeadLetterCaptureStorePort store = record -> {
-            captured.set(record);
-            return Uni.createFrom().item(DeadLetterCaptureStorePort.CaptureResult.INSERTED);
-        };
+        DeadLetterCaptureStorePort store = acceptingStore(captured::set);
         KafkaDeadLetterCaptureAdapter adapter = new KafkaDeadLetterCaptureAdapter(store, "cluster-west");
         ConsumerRecord<String, String> record = deadLetter("original-payload");
 
@@ -49,8 +46,7 @@ class KafkaDeadLetterCaptureAdapterTest {
         header(record, "dead-letter-offset", "42");
         header(record, "numou-event-type", "order.created");
         KafkaDeadLetterCaptureAdapter adapter = new KafkaDeadLetterCaptureAdapter(
-                candidate -> Uni.createFrom().item(DeadLetterCaptureStorePort.CaptureResult.INSERTED),
-                "cluster-west");
+                acceptingStore(ignored -> {}), "cluster-west");
 
         assertThatThrownBy(() -> adapter.capture(record))
                 .isInstanceOf(SecurityException.class)
@@ -67,6 +63,19 @@ class KafkaDeadLetterCaptureAdapterTest {
         assertThatThrownBy(() -> adapter.capture(record))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("dead-letter-offset");
+    }
+
+    private static DeadLetterCaptureStorePort acceptingStore(
+            java.util.function.Consumer<CapturedDeadLetter> onCapture) {
+        return new DeadLetterCaptureStorePort() {
+            @Override public Uni<CaptureResult> capture(CapturedDeadLetter record) {
+                onCapture.accept(record);
+                return Uni.createFrom().item(CaptureResult.INSERTED);
+            }
+            @Override public Uni<java.util.Optional<CapturedDeadLetter>> find(UUID tenantId, String id) {
+                return Uni.createFrom().item(java.util.Optional.empty());
+            }
+        };
     }
 
     private static ConsumerRecord<String, String> deadLetter(String payload) {
