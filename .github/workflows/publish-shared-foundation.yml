@@ -39,7 +39,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-      - name: Verify all modules in the Core reactor
+      - name: Verify Core reactor modules (excluding extracted-Security adapter)
         run: >-
           mvn -B -ntp
           -Dmaven.wagon.http.retryHandler.count=5
@@ -49,6 +49,7 @@ jobs:
           -Daether.transport.http.retryHandler.count=8
           -Daether.transport.http.retryHandler.interval=5000
           -f core/pom.xml
+          -pl '!reliability/reliability-adapter'
           verify
 
   publish:
@@ -135,7 +136,7 @@ jobs:
           fi
           echo "Core reactor POMs are aligned to $RELEASE_VERSION."
 
-      - name: Publish the complete Core reactor to GitHub Packages
+      - name: Publish Core reactor artifacts to GitHub Packages
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -148,6 +149,7 @@ jobs:
           -Daether.transport.http.retryHandler.count=8
           -Daether.transport.http.retryHandler.interval=5000
           -f core/pom.xml
+          -pl '!reliability/reliability-adapter'
           -DaltDeploymentRepository=github::https://maven.pkg.github.com/andalus-ai/numu
           deploy
 
