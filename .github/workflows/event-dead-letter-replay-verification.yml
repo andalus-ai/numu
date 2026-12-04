@@ -96,7 +96,7 @@ jobs:
           -f core/pom.xml
           -pl event/event-adapter-rest-quarkus
           -am
-          -Dtest=DeadLetterOperatorResourceTest
+          -Dtest=DeadLetterOperatorResourceTest,DeadLetterOperatorQuarkusHttpTest
           -Dsurefire.failIfNoSpecifiedTests=false
           test
 
