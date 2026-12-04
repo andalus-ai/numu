@@ -4,7 +4,6 @@ import io.smallrye.mutiny.Uni;
 import tech.kayys.numou.event.application.command.ReplayDeadLetterCommand;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort.CapturedDeadLetter;
-import tech.kayys.numou.event.spi.port.DeadLetterReplayAuthorizationPort;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -12,18 +11,16 @@ import java.util.UUID;
 
 /**
  * Replays only the immutable payload captured from a trusted broker DLQ record.
- * Authorization is completed before the capture store is queried.
+ * The replay service's own authorization policy runs before the capture store
+ * is queried, so both entry points share exactly the same authorization port.
  */
 public final class DeadLetterCaptureReplayService {
-    private final DeadLetterReplayAuthorizationPort authorization;
     private final DeadLetterCaptureStorePort captures;
     private final DeadLetterReplayService replay;
 
     public DeadLetterCaptureReplayService(
-            DeadLetterReplayAuthorizationPort authorization,
             DeadLetterCaptureStorePort captures,
             DeadLetterReplayService replay) {
-        this.authorization = Objects.requireNonNull(authorization, "authorization is required");
         this.captures = Objects.requireNonNull(captures, "capture store is required");
         this.replay = Objects.requireNonNull(replay, "replay service is required");
     }
@@ -41,7 +38,7 @@ public final class DeadLetterCaptureReplayService {
         require(reason, "reason");
         if (reason.length() > 1000) throw new IllegalArgumentException("reason exceeds 1000 characters");
 
-        return authorization.authorizeReplay(tenantId, actorId, deadLetterRecordId)
+        return replay.authorizeReplay(tenantId, actorId, deadLetterRecordId)
                 .chain(() -> captures.find(tenantId, deadLetterRecordId))
                 .chain(found -> {
                     if (found.isEmpty()) {
