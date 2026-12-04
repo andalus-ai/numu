@@ -5,6 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
@@ -49,7 +50,7 @@ public class DeadLetterOperatorResource {
 
     @GET
     @Path("/{recordId}")
-    public Uni<CaptureView> inspect(@PathParam("recordId") String recordId, SecurityContext security) {
+    public Uni<CaptureView> inspect(@PathParam("recordId") String recordId, @Context SecurityContext security) {
         String actorId = authenticatedActor(security);
         UUID tenantId = requiredTenant();
         return inspection.inspect(tenantId, actorId, recordId)
@@ -64,7 +65,7 @@ public class DeadLetterOperatorResource {
     public Uni<Response> replay(
             @PathParam("recordId") String recordId,
             ReplayRequest request,
-            SecurityContext security) {
+            @Context SecurityContext security) {
         String actorId = authenticatedActor(security);
         UUID tenantId = requiredTenant();
         if (request == null || request.reason() == null
