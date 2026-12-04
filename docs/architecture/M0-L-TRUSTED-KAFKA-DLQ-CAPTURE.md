@@ -7,7 +7,7 @@ M0-L adds the first durable capture boundary for broker dead-letter records. It 
 ## Capture contract
 
 - Kafka hosts explicitly invoke `KafkaDeadLetterCaptureAdapter` from their configured DLQ reader.
-- The adapter requires `numou.events.kafka.cluster-id`; cluster identity is configuration, not guessed from broker metadata.
+- The host passes its configured `numou.events.kafka.cluster-id` value to the adapter constructor; cluster identity is configuration, not guessed from broker metadata. The adapter is a plain opt-in object, not a CDI bean, so hosts that do not use capture do not acquire a new startup dependency.
 - Original source coordinates come from the connector's `dead-letter-topic`, `dead-letter-partition`, and `dead-letter-offset` headers.
 - Tenant and event type come from preserved original `numou-tenant-id` and `numou-event-type` headers. Missing or malformed tenant metadata fails closed.
 - The stable capture ID is SHA-256 over cluster ID, original topic, partition, and offset. It is independent of the DLQ topic's own offset.
