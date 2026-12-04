@@ -1,7 +1,7 @@
 package tech.kayys.numou.scope.adapter.postgres;
 
 import io.smallrye.mutiny.Uni;
-import io.vertx.mutiny.pgclient.PgPool;
+import io.vertx.mutiny.sqlclient.Pool;
 import io.vertx.mutiny.sqlclient.SqlConnection;
 import io.vertx.mutiny.sqlclient.Tuple;
 import tech.kayys.numou.scope.domain.BreakdownStructureId;
@@ -25,9 +25,9 @@ public final class PgAdvisoryBreakdownStructureWriteLock implements BreakdownStr
     private static final String UNLOCK_SQL =
             "SELECT pg_advisory_unlock(hashtextextended($1, 0))";
 
-    private final PgPool pool;
+    private final Pool pool;
 
-    public PgAdvisoryBreakdownStructureWriteLock(PgPool pool) {
+    public PgAdvisoryBreakdownStructureWriteLock(Pool pool) {
         this.pool = Objects.requireNonNull(pool, "pool");
     }
 
