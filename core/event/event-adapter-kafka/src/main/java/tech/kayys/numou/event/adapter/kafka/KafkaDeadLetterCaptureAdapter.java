@@ -1,10 +1,7 @@
 package tech.kayys.numou.event.adapter.kafka;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.header.Header;
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort.CapturedDeadLetter;
 
@@ -21,7 +18,6 @@ import java.util.UUID;
  * It is deliberately not an @Incoming channel: hosts opt in and control their
  * DLQ subscription, offset policy and transactional boundary.
  */
-@ApplicationScoped
 public final class KafkaDeadLetterCaptureAdapter {
     private final DeadLetterCaptureStorePort store;
     private final String clusterId;
