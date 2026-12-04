@@ -26,6 +26,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -62,8 +63,9 @@ class DeadLetterCaptureReplayServiceTest {
         assertEquals(1, captures.reads.get());
         assertEquals(TENANT, captures.tenant.get());
         assertEquals(RECORD_ID, captures.recordId.get());
-        assertEquals(PAYLOAD, replayStore.request.payloadSha256().equals(sha256(PAYLOAD))
-                ? PAYLOAD : "wrong payload");
+        assertEquals(sha256(PAYLOAD), replayStore.request.payloadSha256());
+        assertEquals("recover after outage", replayStore.request.reason());
+        assertEquals(EVENT_TYPE, replayStore.request.eventType());
         assertEquals(1, replayStore.claims.get());
         assertEquals(envelope, published.get());
         assertTrue(replayStore.completed);
@@ -82,7 +84,7 @@ class DeadLetterCaptureReplayServiceTest {
                 service.replay(TENANT, "operator-1", RECORD_ID, "incident recovery").await().indefinitely());
         assertEquals(0, captures.reads.get());
         assertEquals(0, replayStore.claims.get());
-        assertEquals(null, published.get());
+        assertNull(published.get());
     }
 
     @Test
