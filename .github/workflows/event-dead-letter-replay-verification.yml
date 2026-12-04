@@ -84,7 +84,7 @@ jobs:
           -Dsurefire.failIfNoSpecifiedTests=false
           test
 
-      - name: Verify secured Quarkus dead-letter operator REST adapter
+      - name: Verify secured Quarkus dead-letter operator REST adapter and host composition
         run: >-
           mvn -B -ntp
           -Dmaven.wagon.http.retryHandler.count=5
@@ -96,7 +96,7 @@ jobs:
           -f core/pom.xml
           -pl event/event-adapter-rest-quarkus
           -am
-          -Dtest=DeadLetterOperatorResourceTest,DeadLetterOperatorQuarkusHttpTest
+          -Dtest=DeadLetterOperatorResourceTest,DeadLetterOperatorQuarkusHttpTest,DeadLetterOperatorHostCompositionTest
           -Dsurefire.failIfNoSpecifiedTests=false
           test
 
