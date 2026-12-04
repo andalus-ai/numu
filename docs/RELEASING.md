@@ -24,7 +24,7 @@ A manual `workflow_dispatch` is also available for publishing an explicit semant
 - Parent: `tech.kayys.numou:numou-parent:<version>`
 - BOM: `tech.kayys.numou:numou-bom:<version>`
 
-The release publishes the complete Core reactor, including its parent, BOM, framework contracts, runtime and adapters. Extracted business-capability repositories remain independently owned and are not added to the Core reactor merely to publish them.
+The release publishes the buildable Core-owned reactor artifacts, including its parent, BOM, framework contracts, runtime and adapters. The legacy `numou-reliability-adapter` is temporarily excluded: its PostgreSQL audit adapter still imports `numou-security-spi`, which is owned by the extracted `numou-security` repository and is not part of the Core reactor. That adapter must be relocated to the Security repository before it can be published independently. This avoids reintroducing an extracted capability into Core or making Core release depend on a not-yet-published Security artifact. Other extracted business-capability repositories remain independently owned and published.
 
 ## Consumer Maven configuration
 
