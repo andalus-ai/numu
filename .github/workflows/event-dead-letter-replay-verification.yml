@@ -1,4 +1,4 @@
-name: Event dead-letter replay verification
+name: Event dead-letter capture and replay verification
 
 on:
   pull_request:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Compile and verify Event replay with PostgreSQL
+    name: Compile and verify Event capture and replay with PostgreSQL
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     services:
@@ -67,11 +67,27 @@ jobs:
           -am
           verify
 
-      - name: Upload Event replay test reports
+      - name: Verify Kafka DLQ capture adapter contract
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          -pl event/event-adapter-kafka
+          -am
+          -Dtest=KafkaDeadLetterCaptureAdapterTest
+          -Dsurefire.failIfNoSpecifiedTests=false
+          test
+
+      - name: Upload Event capture and replay test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: event-dead-letter-replay-reports
+          name: event-dead-letter-capture-replay-reports
           path: |
             core/**/target/surefire-reports/**
             core/**/target/failsafe-reports/**

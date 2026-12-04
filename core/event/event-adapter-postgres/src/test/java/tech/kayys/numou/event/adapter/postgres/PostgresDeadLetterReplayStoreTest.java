@@ -7,6 +7,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Assumptions;
 import org.postgresql.ds.PGSimpleDataSource;
 import tech.kayys.numou.event.spi.port.DeadLetterReplayStorePort;
+import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort;
+import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort.CapturedDeadLetter;
 
 import java.sql.Connection;
 import java.sql.Statement;
@@ -24,6 +26,7 @@ class PostgresDeadLetterReplayStoreTest {
     private PGSimpleDataSource root;
     private PGSimpleDataSource scoped;
     private PostgresDeadLetterReplayStore store;
+    private PostgresDeadLetterCaptureStore captureStore;
     private final UUID tenant = UUID.randomUUID();
 
     @BeforeEach
@@ -50,6 +53,7 @@ class PostgresDeadLetterReplayStoreTest {
         Flyway.configure().dataSource(scoped).schemas(schema).defaultSchema(schema)
                 .locations("classpath:db/migration").load().migrate();
         store = new PostgresDeadLetterReplayStore(scoped, Duration.ofMillis(150));
+        captureStore = new PostgresDeadLetterCaptureStore(scoped);
     }
 
     @AfterEach
@@ -158,6 +162,58 @@ class PostgresDeadLetterReplayStoreTest {
             assertThatThrownBy(statement::executeUpdate)
                     .isInstanceOf(java.sql.SQLException.class);
         }
+    }
+
+
+    @Test
+    void captureIsIdempotentAndLookupIsTenantScoped() {
+        CapturedDeadLetter captured = capture("capture-1", tenant, "original payload");
+        assertThat(captureStore.capture(captured).await().indefinitely())
+                .isEqualTo(DeadLetterCaptureStorePort.CaptureResult.INSERTED);
+        assertThat(captureStore.capture(captured).await().indefinitely())
+                .isEqualTo(DeadLetterCaptureStorePort.CaptureResult.ALREADY_CAPTURED);
+        assertThat(captureStore.find(tenant, "capture-1").await().indefinitely())
+                .contains(captured);
+        assertThat(captureStore.find(UUID.randomUUID(), "capture-1").await().indefinitely())
+                .isEmpty();
+    }
+
+    @Test
+    void captureIdentityCannotBeReusedForDifferentTenantOrPayload() {
+        captureStore.capture(capture("capture-2", tenant, "original payload")).await().indefinitely();
+        assertThatThrownBy(() -> captureStore.capture(capture("capture-2", UUID.randomUUID(), "original payload"))
+                .await().indefinitely()).isInstanceOf(SecurityException.class);
+        assertThatThrownBy(() -> captureStore.capture(capture("capture-2", tenant, "tampered payload"))
+                .await().indefinitely()).isInstanceOf(SecurityException.class);
+    }
+
+
+    @Test
+    void capturedSourceSnapshotCannotBeMutatedOrDeleted() throws Exception {
+        captureStore.capture(capture("capture-immutable", tenant, "original payload")).await().indefinitely();
+        try (Connection connection = scoped.getConnection();
+             var update = connection.prepareStatement("""
+                     UPDATE numou_event_dead_letter_capture
+                        SET payload = 'tampered'
+                      WHERE dead_letter_record_id = ?
+                     """)) {
+            update.setString(1, "capture-immutable");
+            assertThatThrownBy(update::executeUpdate).isInstanceOf(java.sql.SQLException.class);
+        }
+        try (Connection connection = scoped.getConnection();
+             var delete = connection.prepareStatement("""
+                     DELETE FROM numou_event_dead_letter_capture
+                      WHERE dead_letter_record_id = ?
+                     """)) {
+            delete.setString(1, "capture-immutable");
+            assertThatThrownBy(delete::executeUpdate).isInstanceOf(java.sql.SQLException.class);
+        }
+    }
+
+    private static CapturedDeadLetter capture(String id, UUID tenant, String payload) {
+        return new CapturedDeadLetter(id, "cluster-west", "orders.v1", 3, 42,
+                tenant, "order.created", payload, "handler retries exhausted",
+                "IllegalStateException", java.time.Instant.parse("2026-12-04T00:00:00Z"));
     }
 
     private static DeadLetterReplayStorePort.ReplayRequest request(String id, UUID tenant, String hash) {
