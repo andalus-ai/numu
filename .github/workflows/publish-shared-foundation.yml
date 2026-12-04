@@ -19,8 +19,8 @@ on:
         type: string
 
 permissions:
-  contents: write
-  packages: write
+  contents: read
+  packages: read
 
 concurrency:
   group: numou-release-${{ github.ref }}
@@ -55,6 +55,9 @@ jobs:
   publish:
     name: Publish versioned Core artifacts
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write
+      packages: write
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
