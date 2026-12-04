@@ -26,21 +26,18 @@ public final class KafkaDeadLetterCaptureAdapter {
     private final DeadLetterCaptureStorePort store;
     private final String clusterId;
 
-    @Inject
-    public KafkaDeadLetterCaptureAdapter(
-            DeadLetterCaptureStorePort store,
-            @ConfigProperty(name = "numou.events.kafka.cluster-id") String clusterId) {
+    public KafkaDeadLetterCaptureAdapter(DeadLetterCaptureStorePort store, String clusterId) {
         this.store = Objects.requireNonNull(store, "capture store is required");
-        if (clusterId == null || clusterId.isBlank() || clusterId.length() > 200) {
-            throw new IllegalArgumentException("numou.events.kafka.cluster-id must be configured");
-        }
-        this.clusterId = clusterId.trim();
+        this.clusterId = clusterId == null ? "" : clusterId.trim();
     }
 
     /** Captures a broker-provided DLQ record; tenant metadata must survive from the original event. */
     public io.smallrye.mutiny.Uni<DeadLetterCaptureStorePort.CaptureResult> capture(
             ConsumerRecord<String, String> record) {
         Objects.requireNonNull(record, "record");
+        if (clusterId.isBlank() || clusterId.length() > 200) {
+            throw new IllegalStateException("Kafka DLQ capture requires a configured cluster ID");
+        }
         String originalTopic = requiredHeader(record, "dead-letter-topic");
         int originalPartition = parseNonNegative(requiredHeader(record, "dead-letter-partition"),
                 "dead-letter-partition");
