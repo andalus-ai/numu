@@ -40,7 +40,16 @@ jobs:
           java-version: "21"
           cache: maven
       - name: Verify all modules in the Core reactor
-        run: mvn -B -ntp -f core/pom.xml verify
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          verify
 
   publish:
     name: Publish versioned Core artifacts
@@ -99,6 +108,12 @@ jobs:
           RELEASE_VERSION: ${{ steps.version.outputs.value }}
         run: >-
           mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
           -f core/pom.xml
           org.codehaus.mojo:versions-maven-plugin:2.18.0:set
           -DnewVersion="$RELEASE_VERSION"
@@ -113,7 +128,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mvn -B -ntp -f core/pom.xml -DskipTests validate
+          mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=5 -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=5000 -Daether.connector.http.retryHandler.intervalMax=30000 -Daether.transport.http.retryHandler.count=8 -Daether.transport.http.retryHandler.interval=5000 -f core/pom.xml -DskipTests validate
           if grep -R --include='pom.xml' -n '<version>0.1.0-SNAPSHOT</version>' core common/tenancy; then
             echo "A Core reactor POM still references the snapshot version." >&2
             exit 1
@@ -126,6 +141,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
           -f core/pom.xml
           -DaltDeploymentRepository=github::https://maven.pkg.github.com/andalus-ai/numu
           deploy
@@ -218,6 +239,12 @@ jobs:
       - name: Resolve published packages from an empty local Maven repository
         run: |
           mvn -B -ntp \
+            -Dmaven.wagon.http.retryHandler.count=5 \
+            -Daether.connector.http.retryHandler.count=8 \
+            -Daether.connector.http.retryHandler.interval=5000 \
+            -Daether.connector.http.retryHandler.intervalMax=30000 \
+            -Daether.transport.http.retryHandler.count=8 \
+            -Daether.transport.http.retryHandler.interval=5000 \
             -s "$RUNNER_TEMP/numou-consumer-settings.xml" \
             -Dmaven.repo.local="$RUNNER_TEMP/numou-empty-m2" \
             -f "$RUNNER_TEMP/numou-package-consumer/pom.xml" \
