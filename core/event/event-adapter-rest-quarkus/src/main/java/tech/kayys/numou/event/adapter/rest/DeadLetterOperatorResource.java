@@ -50,12 +50,13 @@ public class DeadLetterOperatorResource {
 
     @GET
     @Path("/{recordId}")
-    public Uni<CaptureView> inspect(@PathParam("recordId") String recordId, @Context SecurityContext security) {
+    public Uni<Response> inspect(@PathParam("recordId") String recordId, @Context SecurityContext security) {
         String actorId = authenticatedActor(security);
         UUID tenantId = requiredTenant();
         return inspection.inspect(tenantId, actorId, recordId)
                 .onItem().transform(found -> found
                         .map(CaptureView::from)
+                        .map(view -> noStore(Response.ok(view)).build())
                         .orElseThrow(() -> new NotFoundException("Dead-letter capture not found")));
     }
 
@@ -77,12 +78,18 @@ public class DeadLetterOperatorResource {
                 .onItem().transform(found -> {
                     var result = found.orElseThrow(() -> new NotFoundException("Dead-letter capture not found"));
                     ReplayAccepted accepted = new ReplayAccepted(recordId, result.status().name(), result.attempt());
-                    return switch (result.status()) {
-                        case PUBLISHED -> Response.accepted(accepted).build();
-                        case ALREADY_PUBLISHED -> Response.ok(accepted).build();
-                        case IN_PROGRESS -> Response.status(Response.Status.CONFLICT).entity(accepted).build();
+                    Response.ResponseBuilder response = switch (result.status()) {
+                        case PUBLISHED -> Response.accepted(accepted);
+                        case ALREADY_PUBLISHED -> Response.ok(accepted);
+                        case IN_PROGRESS -> Response.status(Response.Status.CONFLICT).entity(accepted);
                     };
+                    return noStore(response).build();
                 });
+    }
+
+    private static Response.ResponseBuilder noStore(Response.ResponseBuilder response) {
+        return response.header("Cache-Control", "no-store")
+                .header("Pragma", "no-cache");
     }
 
     private UUID requiredTenant() {
