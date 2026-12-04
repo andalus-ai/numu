@@ -1,6 +1,11 @@
 package tech.kayys.numou.runtime;
 
+import tech.kayys.numou.plugin.application.manifest.ApplicationManifest;
+import tech.kayys.numou.plugin.application.manifest.CapabilityRequirement;
 import tech.kayys.numou.plugin.application.resolution.ApplicationCapabilityResolver;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import java.time.Instant;
 import java.util.List;
@@ -41,8 +46,39 @@ public final class ApplicationRuntimeBootstrap implements AutoCloseable {
                     + configuration.applicationId() + " does not match manifest "
                     + definition.manifest().id());
         }
-        this.host = new ApplicationRuntimeHost(definition.manifest(), definition.providers(),
+        configuration.compositionProfile(); // Fail closed for unsupported deployment topologies.
+        ApplicationManifest selectedManifest = selectManifest(definition.manifest(), configuration);
+        this.host = new ApplicationRuntimeHost(selectedManifest, definition.providers(),
                 resolver, definition.runtimeFactory());
+    }
+
+    /**
+     * Apply an optional deployment-level selection to the trusted manifest.
+     * Required capabilities are never removable; only declared optional
+     * capabilities may be opted into or out of by deployment configuration.
+     */
+    private static ApplicationManifest selectManifest(
+            ApplicationManifest manifest, RuntimeConfiguration configuration) {
+        if (!configuration.hasExplicitCapabilitySelection()) {
+            return manifest;
+        }
+
+        Set<String> declared = new HashSet<>();
+        manifest.requiredCapabilities().forEach(requirement -> declared.add(requirement.id()));
+        manifest.optionalCapabilities().forEach(requirement -> declared.add(requirement.id()));
+        Set<String> unknown = new java.util.TreeSet<>(configuration.selectedCapabilities());
+        unknown.removeAll(declared);
+        if (!unknown.isEmpty()) {
+            throw new IllegalArgumentException("Runtime selected capabilities not declared by application manifest: "
+                    + String.join(", ", unknown));
+        }
+
+        java.util.List<CapabilityRequirement> selectedOptional = manifest.optionalCapabilities().stream()
+                .filter(requirement -> configuration.selectedCapabilities().contains(requirement.id()))
+                .toList();
+        return new ApplicationManifest(manifest.id(), manifest.version(), manifest.publisher(),
+                manifest.displayName(), manifest.requiredCapabilities(), selectedOptional,
+                manifest.permissions(), manifest.navigation());
     }
 
     /** Starts the selected application composition exactly once. */

@@ -20,15 +20,21 @@ import java.util.TreeMap;
 public final class RuntimeConfiguration {
     public static final String APPLICATION_ID = "numou.runtime.application-id";
     public static final String PROFILE = "numou.runtime.profile";
+    public static final String CAPABILITIES = "numou.runtime.capabilities";
 
     private final String applicationId;
     private final String profile;
     private final Map<String, String> values;
+    private final boolean explicitCapabilitySelection;
+    private final java.util.Set<String> selectedCapabilities;
 
-    private RuntimeConfiguration(String applicationId, String profile, Map<String, String> values) {
+    private RuntimeConfiguration(String applicationId, String profile, Map<String, String> values,
+                                  boolean explicitCapabilitySelection, java.util.Set<String> selectedCapabilities) {
         this.applicationId = requireText(applicationId, APPLICATION_ID);
-        this.profile = requireText(profile, PROFILE);
+        this.profile = RuntimeCompositionProfile.parse(requireText(profile, PROFILE)).propertyValue();
         this.values = Collections.unmodifiableMap(new TreeMap<>(values));
+        this.explicitCapabilitySelection = explicitCapabilitySelection;
+        this.selectedCapabilities = java.util.Collections.unmodifiableSet(new java.util.TreeSet<>(selectedCapabilities));
     }
 
     public static RuntimeConfiguration load(Path propertiesFile) {
@@ -62,7 +68,9 @@ public final class RuntimeConfiguration {
         if (applicationId == null || applicationId.isBlank()) {
             throw new IllegalArgumentException("Missing required runtime property " + APPLICATION_ID);
         }
-        return new RuntimeConfiguration(applicationId, profile, values);
+        boolean explicitSelection = values.containsKey(CAPABILITIES);
+        java.util.Set<String> selectedCapabilities = parseCapabilities(values.get(CAPABILITIES));
+        return new RuntimeConfiguration(applicationId, profile, values, explicitSelection, selectedCapabilities);
     }
 
     public String applicationId() {
@@ -77,8 +85,42 @@ public final class RuntimeConfiguration {
         return values;
     }
 
+    public RuntimeCompositionProfile compositionProfile() {
+        return RuntimeCompositionProfile.parse(profile);
+    }
+
+    /**
+     * Whether the deployment explicitly selected optional capabilities.
+     * When false, the manifest's full optional capability list remains eligible.
+     */
+    public boolean hasExplicitCapabilitySelection() {
+        return explicitCapabilitySelection;
+    }
+
+    /** Explicitly selected capability IDs; required manifest capabilities are always retained. */
+    public java.util.Set<String> selectedCapabilities() {
+        return selectedCapabilities;
+    }
+
     public java.util.Optional<String> value(String key) {
         return java.util.Optional.ofNullable(values.get(key));
+    }
+
+    private static java.util.Set<String> parseCapabilities(String value) {
+        if (value == null || value.isBlank()) {
+            return java.util.Set.of();
+        }
+        java.util.Set<String> selected = new java.util.TreeSet<>();
+        for (String token : value.split(",", -1)) {
+            String capability = token.trim();
+            if (capability.isEmpty()) {
+                throw new IllegalArgumentException("Runtime capability selection contains a blank capability ID");
+            }
+            if (!selected.add(capability)) {
+                throw new IllegalArgumentException("Duplicate selected runtime capability: " + capability);
+            }
+        }
+        return selected;
     }
 
     private static String requireText(String value, String name) {
