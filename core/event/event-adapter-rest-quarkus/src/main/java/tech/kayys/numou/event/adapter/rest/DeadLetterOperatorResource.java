@@ -21,6 +21,7 @@ import tech.kayys.numou.event.application.service.DeadLetterReplayService;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort.CapturedDeadLetter;
 
 import java.util.UUID;
+import io.smallrye.mutiny.Uni;
 
 /**
  * Authenticated operator transport for trusted dead-letter inspection and replay.
@@ -48,19 +49,19 @@ public class DeadLetterOperatorResource {
 
     @GET
     @Path("/{recordId}")
-    public CaptureView inspect(@PathParam("recordId") String recordId, SecurityContext security) {
+    public Uni<CaptureView> inspect(@PathParam("recordId") String recordId, SecurityContext security) {
         String actorId = authenticatedActor(security);
         UUID tenantId = requiredTenant();
         return inspection.inspect(tenantId, actorId, recordId)
-                .await().indefinitely()
-                .map(CaptureView::from)
-                .orElseThrow(() -> new NotFoundException("Dead-letter capture not found"));
+                .onItem().transform(found -> found
+                        .map(CaptureView::from)
+                        .orElseThrow(() -> new NotFoundException("Dead-letter capture not found")));
     }
 
     @POST
     @Path("/{recordId}/replay")
     @Consumes(MediaType.APPLICATION_JSON)
-    public Response replay(
+    public Uni<Response> replay(
             @PathParam("recordId") String recordId,
             ReplayRequest request,
             SecurityContext security) {
@@ -71,16 +72,16 @@ public class DeadLetterOperatorResource {
             throw new BadRequestException("A replay reason of 1 to 1000 characters is required");
         }
 
-        var result = replay.replay(tenantId, actorId, recordId, request.reason())
-                .await().indefinitely()
-                .orElseThrow(() -> new NotFoundException("Dead-letter capture not found"));
-
-        ReplayAccepted accepted = new ReplayAccepted(recordId, result.status().name(), result.attempt());
-        return switch (result.status()) {
-            case PUBLISHED -> Response.accepted(accepted).build();
-            case ALREADY_PUBLISHED -> Response.ok(accepted).build();
-            case IN_PROGRESS -> Response.status(Response.Status.CONFLICT).entity(accepted).build();
-        };
+        return replay.replay(tenantId, actorId, recordId, request.reason())
+                .onItem().transform(found -> {
+                    var result = found.orElseThrow(() -> new NotFoundException("Dead-letter capture not found"));
+                    ReplayAccepted accepted = new ReplayAccepted(recordId, result.status().name(), result.attempt());
+                    return switch (result.status()) {
+                        case PUBLISHED -> Response.accepted(accepted).build();
+                        case ALREADY_PUBLISHED -> Response.ok(accepted).build();
+                        case IN_PROGRESS -> Response.status(Response.Status.CONFLICT).entity(accepted).build();
+                    };
+                });
     }
 
     private UUID requiredTenant() {
