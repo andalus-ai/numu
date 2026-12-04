@@ -32,8 +32,12 @@ public final class DeadLetterReplayService {
 
     public Uni<ReplayResult> replay(ReplayDeadLetterCommand command) {
         Objects.requireNonNull(command, "command");
-        return authorization.authorizeReplay(command.tenantId(), command.actorId(), command.deadLetterRecordId())
+        return authorizeReplay(command.tenantId(), command.actorId(), command.deadLetterRecordId())
                 .chain(() -> replayAuthorized(command));
+    }
+
+    Uni<Void> authorizeReplay(java.util.UUID tenantId, String actorId, String deadLetterRecordId) {
+        return authorization.authorizeReplay(tenantId, actorId, deadLetterRecordId);
     }
 
     /**
