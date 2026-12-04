@@ -40,6 +40,7 @@
         <module>event-adapter</module>
         <module>event-adapter-kafka</module>
         <module>event-adapter-postgres</module>
+        <module>event-adapter-rest-quarkus</module>
     </modules>
 
 </project>

@@ -6,6 +6,7 @@ on:
       - "core/event/**"
       - "core/parent/**"
       - "core/pom.xml"
+      - "core/bom/pom.xml"
       - ".github/workflows/event-dead-letter-replay-verification.yml"
   push:
     branches: [main]
@@ -80,6 +81,22 @@ jobs:
           -pl event/event-adapter-kafka
           -am
           -Dtest=KafkaDeadLetterCaptureAdapterTest
+          -Dsurefire.failIfNoSpecifiedTests=false
+          test
+
+      - name: Verify secured Quarkus dead-letter operator REST adapter
+        run: >-
+          mvn -B -ntp
+          -Dmaven.wagon.http.retryHandler.count=5
+          -Daether.connector.http.retryHandler.count=8
+          -Daether.connector.http.retryHandler.interval=5000
+          -Daether.connector.http.retryHandler.intervalMax=30000
+          -Daether.transport.http.retryHandler.count=8
+          -Daether.transport.http.retryHandler.interval=5000
+          -f core/pom.xml
+          -pl event/event-adapter-rest-quarkus
+          -am
+          -Dtest=DeadLetterOperatorResourceTest
           -Dsurefire.failIfNoSpecifiedTests=false
           test
 
