@@ -21,3 +21,16 @@ CREATE INDEX IF NOT EXISTS ix_numou_event_dead_letter_capture_tenant_time
     ON numou_event_dead_letter_capture (tenant_id, captured_at DESC);
 COMMENT ON TABLE numou_event_dead_letter_capture IS
     'Trusted immutable snapshot of original Kafka dead-letter records; replay lease and audit state are stored separately.';
+
+CREATE OR REPLACE FUNCTION numou_event_dead_letter_capture_immutable()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'numou_event_dead_letter_capture is immutable';
+END;
+$$;
+CREATE TRIGGER trg_numou_event_dead_letter_capture_no_update_delete
+    BEFORE UPDATE OR DELETE ON numou_event_dead_letter_capture
+    FOR EACH ROW EXECUTE FUNCTION numou_event_dead_letter_capture_immutable();
+CREATE TRIGGER trg_numou_event_dead_letter_capture_no_truncate
+    BEFORE TRUNCATE ON numou_event_dead_letter_capture
+    FOR EACH STATEMENT EXECUTE FUNCTION numou_event_dead_letter_capture_immutable();
