@@ -1,6 +1,5 @@
 package tech.kayys.numou.event.adapter.rest;
 
-import jakarta.enterprise.context.Dependent;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Singleton;
 import java.util.UUID;
@@ -13,7 +12,7 @@ import tech.kayys.numou.event.application.service.DeadLetterCaptureReplayService
  * Test-only CDI composition for exercising the actual Quarkus HTTP resource.
  * Production hosts must provide their own tenant resolver and application services.
  */
-@Dependent
+@Singleton
 public class DeadLetterOperatorTestBeans {
     private static final UUID TEST_TENANT =
             UUID.fromString("11111111-1111-1111-1111-111111111111");
