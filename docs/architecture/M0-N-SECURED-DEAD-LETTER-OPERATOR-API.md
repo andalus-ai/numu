@@ -25,6 +25,7 @@ Do not expose the endpoint until those host components and the action-level auth
 - Inspection returns 404 when the capture is absent from the authenticated tenant.
 - Replay returns 202 when a new replay is published, 200 when the record was already published, 409 when another replay owns the active lease, and 404 when the tenant-scoped capture is absent.
 - Action-level authorization failures return 403; invalid recovery reasons return 400.
+- Inspection and replay responses set `Cache-Control: no-store` and `Pragma: no-cache` because inspection includes the original event payload.
 - Replay continues through the existing fenced/idempotent application lifecycle and append-only audit store.
 
 ## Verification boundary
