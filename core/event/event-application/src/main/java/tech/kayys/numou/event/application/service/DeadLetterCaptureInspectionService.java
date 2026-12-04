@@ -1,7 +1,5 @@
 package tech.kayys.numou.event.application.service;
 
-import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import io.smallrye.mutiny.Uni;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureInspectionAuthorizationPort;
 import tech.kayys.numou.event.spi.port.DeadLetterCaptureStorePort;
@@ -12,12 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Authorizes before performing a tenant-scoped dead-letter capture lookup. */
-@ApplicationScoped
 public final class DeadLetterCaptureInspectionService {
     private final DeadLetterCaptureInspectionAuthorizationPort authorization;
     private final DeadLetterCaptureStorePort store;
 
-    @Inject
     public DeadLetterCaptureInspectionService(
             DeadLetterCaptureInspectionAuthorizationPort authorization,
             DeadLetterCaptureStorePort store) {
