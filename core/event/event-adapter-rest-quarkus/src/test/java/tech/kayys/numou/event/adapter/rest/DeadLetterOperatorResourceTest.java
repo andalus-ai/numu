@@ -50,8 +50,12 @@ class DeadLetterOperatorResourceTest {
         when(inspection.inspect(TENANT, ACTOR, RECORD))
                 .thenReturn(io.smallrye.mutiny.Uni.createFrom().item(Optional.of(capture)));
 
-        var view = resource.inspect(RECORD, security).await().indefinitely();
+        Response response = resource.inspect(RECORD, security).await().indefinitely();
 
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getHeaderString("Cache-Control")).isEqualTo("no-store");
+        DeadLetterOperatorResource.CaptureView view =
+                (DeadLetterOperatorResource.CaptureView) response.getEntity();
         assertThat(view.tenantId()).isEqualTo(TENANT);
         assertThat(view.payload()).isEqualTo("original-payload");
         verify(inspection).inspect(TENANT, ACTOR, RECORD);
@@ -76,6 +80,7 @@ class DeadLetterOperatorResourceTest {
                 new DeadLetterOperatorResource.ReplayRequest("recover after outage"), security).await().indefinitely();
 
         assertThat(response.getStatus()).isEqualTo(202);
+        assertThat(response.getHeaderString("Cache-Control")).isEqualTo("no-store");
         verify(replay).replay(TENANT, ACTOR, RECORD, "recover after outage");
     }
 
@@ -96,6 +101,7 @@ class DeadLetterOperatorResourceTest {
                 new DeadLetterOperatorResource.ReplayRequest("operator retry"), security).await().indefinitely();
 
         assertThat(response.getStatus()).isEqualTo(409);
+        assertThat(response.getHeaderString("Cache-Control")).isEqualTo("no-store");
     }
 
     @Test
