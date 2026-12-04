@@ -45,7 +45,7 @@ public final class DeadLetterCaptureReplayService {
                 .chain(() -> captures.find(tenantId, deadLetterRecordId))
                 .chain(found -> {
                     if (found.isEmpty()) {
-                        return Uni.createFrom().item(Optional.empty());
+                        return Uni.createFrom().<Optional<DeadLetterReplayService.ReplayResult>>item(Optional.empty());
                     }
                     CapturedDeadLetter captured = found.orElseThrow();
                     ReplayDeadLetterCommand command = new ReplayDeadLetterCommand(
