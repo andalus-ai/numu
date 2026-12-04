@@ -2,7 +2,6 @@ package tech.kayys.numou.event.adapter.rest;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.smallrye.mutiny.Uni;
 import jakarta.ws.rs.core.Response;
@@ -60,9 +59,6 @@ class DeadLetterOperatorHostCompositionTest {
         DeadLetterOperatorResource.CaptureView view =
                 (DeadLetterOperatorResource.CaptureView) response.getEntity();
         assertEquals(TENANT, view.tenantId());
-        assertEquals("operator-host-1", calls.get(0).substring(
-                calls.get(0).indexOf(":operator-host-1") + 1,
-                calls.get(0).lastIndexOf(":")));
         assertEquals("authorize-inspection:" + TENANT + ":operator-host-1:" + RECORD, calls.get(0));
         assertEquals("capture:" + TENANT + ":" + RECORD, calls.get(1));
         assertEquals("original-event-payload", view.payload());
@@ -87,7 +83,7 @@ class DeadLetterOperatorHostCompositionTest {
         assertEquals("authorize-replay:" + TENANT + ":operator-host-1:" + RECORD, calls.get(0));
         assertEquals("capture:" + TENANT + ":" + RECORD, calls.get(1));
         assertFalse(calls.stream().anyMatch(call -> call.startsWith("begin-replay:")));
-        assertTrue(calls.size() == 2);
+        assertEquals(2, calls.size());
     }
 
     private static DeadLetterCaptureReplayService replayService(
