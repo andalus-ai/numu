@@ -7,14 +7,14 @@ M0-M connects the immutable capture produced by M0-L to the existing fenced repl
 ## Execution boundary
 
 1. DeadLetterCaptureReplayService validates the operator context and replay reason.
-2. DeadLetterReplayAuthorizationPort.authorizeReplay authorizes the actor for the tenant and exact capture ID before any capture-store lookup.
+2. DeadLetterReplayService.authorizeReplay delegates to its configured DeadLetterReplayAuthorizationPort and authorizes the actor for the tenant and exact capture ID before any capture-store lookup.
 3. DeadLetterCaptureStorePort.find retrieves the immutable capture using both tenant ID and capture ID.
 4. A missing capture returns an empty result and does not create a replay lease.
 5. The application builds the existing ReplayDeadLetterCommand from the stored event type and original payload.
 6. DeadLetterReplayService.replayAuthorized validates the deserialized envelope type and tenant before acquiring the existing fenced replay claim.
 7. The existing replay store records claim/failure/completion audit and the publisher emits the validated envelope.
 
-The package-scoped replayAuthorized method is intentionally not a public authorization bypass. The public replay(command) entry point continues to authorize before invoking the same execution path. The capture-backed service is in the same application package and invokes the package-scoped method only after it has performed the same authorization for the exact record.
+The package-scoped replayAuthorized method is intentionally not a public authorization bypass. The public replay(command) entry point continues to authorize before invoking the same execution path. The capture-backed service is in the same application package and invokes the package-scoped method only after the replay service's own configured authorization has succeeded for the exact record. This prevents the capture lookup and final replay from accidentally using different authorization implementations.
 
 ## Security and reliability properties
 
