@@ -11,8 +11,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DeadLetterCaptureInspectionServiceTest {
     private static final UUID TENANT = UUID.randomUUID();
@@ -33,9 +34,9 @@ class DeadLetterCaptureInspectionServiceTest {
                 (tenant, actor, id) -> Uni.createFrom().voidItem();
         var service = new DeadLetterCaptureInspectionService(authorization, store);
 
-        assertThat(service.inspect(TENANT, "operator-1", "capture-1").await().indefinitely())
-                .contains(record());
-        assertThat(reads).hasValue(1);
+        assertEquals(Optional.of(record()),
+                service.inspect(TENANT, "operator-1", "capture-1").await().indefinitely());
+        assertEquals(1, reads.get());
     }
 
     @Test
@@ -54,9 +55,9 @@ class DeadLetterCaptureInspectionServiceTest {
                 (tenant, actor, id) -> Uni.createFrom().failure(new SecurityException("denied"));
         var service = new DeadLetterCaptureInspectionService(authorization, store);
 
-        assertThatThrownBy(() -> service.inspect(TENANT, "operator-1", "capture-1")
-                .await().indefinitely()).isInstanceOf(SecurityException.class);
-        assertThat(reads).hasValue(0);
+        assertThrows(SecurityException.class, () ->
+                service.inspect(TENANT, "operator-1", "capture-1").await().indefinitely());
+        assertEquals(0, reads.get());
     }
 
     private static CapturedDeadLetter record() {
