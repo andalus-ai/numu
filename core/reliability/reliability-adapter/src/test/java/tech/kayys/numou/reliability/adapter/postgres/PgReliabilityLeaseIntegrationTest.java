@@ -47,7 +47,7 @@ class PgReliabilityLeaseIntegrationTest {
     @Test
     void upgradesAnExistingV100InstallationThroughV102() throws Exception {
         flyway().clean();
-        flyway().target(MigrationVersion.fromVersion("100")).migrate();
+        flyway(MigrationVersion.fromVersion("100")).migrate();
 
         try (Connection connection = connection()) {
             assertThat(hasColumn(connection, "platform_inbox", "processing_token")).isFalse();
@@ -131,11 +131,18 @@ class PgReliabilityLeaseIntegrationTest {
     }
 
     private Flyway flyway() {
-        return Flyway.configure()
+        return flyway(null);
+    }
+
+    private Flyway flyway(MigrationVersion target) {
+        var configuration = Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration")
-                .cleanDisabled(false)
-                .load();
+                .cleanDisabled(false);
+        if (target != null) {
+            configuration.target(target);
+        }
+        return configuration.load();
     }
 
     private Connection connection() throws SQLException {
