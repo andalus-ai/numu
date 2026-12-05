@@ -2,7 +2,7 @@ package tech.kayys.numou.reliability.adapter.postgres;
 
 import io.quarkus.hibernate.reactive.panache.Panache;
 import io.smallrye.mutiny.Uni;
-import io.vertx.mutiny.pgclient.PgPool;
+import io.vertx.mutiny.sqlclient.Pool;
 import io.vertx.mutiny.sqlclient.Row;
 import io.vertx.mutiny.sqlclient.Tuple;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -74,7 +74,7 @@ public class PgOutboxStore implements OutboxStorePort {
             SELECT coalesce(extract(epoch FROM (clock_timestamp() - min(created_at))), 0)::bigint AS age_s
               FROM platform_outbox WHERE published_at IS NULL AND attempts < 10""";
 
-    @Inject PgPool pool;
+    @Inject Pool pool;
     @Inject JsonEventSerializer serializer;
 
     @ConfigProperty(name = "numou.outbox.lease", defaultValue = "PT30S")
