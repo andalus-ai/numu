@@ -52,7 +52,7 @@ class JsonEventSerializerTest {
     @Test
     void wireFormatIsStableAndExplicit() throws Exception {
         final var tree = mapper.readTree(serializer.serialize(sample(UUID.randomUUID())));
-        assertThat(tree.fieldNames()).toIterable().contains(
+        assertThat(tree.propertyNames()).toIterable().contains(
                 "specVersion", "eventId", "eventType", "eventVersion", "correlationId", "tenantId", "actorId", "payload");
         assertThat(tree.get("specVersion").asText()).isEqualTo("1");
         assertThat(tree.get("payload").get("partySize").asInt()).isEqualTo(4);
