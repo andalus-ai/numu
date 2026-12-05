@@ -10,8 +10,8 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>numou-reliability-adapter</artifactId>
-    <name>Numou Reliability - Postgres/Kafka Adapter</name>
-    <description>Postgres outbox/inbox/idempotency/audit stores, JSON event serializer, relay scheduler, Kafka publisher, and Flyway migrations V100-V102.</description>
+    <name>Numou Reliability - Postgres/Kafka Reliability Adapter</name>
+    <description>Postgres outbox/inbox/idempotency stores, JSON event serializer, relay scheduler, Kafka publisher, and Flyway migrations V100-V102.</description>
     <dependencies>
         <dependency>
             <groupId>tech.kayys.numou</groupId>
@@ -26,11 +26,6 @@
         <dependency>
             <groupId>tech.kayys.numou</groupId>
             <artifactId>numou-event-spi</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>tech.kayys.numou</groupId>
-            <artifactId>numou-security-spi</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

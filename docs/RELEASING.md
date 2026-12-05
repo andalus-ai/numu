@@ -24,7 +24,7 @@ A manual `workflow_dispatch` is also available for publishing an explicit semant
 - Parent: `tech.kayys.numou:numou-parent:<version>`
 - BOM: `tech.kayys.numou:numou-bom:<version>`
 
-The release publishes the buildable Core-owned reactor artifacts, including its parent, BOM, framework contracts, runtime and adapters. The legacy `numou-reliability-adapter` is temporarily excluded: its PostgreSQL audit adapter still imports `numou-security-spi`, which is owned by the extracted `numou-security` repository and is not part of the Core reactor. That adapter must be relocated to the Security repository before it can be published independently. This avoids reintroducing an extracted capability into Core or making Core release depend on a not-yet-published Security artifact. Other extracted business-capability repositories remain independently owned and published.
+The release publishes Core-owned reactor artifacts, including its parent, BOM, framework contracts, runtime and adapters. Business audit persistence is owned by `andalus-ai/numou-security`; the PostgreSQL `AuditPort` adapter and its idempotent V201 migration live in the Security repository. Core Reliability retains only outbox, inbox and idempotency persistence. The historical Core V100 migration is intentionally immutable for Flyway checksum compatibility; Security's V201 migration adopts the existing `platform_audit` table without dropping or rewriting audit history. Extracted capability repositories remain independently owned and published.
 
 ## Consumer Maven configuration
 
