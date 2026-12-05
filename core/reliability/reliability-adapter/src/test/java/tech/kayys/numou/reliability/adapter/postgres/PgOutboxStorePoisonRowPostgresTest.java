@@ -11,7 +11,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import io.vertx.mutiny.core.Vertx;
-import io.vertx.mutiny.pgclient.PgPool;
+import io.vertx.mutiny.pgclient.PgBuilder;
+import io.vertx.mutiny.sqlclient.Pool;
 import io.vertx.pgclient.PgConnectOptions;
 import io.vertx.sqlclient.PoolOptions;
 import io.vertx.mutiny.sqlclient.Tuple;
@@ -42,7 +43,7 @@ class PgOutboxStorePoisonRowPostgresTest {
             new PostgreSQLContainer<>("postgres:16-alpine");
 
     private static Vertx vertx;
-    private static PgPool pool;
+    private static Pool pool;
     private static JsonEventSerializer serializer;
     private static PgOutboxStore store;
 
@@ -63,7 +64,7 @@ class PgOutboxStorePoisonRowPostgresTest {
                 .setDatabase(POSTGRES.getDatabaseName())
                 .setUser(POSTGRES.getUsername())
                 .setPassword(POSTGRES.getPassword());
-        pool = PgPool.pool(vertx, connect, new PoolOptions().setMaxSize(4));
+        pool = PgBuilder.pool().with(new PoolOptions().setMaxSize(4)).connectingTo(connect).using(vertx).build();
         serializer = new JsonEventSerializer(JsonMapper.builder().build(),
                 new EventTypeRegistry().registerFallback(JsonDomainEvent.class));
         store = new PgOutboxStore();
