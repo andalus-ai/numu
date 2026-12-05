@@ -1,7 +1,7 @@
 package tech.kayys.numou.reliability.adapter.postgres;
 
 import io.smallrye.mutiny.Uni;
-import io.vertx.mutiny.pgclient.PgPool;
+import io.vertx.mutiny.sqlclient.Pool;
 import io.vertx.mutiny.sqlclient.Row;
 import io.vertx.mutiny.sqlclient.Tuple;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -35,7 +35,7 @@ public class PgInboxStore implements InboxStorePort {
                SET handled = true, processing_token = NULL, locked_until = NULL
              WHERE event_id = $1 AND processing_token = $2 AND handled = false AND locked_until > clock_timestamp()""";
 
-    @Inject PgPool pool;
+    @Inject Pool pool;
 
     @Override
     public Uni<InboxArrival> recordArrival(String eventId, String eventType) {
