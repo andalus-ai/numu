@@ -1,7 +1,7 @@
 package tech.kayys.numou.reliability.adapter.postgres;
 
 import io.smallrye.mutiny.Uni;
-import io.vertx.mutiny.pgclient.PgPool;
+import io.vertx.mutiny.sqlclient.Pool;
 import io.vertx.mutiny.sqlclient.Tuple;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -26,7 +26,7 @@ public class PgIdempotencyStore implements IdempotencyStorePort {
     private static final int MAX_CLAIM_ATTEMPTS = 3;
 
     @Inject
-    PgPool pool;
+    Pool pool;
 
     @Override
     public Uni<IdempotencyOutcome> claim(String key, String scope) {
