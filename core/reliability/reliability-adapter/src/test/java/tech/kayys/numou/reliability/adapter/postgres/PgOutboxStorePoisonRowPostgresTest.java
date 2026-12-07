@@ -101,10 +101,15 @@ class PgOutboxStorePoisonRowPostgresTest {
         var payload = new JsonDomainEvent(UUID.randomUUID(), now.toString(), eventType, data);
         var metadata = EventMetadata.of(tenantId, null, "integration-test", CorrelationId.of("m1f-poison-test"));
         var envelope = EventEnvelope.of(metadata, payload);
+        String validPayload = serializer.serialize(envelope);
+        assertThat(validPayload).contains("\"specVersion\":\"1\"");
         insert(validEntryId, metadata.eventId().value(), tenantId, eventType,
-                serializer.serialize(envelope), now.minusSeconds(2));
+                validPayload, now.minusSeconds(2));
         insert(poisonEntryId, UUID.randomUUID(), tenantId, eventType,
                 "{\"specVersion\":\"1\"}", now.minusSeconds(1));
+        assertThat(storedPayload(validEntryId))
+                .as("PostgreSQL must retain the serialized envelope before the claim query")
+                .contains("\"specVersion\":\"1\"");
 
         var claims = store.nextDue(10).await().indefinitely();
 
@@ -143,6 +148,17 @@ class PgOutboxStorePoisonRowPostgresTest {
                 assertThat(rows.getTimestamp("published_at")).isNotNull();
                 assertThat(rows.getInt("attempts")).isZero();
                 assertThat(rows.getTimestamp("locked_until")).isNull();
+            }
+        }
+    }
+
+    private static String storedPayload(UUID entryId) throws Exception {
+        try (Connection connection = dataSource().getConnection();
+             var statement = connection.prepareStatement(
+                     "SELECT payload::text FROM platform_outbox WHERE entry_id = ?")) {
+            statement.setObject(1, entryId);
+            try (var rows = statement.executeQuery()) {
+                return rows.next() ? rows.getString(1) : "<row missing>";
             }
         }
     }
