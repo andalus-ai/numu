@@ -23,7 +23,6 @@ import tech.kayys.numou.reliability.adapter.json.EventTypeRegistry;
 import tech.kayys.numou.reliability.adapter.json.JsonDomainEvent;
 import tech.kayys.numou.reliability.adapter.json.JsonEventSerializer;
 import tech.kayys.numou.reliability.outbox.OutboxClaim;
-import tech.kayys.numou.reliability.outbox.OutboxClaim;
 
 import javax.sql.DataSource;
 import java.io.InputStream;
@@ -64,7 +63,8 @@ class PgOutboxStorePoisonRowPostgresTest {
                 .setDatabase(POSTGRES.getDatabaseName())
                 .setUser(POSTGRES.getUsername())
                 .setPassword(POSTGRES.getPassword());
-        pool = PgBuilder.pool().with(new PoolOptions().setMaxSize(4)).connectingTo(connect).using(vertx).build();
+        pool = PgBuilder.pool(builder -> builder.with(new PoolOptions().setMaxSize(4))
+                .connectingTo(connect).using(vertx));
         serializer = new JsonEventSerializer(JsonMapper.builder().build(),
                 new EventTypeRegistry().registerFallback(JsonDomainEvent.class));
         store = new PgOutboxStore();
