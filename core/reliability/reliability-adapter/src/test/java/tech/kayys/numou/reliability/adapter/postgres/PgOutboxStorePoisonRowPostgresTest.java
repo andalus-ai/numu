@@ -108,7 +108,7 @@ class PgOutboxStorePoisonRowPostgresTest {
 
         var claims = store.nextDue(10).await().indefinitely();
 
-        assertThat(claims).hasSize(1);
+        assertThat(claims).as("valid outbox row should survive poison-row quarantine; valid row last_error=%s", lastError(validEntryId)).hasSize(1);
         OutboxClaim validClaim = claims.get(0);
         assertThat(validClaim.entry().entryId()).isEqualTo(validEntryId);
         assertThat(validClaim.entry().envelope().eventType()).isEqualTo(eventType);
@@ -143,6 +143,17 @@ class PgOutboxStorePoisonRowPostgresTest {
                 assertThat(rows.getTimestamp("published_at")).isNotNull();
                 assertThat(rows.getInt("attempts")).isZero();
                 assertThat(rows.getTimestamp("locked_until")).isNull();
+            }
+        }
+    }
+
+    private static String lastError(UUID entryId) throws Exception {
+        try (Connection connection = dataSource().getConnection();
+             var statement = connection.prepareStatement(
+                     "SELECT last_error FROM platform_outbox WHERE entry_id = ?")) {
+            statement.setObject(1, entryId);
+            try (var rows = statement.executeQuery()) {
+                return rows.next() ? rows.getString(1) : "<row missing>";
             }
         }
     }
