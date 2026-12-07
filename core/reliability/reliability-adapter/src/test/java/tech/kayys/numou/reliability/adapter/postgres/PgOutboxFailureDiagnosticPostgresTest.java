@@ -106,9 +106,7 @@ class PgOutboxFailureDiagnosticPostgresTest {
 
     private UUID claimOutbox() throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement(jdbc(PgOutboxStore.CLAIM))) {
-            statement.setInt(1, 1);
-            statement.setDouble(2, 30_000);
+             PreparedStatement statement = prepare(connection, PgOutboxStore.CLAIM, 1, 30_000d)) {
             try (ResultSet rows = statement.executeQuery()) {
                 return rows.next() ? rows.getObject("lease_token", UUID.class) : null;
             }
@@ -118,15 +116,10 @@ class PgOutboxFailureDiagnosticPostgresTest {
     private int updateOutbox(UUID entryId, UUID token, int attempts, Instant availableAt,
                              Instant publishedAt, String lastError) throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement(jdbc(PgOutboxStore.UPDATE))) {
-            statement.setObject(1, entryId);
-            statement.setObject(2, token);
-            statement.setInt(3, attempts);
-            statement.setObject(4, OffsetDateTime.ofInstant(availableAt, ZoneOffset.UTC));
-            if (publishedAt == null) statement.setNull(5, Types.TIMESTAMP_WITH_TIMEZONE);
-            else statement.setObject(5, OffsetDateTime.ofInstant(publishedAt, ZoneOffset.UTC));
-            if (lastError == null) statement.setNull(6, Types.VARCHAR);
-            else statement.setString(6, lastError);
+             PreparedStatement statement = prepare(connection, PgOutboxStore.UPDATE, entryId, token, attempts,
+                     OffsetDateTime.ofInstant(availableAt, ZoneOffset.UTC),
+                     publishedAt == null ? null : OffsetDateTime.ofInstant(publishedAt, ZoneOffset.UTC),
+                     lastError)) {
             return statement.executeUpdate();
         }
     }
@@ -143,7 +136,24 @@ class PgOutboxFailureDiagnosticPostgresTest {
         }
     }
 
-    private static String jdbc(String sql) {
-        return sql.replaceAll("\\$[1-9][0-9]*", "?");
+    /**
+     * Translate Vert.x numbered placeholders while preserving their parameter indexes.
+     * JDBC binds by textual placeholder order, whereas PostgreSQL/Vert.x binds by $n.
+     */
+    private static PreparedStatement prepare(Connection connection, String sql, Object... parameters)
+            throws SQLException {
+        var matcher = java.util.regex.Pattern.compile("\\$(\\d+)").matcher(sql);
+        var jdbcSql = new StringBuffer();
+        var parameterIndexes = new java.util.ArrayList<Integer>();
+        while (matcher.find()) {
+            parameterIndexes.add(Integer.parseInt(matcher.group(1)) - 1);
+            matcher.appendReplacement(jdbcSql, "?");
+        }
+        matcher.appendTail(jdbcSql);
+        PreparedStatement statement = connection.prepareStatement(jdbcSql.toString());
+        for (int i = 0; i < parameterIndexes.size(); i++) {
+            statement.setObject(i + 1, parameters[parameterIndexes.get(i)]);
+        }
+        return statement;
     }
 }

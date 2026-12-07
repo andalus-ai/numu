@@ -165,11 +165,9 @@ class PgReliabilityLeaseIntegrationTest {
 
     private boolean claimInbox(String eventId, UUID token, Instant now, Instant leaseUntil) throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement(jdbc(PgInboxStore.CLAIM))) {
-            statement.setString(1, eventId);
-            statement.setObject(2, token);
-            statement.setObject(3, OffsetDateTime.ofInstant(now, ZoneOffset.UTC));
-            statement.setObject(4, OffsetDateTime.ofInstant(leaseUntil, ZoneOffset.UTC));
+             PreparedStatement statement = prepare(connection, PgInboxStore.CLAIM, eventId, token,
+                     OffsetDateTime.ofInstant(now, ZoneOffset.UTC),
+                     OffsetDateTime.ofInstant(leaseUntil, ZoneOffset.UTC))) {
             try (ResultSet rs = statement.executeQuery()) {
                 return rs.next();
             }
@@ -178,9 +176,7 @@ class PgReliabilityLeaseIntegrationTest {
 
     private int markInboxHandled(String eventId, UUID token) throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement(jdbc(PgInboxStore.MARK))) {
-            statement.setString(1, eventId);
-            statement.setObject(2, token);
+             PreparedStatement statement = prepare(connection, PgInboxStore.MARK, eventId, token)) {
             return statement.executeUpdate();
         }
     }
@@ -208,9 +204,7 @@ class PgReliabilityLeaseIntegrationTest {
 
     private UUID claimOutbox(long leaseMillis) throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement(jdbc(PgOutboxStore.CLAIM))) {
-            statement.setInt(1, 1);
-            statement.setDouble(2, leaseMillis);
+             PreparedStatement statement = prepare(connection, PgOutboxStore.CLAIM, 1, (double) leaseMillis)) {
             try (ResultSet rs = statement.executeQuery()) {
                 return rs.next() ? rs.getObject("lease_token", UUID.class) : null;
             }
@@ -219,19 +213,30 @@ class PgReliabilityLeaseIntegrationTest {
 
     private int updateOutbox(UUID entryId, UUID token) throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = connection.prepareStatement(jdbc(PgOutboxStore.UPDATE))) {
-            statement.setObject(1, entryId);
-            statement.setObject(2, token);
-            statement.setInt(3, 0);
-            statement.setObject(4, OffsetDateTime.now(ZoneOffset.UTC));
-            statement.setNull(5, Types.TIMESTAMP_WITH_TIMEZONE);
-            statement.setNull(6, Types.VARCHAR);
+             PreparedStatement statement = prepare(connection, PgOutboxStore.UPDATE, entryId, token, 0,
+                     OffsetDateTime.now(ZoneOffset.UTC), null, null)) {
             return statement.executeUpdate();
         }
     }
 
-    /** Translate the adapter's Vert.x positional placeholders to JDBC placeholders. */
-    private static String jdbc(String sql) {
-        return sql.replaceAll("\\$[1-9][0-9]*", "?");
+    /**
+     * Translate Vert.x numbered placeholders while preserving their parameter indexes.
+     * JDBC binds by textual placeholder order, whereas PostgreSQL/Vert.x binds by $n.
+     */
+    private static PreparedStatement prepare(Connection connection, String sql, Object... parameters)
+            throws SQLException {
+        var matcher = java.util.regex.Pattern.compile("\\$(\\d+)").matcher(sql);
+        var jdbcSql = new StringBuffer();
+        var parameterIndexes = new java.util.ArrayList<Integer>();
+        while (matcher.find()) {
+            parameterIndexes.add(Integer.parseInt(matcher.group(1)) - 1);
+            matcher.appendReplacement(jdbcSql, "?");
+        }
+        matcher.appendTail(jdbcSql);
+        PreparedStatement statement = connection.prepareStatement(jdbcSql.toString());
+        for (int i = 0; i < parameterIndexes.size(); i++) {
+            statement.setObject(i + 1, parameters[parameterIndexes.get(i)]);
+        }
+        return statement;
     }
 }
