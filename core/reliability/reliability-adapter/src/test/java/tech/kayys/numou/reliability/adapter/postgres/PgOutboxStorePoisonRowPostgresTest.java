@@ -183,7 +183,7 @@ class PgOutboxStorePoisonRowPostgresTest {
         pool.preparedQuery("""
                 INSERT INTO platform_outbox
                     (entry_id, event_id, tenant_id, event_type, payload, created_at, available_at)
-                VALUES ($1, $2, $3, $4, CAST($5 AS jsonb), $6, $6)
+                VALUES ($1, $2, $3, $4, CAST($5::text AS jsonb), $6, $6)
                 """).execute(Tuple.of(entryId, eventId, tenantId, eventType, payload,
                 createdAt.atOffset(java.time.ZoneOffset.UTC))).await().indefinitely();
     }
