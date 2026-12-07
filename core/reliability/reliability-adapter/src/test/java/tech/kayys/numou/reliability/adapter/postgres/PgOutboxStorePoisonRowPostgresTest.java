@@ -106,14 +106,14 @@ class PgOutboxStorePoisonRowPostgresTest {
         assertThat(serializer.deserialize(validPayload, eventType).eventType()).isEqualTo(eventType);
         insert(validEntryId, metadata.eventId().value(), tenantId, eventType,
                 validPayload, now.minusSeconds(2));
-        assertThat(storedPayload(validEntryId))
+        assertThat(JsonMapper.builder().build().readTree(storedPayload(validEntryId)).get("specVersion").asText())
                 .as("PostgreSQL JSONB must preserve the complete serialized envelope")
-                .contains("\"specVersion\":\"" + JsonEventSerializer.SPEC_VERSION + "\"");
+                .isEqualTo(JsonEventSerializer.SPEC_VERSION);
         insert(poisonEntryId, UUID.randomUUID(), tenantId, eventType,
                 "{\"specVersion\":\"1\"}", now.minusSeconds(1));
-        assertThat(storedPayload(validEntryId))
+        assertThat(JsonMapper.builder().build().readTree(storedPayload(validEntryId)).get("specVersion").asText())
                 .as("PostgreSQL must retain the serialized envelope before the claim query")
-                .contains("\"specVersion\":\"1\"");
+                .isEqualTo(JsonEventSerializer.SPEC_VERSION);
 
         var claims = store.nextDue(10).await().indefinitely();
 
