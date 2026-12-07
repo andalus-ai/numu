@@ -48,8 +48,61 @@ jobs:
           -Daether.connector.http.retryHandler.intervalMax=30000
           -Daether.transport.http.retryHandler.count=8
           -Daether.transport.http.retryHandler.interval=5000
+          -Dmaven.repo.local="$RUNNER_TEMP/numou-core-consumer-m2"
           -f core/pom.xml
-          verify
+          install
+
+      - name: Create isolated Core consumer project
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/numou-core-consumer"
+          cat > "$RUNNER_TEMP/numou-core-consumer/pom.xml" <<'POM'
+          <project xmlns="http://maven.apache.org/POM/4.0.0"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+            <modelVersion>4.0.0</modelVersion>
+            <parent>
+              <groupId>tech.kayys.numou</groupId>
+              <artifactId>numou-parent</artifactId>
+              <version>0.1.0-SNAPSHOT</version>
+              <relativePath/>
+            </parent>
+            <groupId>tech.kayys.numou.verification</groupId>
+            <artifactId>numou-core-clean-room-consumer</artifactId>
+            <version>1.0.0</version>
+            <dependencyManagement>
+              <dependencies>
+                <dependency>
+                  <groupId>tech.kayys.numou</groupId>
+                  <artifactId>numou-bom</artifactId>
+                  <version>0.1.0-SNAPSHOT</version>
+                  <type>pom</type>
+                  <scope>import</scope>
+                </dependency>
+              </dependencies>
+            </dependencyManagement>
+            <dependencies>
+              <dependency>
+                <groupId>tech.kayys.numou</groupId>
+                <artifactId>numou-foundation-application</artifactId>
+              </dependency>
+              <dependency>
+                <groupId>tech.kayys.numou</groupId>
+                <artifactId>numou-runtime-host</artifactId>
+                <version>0.1.0-SNAPSHOT</version>
+              </dependency>
+            </dependencies>
+          </project>
+          POM
+
+      - name: Resolve Core artifacts from isolated local Maven repository
+        run: |
+          set -euo pipefail
+          mvn -B -ntp \
+            -Dmaven.repo.local="$RUNNER_TEMP/numou-core-consumer-m2" \
+            -f "$RUNNER_TEMP/numou-core-consumer/pom.xml" \
+            org.apache.maven.plugins:maven-dependency-plugin:3.8.1:tree
 
   publish:
     name: Publish versioned Core artifacts
