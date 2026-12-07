@@ -21,6 +21,7 @@ public final class JsonMapperConfig {
 
     public static JsonMapper.Builder apply(JsonMapper.Builder builder) {
         return builder
+                .enable(JsonNodeFeature.USE_BIG_DECIMAL_FOR_FLOATS)
                 .disable(JsonNodeFeature.STRIP_TRAILING_BIGDECIMAL_ZEROES)
                 .configure(StreamWriteFeature.WRITE_BIGDECIMAL_AS_PLAIN, true)
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
