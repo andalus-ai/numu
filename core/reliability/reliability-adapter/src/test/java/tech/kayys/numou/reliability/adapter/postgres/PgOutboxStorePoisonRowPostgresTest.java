@@ -102,7 +102,7 @@ class PgOutboxStorePoisonRowPostgresTest {
         var metadata = EventMetadata.of(tenantId, null, "integration-test", CorrelationId.of("m1f-poison-test"));
         var envelope = EventEnvelope.of(metadata, payload);
         String validPayload = serializer.serialize(envelope);
-        assertThat(validPayload).contains("\"specVersion\":\"" + JsonEventSerializer.SPEC_VERSION + "\"");
+        assertThat(validPayload).isEqualTo(JsonEventSerializer.SPEC_VERSION);
         assertThat(serializer.deserialize(validPayload, eventType).eventType()).isEqualTo(eventType);
         insert(validEntryId, metadata.eventId().value(), tenantId, eventType,
                 validPayload, now.minusSeconds(2));
