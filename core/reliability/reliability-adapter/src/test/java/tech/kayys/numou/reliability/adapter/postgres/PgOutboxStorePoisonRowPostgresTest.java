@@ -111,6 +111,9 @@ class PgOutboxStorePoisonRowPostgresTest {
                 .contains("\"specVersion\":\"" + JsonEventSerializer.SPEC_VERSION + "\"");
         insert(poisonEntryId, UUID.randomUUID(), tenantId, eventType,
                 "{\"specVersion\":\"1\"}", now.minusSeconds(1));
+        assertThat(storedPayload(validEntryId))
+                .as("PostgreSQL must retain the serialized envelope before the claim query")
+                .contains("\"specVersion\":\"1\"");
 
         var claims = store.nextDue(10).await().indefinitely();
 
