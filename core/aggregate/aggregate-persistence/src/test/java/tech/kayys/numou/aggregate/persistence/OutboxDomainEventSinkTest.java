@@ -8,6 +8,7 @@ import io.smallrye.mutiny.Uni;
 import org.junit.jupiter.api.Test;
 import tech.kayys.numou.foundation.domain.event.DomainEvent;
 import tech.kayys.numou.reliability.adapter.json.*;
+import tech.kayys.numou.reliability.outbox.OutboxClaim;
 import tech.kayys.numou.reliability.outbox.OutboxEntry;
 import tech.kayys.numou.reliability.spi.port.OutboxStorePort;
 
@@ -25,8 +26,8 @@ class OutboxDomainEventSinkTest {
     static final class MemStore implements OutboxStorePort {
         final List<OutboxEntry> rows = new ArrayList<>();
         public Uni<Void> append(List<OutboxEntry> e) { rows.addAll(e); return Uni.createFrom().voidItem(); }
-        public Uni<List<OutboxEntry>> nextDue(int l) { return Uni.createFrom().item(List.of()); }
-        public Uni<Void> update(OutboxEntry e) { return Uni.createFrom().voidItem(); }
+        public Uni<List<OutboxClaim>> nextDue(int l) { return Uni.createFrom().item(List.of()); }
+        public Uni<Boolean> update(OutboxClaim claim, OutboxEntry entry) { return Uni.createFrom().item(false); }
         public Uni<OutboxEntry> findById(UUID id) { return Uni.createFrom().nullItem(); }
         public Uni<Long> countPending() { return Uni.createFrom().item(0L); }
     }
