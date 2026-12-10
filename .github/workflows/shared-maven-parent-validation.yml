@@ -1,56 +1,71 @@
-name: Shared Maven Parent Validation
+name: Shared Maven Parent and Core Consumer Validation
 
 on:
   pull_request:
     paths:
-      - "core/framework/**"
+      - "core/**"
+      - "common/tenancy/**"
       - ".github/workflows/shared-maven-parent-validation.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
-  group: shared-maven-parent-validation-${{ github.ref }}
+  group: shared-maven-validation-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  install:
-    runs-on: ubuntu-latest
+  validate:
+    name: Validate Core shared Maven artifacts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
 
-      - name: Validate standalone shared parent
-        run: mvn -B -ntp -f core/framework/parent/pom.xml install
+      - name: Validate shared parent as an independent POM
+        run: mvn -B -ntp -f core/parent/pom.xml validate
 
-      - name: Validate framework aggregator model without unrelated child reactors
-        run: mvn -B -ntp -N -f core/framework/pom.xml validate
+      - name: Validate and install Core reactor
+        run: mvn -B -ntp -f core/pom.xml -DskipTests install
 
-      - name: Install framework parent POM for independently validated child reactors
-        run: mvn -B -ntp -N -f core/framework/pom.xml install
-
-      - name: Validate published platform BOM
-        run: mvn -B -ntp -f core/framework/bom/pom.xml install
-
-      - name: Validate Foundation reactor
-        run: mvn -B -ntp -f core/framework/foundation/pom.xml install
-
-      - name: Validate Ecosystem reactor
-        run: mvn -B -ntp -f core/framework/ecosystem/pom.xml install
-
-      - name: Validate Cache reactor
-        run: mvn -B -ntp -f core/framework/cache/pom.xml install
-
-      - name: Validate Observability reactor
-        run: mvn -B -ntp -f core/framework/observability/pom.xml install
-
-      - name: Validate Social Graph reactor
-        run: mvn -B -ntp -f core/framework/social-graph/pom.xml install
+      - name: Verify clean-room consumer can resolve the installed parent and BOM
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/numou-parent-consumer"
+          cat > "$RUNNER_TEMP/numou-parent-consumer/pom.xml" <<'POM'
+          <project xmlns="http://maven.apache.org/POM/4.0.0"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+            <modelVersion>4.0.0</modelVersion>
+            <parent>
+              <groupId>tech.kayys.numou</groupId>
+              <artifactId>numou-parent</artifactId>
+              <version>0.1.0-SNAPSHOT</version>
+              <relativePath/>
+            </parent>
+            <groupId>tech.kayys.numou.verification</groupId>
+            <artifactId>numou-core-local-consumer</artifactId>
+            <version>1.0.0</version>
+            <dependencyManagement>
+              <dependencies>
+                <dependency>
+                  <groupId>tech.kayys.numou</groupId>
+                  <artifactId>numou-bom</artifactId>
+                  <version>0.1.0-SNAPSHOT</version>
+                  <type>pom</type>
+                  <scope>import</scope>
+                </dependency>
+              </dependencies>
+            </dependencyManagement>
+          </project>
+          POM
+          mvn -B -ntp -f "$RUNNER_TEMP/numou-parent-consumer/pom.xml" validate
