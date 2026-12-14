@@ -18,7 +18,7 @@ def text(node, path):
 
 class Quarkus4BaselineTest(unittest.TestCase):
     def test_shared_parent_and_core_use_same_quarkus_4_bom(self):
-        expected = "4.0.1"
+        expected = "4.0.2"
         for path in ("core/parent/pom.xml", "core/pom.xml"):
             with self.subTest(path=path):
                 root = pom(path)
