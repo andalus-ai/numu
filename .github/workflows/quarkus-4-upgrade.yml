@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   quarkus-4:
-    name: Quarkus 4.0.1 and Jackson 3 verification
+    name: Quarkus 4.0.2 and Jackson 3 verification
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
