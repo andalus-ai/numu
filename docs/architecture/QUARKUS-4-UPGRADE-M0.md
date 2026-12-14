@@ -1,13 +1,13 @@
-# Quarkus 4.0.1 Upgrade — M0
+# Quarkus 4.0.2 Platform Alignment — M0
 
 - **Status:** Upgrade implementation in progress; verification gates are automated in CI
-- **Target:** Quarkus 4.0.1
+- **Target:** Quarkus 4.0.2
 - **Runtime baseline:** Java 21 (already established by Core)
 - **Scope:** Core Maven platform and Quarkus-backed adapters
 
 ## Version alignment
 
-The Quarkus platform BOM is aligned to `4.0.1` in both:
+The Quarkus platform BOM is aligned to `4.0.2` in both:
 
 - `core/parent/pom.xml`: shared parent consumed by independently built Numou repositories.
 - `core/pom.xml`: Core reactor's explicit dependency-management override.
