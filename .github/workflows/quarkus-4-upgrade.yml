@@ -13,6 +13,8 @@ on:
       - "core/**"
       - "tests/architecture/test_quarkus4_baseline.py"
       - ".github/workflows/quarkus-4-upgrade.yml"
+      - "docs/architecture/QUARKUS-4-UPGRADE-M0.md"
+  workflow_dispatch:
 
 permissions:
   contents: read
