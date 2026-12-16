@@ -13,6 +13,9 @@ public interface ApplicationInstallationOutboxStore {
             Instant now, Duration lease, int limit);
     CompletionStage<Boolean> isLeaseActive(TenantId tenantId, UUID eventId,
             String workerId, UUID leaseToken, Instant now);
+    /** Extend an unexpired lease without changing its owner or fencing token. */
+    CompletionStage<Boolean> renewLease(TenantId tenantId, UUID eventId, String workerId,
+            UUID leaseToken, Instant now, Duration lease);
     CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId, String workerId,
             UUID leaseToken, Instant now);
     CompletionStage<RetryOutcome> retry(TenantId tenantId, UUID eventId, String workerId,

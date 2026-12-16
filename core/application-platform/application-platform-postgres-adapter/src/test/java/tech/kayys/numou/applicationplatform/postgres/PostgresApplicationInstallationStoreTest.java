@@ -169,6 +169,19 @@ class PostgresApplicationInstallationStoreTest {
     }
 
     @Test
+    void leaseRenewalRequiresCurrentUnexpiredOwnerAndToken() {
+        TenantId tenant = TenantId.generate();
+        Instant now = Instant.parse("2026-11-03T10:03:45Z");
+        var installation = requested(tenant, "com.example.lease-renewal", "1.0.0", "actor-a", now);
+        store.createIfAbsent(installation, hash("client-key-lease-renewal-01"), installation.requestedEvent(now)).toCompletableFuture().join();
+        var claim = store.claimDue(tenant, "worker-a", now.plusSeconds(1), Duration.ofSeconds(30), 1).toCompletableFuture().join().get(0);
+        assertThat(store.renewLease(tenant, claim.eventId(), "worker-a", claim.leaseToken(), now.plusSeconds(2), Duration.ofSeconds(45)).toCompletableFuture().join()).isTrue();
+        assertThat(store.renewLease(tenant, claim.eventId(), "worker-b", claim.leaseToken(), now.plusSeconds(3), Duration.ofSeconds(45)).toCompletableFuture().join()).isFalse();
+        assertThat(store.renewLease(tenant, claim.eventId(), "worker-a", UUID.randomUUID(), now.plusSeconds(3), Duration.ofSeconds(45)).toCompletableFuture().join()).isFalse();
+        assertThat(store.renewLease(tenant, claim.eventId(), "worker-a", claim.leaseToken(), now.plusSeconds(50), Duration.ofSeconds(45)).toCompletableFuture().join()).isFalse();
+    }
+
+    @Test
     void outboxClaimsAreTenantScopedLeaseFencedAndDeadLetterAfterBoundedAttempts() {
         TenantId tenant = TenantId.generate();
         TenantId otherTenant = TenantId.generate();

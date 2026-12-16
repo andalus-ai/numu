@@ -70,6 +70,6 @@ These are explicit subsequent milestones, not hidden in-memory substitutes.
 
 ## 7. Follow-up
 
-M5 implements the PostgreSQL installation store, forced tenant RLS, atomic idempotency and transition outbox, optimistic transition persistence, lease-fenced delivery operations, retry exhaustion and PostgreSQL integration tests. See [M5 PostgreSQL store and outbox](NUMOU-APPLICATION-PLATFORM-M5-POSTGRES-OUTBOX.md).
+M5 implements the PostgreSQL installation store, forced tenant RLS, atomic idempotency and transition outbox, optimistic transition persistence, lease-fenced delivery operations, retry exhaustion and PostgreSQL integration tests. M6 adds lease renewal for long-running provisioning, retaining the same tenant/worker/token fence and rejecting expired-lease resurrection. See [M6 lease renewal](NUMOU-APPLICATION-PLATFORM-M6-LEASE-RENEWAL.md).
 
-**M6 — Installation Provisioning Worker and Operations** will add the managed worker, idempotent provisioning adapters, audited dead-letter recovery, tenant-authorized history/status queries and operational health. Provisioning remains outside the installation database transaction.
+**M7 — Installation Provisioning Operations and Administration** will add the managed worker, idempotent provisioning adapters, audited dead-letter recovery, tenant-authorized history/status queries and operational health. Provisioning remains outside the installation database transaction.

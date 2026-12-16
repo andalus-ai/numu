@@ -75,6 +75,14 @@ class ApplicationInstallationOutboxManagedWorkerTest {
                 polls.incrementAndGet();
                 return CompletableFuture.completedFuture(List.of());
             }
+            @Override public java.util.concurrent.CompletionStage<Boolean> isLeaseActive(
+                    TenantId tenantId, UUID eventId, String workerId, UUID leaseToken, Instant now) {
+                return CompletableFuture.completedFuture(false);
+            }
+            @Override public java.util.concurrent.CompletionStage<Boolean> renewLease(
+                    TenantId tenantId, UUID eventId, String workerId, UUID leaseToken, Instant now, Duration lease) {
+                return CompletableFuture.completedFuture(false);
+            }
             @Override public java.util.concurrent.CompletionStage<Boolean> markDelivered(
                     TenantId tenantId, UUID eventId, String workerId, UUID leaseToken, Instant now) {
                 return CompletableFuture.completedFuture(false);
