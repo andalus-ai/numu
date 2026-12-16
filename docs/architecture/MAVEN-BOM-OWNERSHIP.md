@@ -20,7 +20,7 @@ Keep the shared build parent, the platform composition BOM, and capability BOMs 
 |---|---|---|---|
 | `tech.kayys.numou:numou-bom` | Core | Existing platform and selectable capability catalog | Preserve the established platform composition/version-alignment contract |
 | `tech.kayys.numou:numou-common-bom` | Common | Analytics and Communication | Align only Common-owned artifacts |
-| `tech.kayys.numou:numou-tenancy-bom` | Core-owned Tenancy source under `common/tenancy` | Tenancy domain, SPI, application and adapter | Allow Tenancy to be selected independently |
+| `tech.kayys.numou:numou-tenancy-bom` | Core-owned Tenancy source under `core/tenancy` | Tenancy domain, SPI, application and adapter | Allow Tenancy to be selected independently |
 | `tech.kayys.numou:numou-quantity-bom` | Quantity | Quantity domain | Allow Quantity to be selected independently |
 | `tech.kayys.numou:numou-scheduling-bom` | Scheduling | Scheduling domain, SPI, application and adapter | Allow Scheduling to be selected independently |
 

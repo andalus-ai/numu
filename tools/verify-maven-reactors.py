@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = {"m": "http://maven.apache.org/POM/4.0.0"}
-REACTOR_ROOTS = ("core/pom.xml", "common/pom.xml", "common/quantity/pom.xml", "common/scheduling/pom.xml")
+REACTOR_ROOTS = ("core/pom.xml", "core/application-platform/pom.xml", "common/pom.xml", "common/quantity/pom.xml", "common/scheduling/pom.xml")
 errors: list[str] = []
 visited: set[Path] = set()
 

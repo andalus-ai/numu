@@ -2,7 +2,7 @@
 
 This directory is the canonical Maven reactor for the Numou platform foundation.
 
-Numou Core owns the shared build parent and platform BOM, Foundation, Tenancy, platform infrastructure, runtime composition, and explicitly selected platform capabilities. It does not own every business capability in the Numou ecosystem.
+Numou Core owns the shared build parent and platform BOM, Foundation, Tenancy, platform infrastructure and runtime composition. The optional Application Platform is maintained under `core/application-platform/` with its own reactor and CI; it is deliberately not included in the base `core/pom.xml` reactor. It does not own every business capability in the Numou ecosystem.
 
 ## Build entry point
 

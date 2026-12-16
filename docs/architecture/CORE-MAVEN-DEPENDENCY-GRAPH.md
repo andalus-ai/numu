@@ -16,8 +16,8 @@ The live repository tree differs materially from the source-root inventory inher
 | Two apparent top-level aggregator roots | `core/pom.xml` and `common/pom.xml` both declare modules and are not declared as child modules by another POM in the inspected tree | Validate them independently before assuming a single reactor |
 | Core is the main platform aggregator | `core/pom.xml` declares parent, BOM, Foundation, event, integration, runtime, workflow, scope, planning and aggregate modules | Keep Core build and platform ownership centered on this reactor |
 | Common parent path | `common/pom.xml` inherits `numou-parent` from `../core/parent/pom.xml` | The aggregator resolves against the shared parent; Maven validation remains pending |
-| Tenancy's current source path is under Common | The tree contains `common/tenancy/**`, not a top-level `tenancy/**` directory | The earlier inventory's `tenancy/` canonical path is not supported by this snapshot |
-| Core reactor boundary | `core/pom.xml` declares in-repository modules and includes `../common/tenancy` | Extracted repositories are not aggregated as sibling checkouts; Tenancy is included from its current in-repository path |
+| Tenancy's canonical source path is under Core | The tree contains `core/tenancy/**` and the Core reactor declares `<module>tenancy</module>` | Common no longer owns Tenancy source |
+| Core reactor boundary | `core/pom.xml` declares in-repository modules and includes `tenancy` | Extracted repositories are not aggregated as sibling checkouts; Tenancy is included from `core/tenancy/` |
 | Capability source roots from the old inventory are absent | Top-level directories are only `.github`, `common`, `core`, `docs`, `scripts`, `tests`, and `tools` | Treat prior extraction mappings as intended ownership, not evidence of current source presence |
 
 ## 2. Candidate reactor entry points
@@ -28,7 +28,7 @@ Coordinates: `tech.kayys.numou:numou-framework:0.1.0-SNAPSHOT`
 
 Parent: `tech.kayys.numou:numou-parent:0.1.0-SNAPSHOT`, relative path `parent/pom.xml`.
 
-Declared in-repository modules include `parent`, `bom`, Foundation, ecosystem, event, integration, observability, reliability, cache, plugin, runtime, runtime-quarkus, workflow, scope, planning, aggregate, and the current Tenancy source at `../common/tenancy`. The current POM does not declare sibling-repository paths outside this checkout.
+Declared in-repository modules include `parent`, `bom`, Foundation, ecosystem, event, integration, observability, reliability, cache, plugin, runtime, runtime-quarkus, workflow, scope, planning, aggregate, and the canonical Tenancy source at `tenancy`. The current POM does not declare sibling-repository paths outside this checkout.
 
 ### `common/pom.xml`
 
@@ -44,7 +44,7 @@ The declared relative path targets the shared parent POM in Core. Maven model va
 
 ### Nested aggregators
 
-The tree also contains module-level aggregators for Foundation, event, integration, ecosystem, reliability, cache, observability, planning, scope, aggregate, tenancy, quantity, scheduling, analytics, and application-platform. These are nested POMs and should not be counted as independent top-level reactors without checking their parent/module inclusion.
+The tree also contains module-level aggregators for Foundation, event, integration, ecosystem, reliability, cache, observability, planning, scope, aggregate, tenancy, quantity, scheduling, analytics, and the optional Core application-platform reactor. These are nested POMs and should not be counted as independent top-level reactors without checking their parent/module inclusion.
 
 ## 3. POM path inventory
 
@@ -66,7 +66,7 @@ The 77 POMs in the inspected default-branch tree are grouped below. This is a pa
 | Core runtime / plugin / workflow | 4 | `core/runtime/pom.xml`, `core/runtime-quarkus/pom.xml`, `core/plugin/pom.xml`, `core/workflow/pom.xml` |
 | Common root / BOM / communication | 3 | `common/pom.xml`, `common/bom/pom.xml`, `common/numou-communication/pom.xml` |
 | Common analytics | 2 | `common/analytics/pom.xml`, `common/analytics/domain/pom.xml` |
-| Common application-platform | 4 | Root aggregator and three child POMs |
+| Core application-platform | 4 | Independent optional root aggregator and three child POMs |
 | Common quantity | 3 | Root aggregator, BOM and domain POM |
 | Common scheduling | 6 | Root aggregator, BOM and four child POMs |
 | Common tenancy | 6 | Root aggregator, BOM and four child POMs |
@@ -98,8 +98,8 @@ The Core BOM contains managed coordinates for technical platform modules and num
 2. Validate Core, Common, Tenancy, Quantity and Scheduling reactor models and effective POMs.
 3. Verify each BOM can be published and independently imported by a consumer fixture.
 4. Audit Core BOM managed capability entries against actual destination-repository publication and consumer evidence before pruning any compatibility entries.
-5. Reconcile Tenancy's source path documentation with the accepted Core ownership decision; do not move source as part of BOM work.
+5. Keep Tenancy's canonical source path documented as `core/tenancy/`; reconcile remaining capability source ownership separately.
 
 ## 6. Safety / scope
 
-M0-E keeps the existing Core `numou-bom` coordinate, gives Common, Tenancy, Quantity and Scheduling distinct capability BOM coordinates, narrows each capability BOM to its own artifacts, and adds each BOM to its owning reactor. It also corrects Quantity and Scheduling parent paths and adds architecture tests. No capability source is moved or deleted. Maven validation, effective-POM generation, package/tests, publication and consumer checks remain pending.
+M0-E keeps the existing Core `numou-bom` coordinate, gives Common, Tenancy, Quantity and Scheduling distinct capability BOM coordinates, narrows each capability BOM to its own artifacts, and adds each BOM to its owning reactor. It also corrects Quantity and Scheduling parent paths and adds architecture tests. No capability source was moved or deleted as part of M0-E. Subsequent M1/M2 migrations are tracked separately. Maven validation, effective-POM generation, package/tests, publication and consumer checks remain pending.
