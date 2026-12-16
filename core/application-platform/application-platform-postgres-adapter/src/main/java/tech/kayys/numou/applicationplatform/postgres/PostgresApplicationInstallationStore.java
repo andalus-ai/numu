@@ -3,6 +3,8 @@ package tech.kayys.numou.applicationplatform.postgres;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationOutboxStore;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationOperationsPort;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationOperationsPort.*;
+import tech.kayys.numou.applicationplatform.application.installation.OperationsPage;
+import tech.kayys.numou.applicationplatform.application.installation.OperationsPageCursor;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationQueryPort;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationStore;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationTransitionStore;
