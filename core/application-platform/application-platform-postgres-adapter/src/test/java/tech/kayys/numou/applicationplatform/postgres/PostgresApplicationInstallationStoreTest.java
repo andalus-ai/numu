@@ -44,7 +44,7 @@ class PostgresApplicationInstallationStoreTest {
              InputStream migration = PostgresApplicationInstallationStoreTest.class
                      .getResourceAsStream("/db/migration/V1__application_installation.sql");
              InputStream migration2 = PostgresApplicationInstallationStoreTest.class
-                     .getResourceAsStream("/db/migration/V2__application_installation_operator_redrive.sql")) {
+                     .getResourceAsStream("/db/migration/V2__application_platform_extensions.sql")) {
             assertThat(migration).as("installation migration resource").isNotNull();
             assertThat(migration2).as("operator redrive migration resource").isNotNull();
             statement.execute(new String(migration.readAllBytes(), StandardCharsets.UTF_8));
