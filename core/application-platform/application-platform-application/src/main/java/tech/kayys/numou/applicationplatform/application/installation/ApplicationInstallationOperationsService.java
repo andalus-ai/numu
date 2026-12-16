@@ -75,8 +75,7 @@ public final class ApplicationInstallationOperationsService {
             ApplicationInstallationId installationId, int limit) {
         requireActor(actorId);
         Objects.requireNonNull(tenantId, "tenantId");
-        if (installationId == null && limit < 1) throw new IllegalArgumentException("limit must be between 1 and 100");
-        if (installationId == null && limit > 100 || installationId != null && (limit < 1 || limit > 100))
+        if (limit < 1 || limit > 100)
             throw new IllegalArgumentException("limit must be between 1 and 100");
     }
 
