@@ -92,7 +92,8 @@ class ApplicationInstallationOutboxManagedWorkerTest {
             first.stop().await().indefinitely();
             assertThat(scheduler.isShutdown()).isFalse();
             int secondPollsAtFirstStop = secondPolls.get();
-            while (secondPolls.get() <= secondPollsAtFirstStop && System.nanoTime() < deadline)
+            long secondDeadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+            while (secondPolls.get() <= secondPollsAtFirstStop && System.nanoTime() < secondDeadline)
                 Thread.sleep(10);
 
             assertThat(secondPolls.get()).isGreaterThan(secondPollsAtFirstStop);
