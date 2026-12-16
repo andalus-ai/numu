@@ -126,13 +126,17 @@ public final class ApplicationInstallationOutboxDispatcher {
                                                     "Catalog package does not match the committed package digest"));
                                 return compatibility.assertCompatible(tenantId, applicationPackage)
                                         .thenCompose(ignored -> moveToProvisioning(validating, event))
-                                        .thenCompose(provisioning -> provisioner.ensureProvisioned(
-                                                new ApplicationInstallationProvisioningPort.ProvisioningCommand(
-                                                        tenantId, provisioning.id().value(),
-                                                        provisioning.applicationId().value(),
-                                                        provisioning.packageVersion().value(),
-                                                        provisioning.packageDigest(), event.operationId(),
-                                                        event.actorId(), event.correlationId(), applicationPackage)))
+                                        .thenCompose(provisioning -> outbox.isLeaseActive(tenantId, event.eventId(),
+                                                event.workerId(), event.leaseToken(), clock.instant())
+                                                .thenCompose(active -> active
+                                                        ? provisioner.ensureProvisioned(
+                                                                new ApplicationInstallationProvisioningPort.ProvisioningCommand(
+                                                                        tenantId, provisioning.id().value(),
+                                                                        provisioning.applicationId().value(),
+                                                                        provisioning.packageVersion().value(),
+                                                                        provisioning.packageDigest(), event.operationId(),
+                                                                        event.actorId(), event.correlationId(), applicationPackage))
+                                                        : CompletableFuture.failedFuture(new ApplicationInstallationLeaseLostException())))
                                         .thenCompose(ignored -> completeInstallation(event, tenantId));
                             }));
         });
