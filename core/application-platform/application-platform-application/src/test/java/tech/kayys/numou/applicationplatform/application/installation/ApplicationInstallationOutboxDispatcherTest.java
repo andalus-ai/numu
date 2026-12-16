@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ApplicationInstallationOutboxDispatcherTest {
     private static final Instant NOW = Instant.parse("2026-11-03T10:00:00Z");
@@ -58,6 +59,35 @@ class ApplicationInstallationOutboxDispatcherTest {
         assertThat(persisted.current().status()).isEqualTo(ApplicationInstallationStatus.INSTALLED);
         assertThat(outbox.delivered).isTrue();
         assertThat(outbox.retryCount).isEqualTo(1);
+    }
+
+    @Test
+    void acknowledgementFailureDoesNotRetryOrDeadLetterCompletedProvisioning() {
+        var installation = ApplicationInstallation.request(TENANT, APP, VERSION, PACKAGE.sha256Digest(),
+                "user:alice", NOW);
+        var persisted = new FakeInstallationStore(installation);
+        var outbox = new FakeOutbox(event(installation, 1));
+        outbox.failNextDelivery = true;
+        var provisionCalls = new AtomicInteger();
+        var dispatcher = dispatcher(outbox, persisted, command -> {
+            provisionCalls.incrementAndGet();
+            return CompletableFuture.completedFuture(null);
+        }, Optional.of(PACKAGE));
+
+        assertThatThrownBy(() -> dispatcher.dispatchOnce(TENANT, "worker-a").toCompletableFuture().join())
+                .isInstanceOf(java.util.concurrent.CompletionException.class);
+
+        assertThat(persisted.current().status()).isEqualTo(ApplicationInstallationStatus.INSTALLED);
+        assertThat(outbox.retryCount).isZero();
+        assertThat(outbox.delivered).isFalse();
+        assertThat(provisionCalls).hasValue(1);
+
+        var recovered = dispatcher.dispatchOnce(TENANT, "worker-b").toCompletableFuture().join();
+
+        assertThat(recovered.delivered()).isEqualTo(1);
+        assertThat(outbox.delivered).isTrue();
+        assertThat(outbox.retryCount).isZero();
+        assertThat(provisionCalls).hasValue(1);
     }
 
     @Test
@@ -174,6 +204,7 @@ class ApplicationInstallationOutboxDispatcherTest {
         private boolean delivered;
         private int retryCount;
         private String deadFailureCode;
+        private boolean failNextDelivery;
         private FakeOutbox(ClaimedEvent event) { this.event = event; }
 
         void requeueWithAttempt(int attempt) {
@@ -195,6 +226,10 @@ class ApplicationInstallationOutboxDispatcherTest {
 
         @Override public CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId,
                 String workerId, UUID leaseToken, Instant now) {
+            if (failNextDelivery) {
+                failNextDelivery = false;
+                return CompletableFuture.failedFuture(new IllegalStateException("outbox acknowledgement unavailable"));
+            }
             if (!event.eventId().equals(eventId) || !event.leaseToken().equals(leaseToken))
                 return CompletableFuture.completedFuture(false);
             delivered = true;
