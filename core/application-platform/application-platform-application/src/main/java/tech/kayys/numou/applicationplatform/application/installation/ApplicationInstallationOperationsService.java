@@ -45,6 +45,46 @@ public final class ApplicationInstallationOperationsService {
                 .thenCompose(ignored -> operations.redriveHistory(tenantId, installationId, limit));
     }
 
+    public CompletionStage<OperationsPage<TransitionEntry>> historyPage(TenantId tenantId, String actorId,
+            ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
+        requireInspection(tenantId, actorId, installationId, limit);
+        validateCursor(cursor, true);
+        return authorization.assertCanInspect(tenantId, actorId)
+                .thenCompose(ignored -> operations.historyPage(tenantId, installationId, limit, cursor));
+    }
+
+    public CompletionStage<OperationsPage<DeadLetterEntry>> deadLettersPage(TenantId tenantId, String actorId,
+            int limit, OperationsPageCursor cursor) {
+        requireInspection(tenantId, actorId, null, limit);
+        validateCursor(cursor, false);
+        return authorization.assertCanInspect(tenantId, actorId)
+                .thenCompose(ignored -> operations.deadLettersPage(tenantId, limit, cursor));
+    }
+
+    public CompletionStage<OperationsPage<RedriveAuditEntry>> redriveHistoryPage(TenantId tenantId, String actorId,
+            ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
+        requireInspection(tenantId, actorId, installationId, limit);
+        validateCursor(cursor, false);
+        return authorization.assertCanInspect(tenantId, actorId)
+                .thenCompose(ignored -> operations.redriveHistoryPage(tenantId, installationId, limit, cursor));
+    }
+
+    private static void requireInspection(TenantId tenantId, String actorId,
+            ApplicationInstallationId installationId, int limit) {
+        requireActor(actorId);
+        Objects.requireNonNull(tenantId, "tenantId");
+        if (installationId == null && limit < 1) throw new IllegalArgumentException("limit must be between 1 and 100");
+        if (installationId == null && limit > 100 || installationId != null && (limit < 1 || limit > 100))
+            throw new IllegalArgumentException("limit must be between 1 and 100");
+    }
+
+    private static void validateCursor(OperationsPageCursor cursor, boolean history) {
+        if (cursor != null && cursor.isHistoryCursor() != history)
+            throw new IllegalArgumentException(history
+                    ? "transition history requires a revision cursor"
+                    : "operational history requires a chronological cursor");
+    }
+
     public CompletionStage<RedriveResult> redrive(RedriveCommand command) {
         Objects.requireNonNull(command, "command");
         return authorization.assertCanRedrive(command.tenantId(), command.actorId())
