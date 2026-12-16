@@ -114,3 +114,14 @@ The target is logical ownership, not a mandate to create a Maven module for ever
 - Do not retain an empty Common aggregator as a miscellaneous parking lot.
 - Do not duplicate Quantity, Scheduling, Communication or Analytics implementations across repositories.
 - Do not remove a source tree based only on a repository name, README statement or local backup; the backup is a recovery option, not migration evidence.
+
+
+## M4 — Developer Platform reactor reconciliation (2026-12-16)
+
+The live `developer-platform/` tree contains only `developer-api-catalog-postgres-adapter/ARTIFACT-RECONCILIATION-M5L.md`. It has no local Java module and no `developer-platform/pom.xml` aggregator. The M5l file is a proposed capability milestone specification, not a buildable adapter implementation.
+
+The former `.github/workflows/developer-platform.yml` attempted to install `core/framework` POMs that no longer exist, build Cache/Identity/Document Storage modules from paths not present in this repository, and verify the absent Developer Platform aggregator. It therefore provided no valid local build evidence and coupled Core CI to other repositories' source layouts.
+
+**Decision:** remove the stale workflow and do not create an empty aggregator. Developer Platform CI will be introduced alongside its first real local module. Cache, Identity, Document Storage and other external capabilities must be built/tested in their owning repositories and consumed through versioned contracts.
+
+Ownership boundaries and the M5l read-only reconciliation constraints are recorded in [Developer Platform Ownership and Build Boundary](DEVELOPER-PLATFORM-OWNERSHIP.md). Agent Integration remains temporarily staged under `common/agent-integration`; physical relocation waits until this repository has a real owning module, GAV/dependency plan, source/test parity and clean independent build.

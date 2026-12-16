@@ -130,3 +130,8 @@ For every capability repository, record:
 ## 7. December 2026 Common ownership reconciliation
 
 The 2026-12-16 live-tree review supersedes the earlier assumption that every directory under `common/` belongs to the Common Maven reactor. `common/pom.xml` includes only `bom`, `analytics`, and `numou-communication`; `agent-integration`, `quantity`, and `scheduling` are present but not aggregated. The agent-integration leaf POM references the removed `core/framework/pom.xml` path. Quantity and Communication destination repository acceptance could not be verified during this audit, and Workforce does not yet contain the Scheduling module. Therefore these source trees remain pending reconciliation, not accepted migrations. See [Core/Common Ownership Audit — M2](CORE-COMMON-OWNERSHIP-AUDIT.md) for per-directory decisions and the destructive cleanup gates.
+
+
+## 8. December 2026 Developer Platform reconciliation
+
+The live `developer-platform/` tree contains only the API Catalog M5l milestone specification; it has no Maven module or aggregator. The former Developer Platform workflow referenced removed `core/framework` paths, absent local Identity/Document Storage modules and a missing `developer-platform/pom.xml`. That workflow was removed rather than replaced with a placeholder build. No Developer Platform Maven build or tests are claimed. See [Developer Platform Ownership and Build Boundary](DEVELOPER-PLATFORM-OWNERSHIP.md) for the capability map, M5l constraints and criteria for introducing a real reactor.
