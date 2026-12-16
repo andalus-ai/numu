@@ -222,7 +222,7 @@ class ApplicationInstallationOutboxDispatcherTest {
         @Override public CompletionStage<Boolean> appendTransitionFenced(ApplicationInstallation changed,
                 ApplicationInstallationTransition transition, long expectedRevision, UUID eventId,
                 String workerId, UUID leaseToken, Instant now) {
-            if (!leaseValid) return CompletableFuture.completedFuture(false);
+            if (!leaseValid) return CompletableFuture.failedFuture(new ApplicationInstallationLeaseLostException());
             return appendTransition(changed, transition, expectedRevision);
         }
     }
