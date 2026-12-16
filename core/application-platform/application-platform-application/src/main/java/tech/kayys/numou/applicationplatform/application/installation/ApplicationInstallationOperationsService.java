@@ -48,6 +48,7 @@ public final class ApplicationInstallationOperationsService {
     public CompletionStage<OperationsPage<TransitionEntry>> historyPage(TenantId tenantId, String actorId,
             ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
         requireInspection(tenantId, actorId, installationId, limit);
+        Objects.requireNonNull(installationId, "installationId");
         validateCursor(cursor, true);
         return authorization.assertCanInspect(tenantId, actorId)
                 .thenCompose(ignored -> operations.historyPage(tenantId, installationId, limit, cursor));
@@ -64,6 +65,7 @@ public final class ApplicationInstallationOperationsService {
     public CompletionStage<OperationsPage<RedriveAuditEntry>> redriveHistoryPage(TenantId tenantId, String actorId,
             ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
         requireInspection(tenantId, actorId, installationId, limit);
+        Objects.requireNonNull(installationId, "installationId");
         validateCursor(cursor, false);
         return authorization.assertCanInspect(tenantId, actorId)
                 .thenCompose(ignored -> operations.redriveHistoryPage(tenantId, installationId, limit, cursor));
