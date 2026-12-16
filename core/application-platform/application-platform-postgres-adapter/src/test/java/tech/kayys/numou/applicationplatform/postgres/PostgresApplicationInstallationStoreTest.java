@@ -10,6 +10,7 @@ import tech.kayys.numou.applicationplatform.application.installation.Application
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationStore;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationOperationsPort.RedriveCommand;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationOperationsPort.RedriveResult;
+import tech.kayys.numou.applicationplatform.application.installation.OperationsPageCursor;
 import tech.kayys.numou.applicationplatform.domain.installation.*;
 import tech.kayys.numou.foundation.domain.tenant.TenantId;
 
@@ -251,6 +252,10 @@ class PostgresApplicationInstallationStoreTest {
                 "PROVISIONING_TEMPORARY_FAILURE", now.plusSeconds(2), now.plusSeconds(2), 1)
                 .toCompletableFuture().join()).isEqualTo(ApplicationInstallationOutboxStore.RetryOutcome.DEAD_LETTERED);
         assertThat(store.deadLetters(tenant, 10).toCompletableFuture().join()).hasSize(1);
+        var deadLetterPage = store.deadLettersPage(tenant, 10, null).toCompletableFuture().join();
+        assertThat(deadLetterPage.items()).hasSize(1);
+        assertThat(deadLetterPage.items().get(0).eventId()).isEqualTo(original.eventId());
+        assertThat(deadLetterPage.hasMore()).isFalse();
 
         var command = new RedriveCommand(tenant, installation.id(), "operator:alice",
                 "Verified package and corrected temporary host dependency",
@@ -276,6 +281,10 @@ class PostgresApplicationInstallationStoreTest {
         assertThat(history.get(0).reasonCode()).isEqualTo("OPERATOR_REDRIVE");
         var audit = store.redriveHistory(tenant, installation.id(), 10).toCompletableFuture().join();
         assertThat(audit).hasSize(1);
+        var auditPage = store.redriveHistoryPage(tenant, installation.id(), 10, null).toCompletableFuture().join();
+        assertThat(auditPage.items()).hasSize(1);
+        assertThat(auditPage.items().get(0).auditId()).isEqualTo(audit.get(0).auditId());
+        assertThat(auditPage.hasMore()).isFalse();
         assertThat(audit.get(0).actorId()).isEqualTo("operator:alice");
         assertThat(audit.get(0).reason()).isEqualTo("Verified package and corrected temporary host dependency");
         assertThat(audit.get(0).deadEventId()).isEqualTo(original.eventId());
@@ -293,6 +302,37 @@ class PostgresApplicationInstallationStoreTest {
         assertThat(store.history(otherTenant, installation.id(), 10).toCompletableFuture().join()).isEmpty();
         assertThat(store.deadLetters(otherTenant, 10).toCompletableFuture().join()).isEmpty();
         assertThat(store.redriveHistory(otherTenant, installation.id(), 10).toCompletableFuture().join()).isEmpty();
+    }
+
+    @Test
+    void transitionHistoryUsesStableKeysetPagesWithoutDuplicates() {
+        TenantId tenant = TenantId.generate();
+        Instant now = Instant.parse("2026-11-03T10:05:30Z");
+        var installation = requested(tenant, "com.example.history-pages", "1.0.0", "actor-a", now);
+        store.createIfAbsent(installation, hash("client-key-history-pages"), installation.requestedEvent(now))
+                .toCompletableFuture().join();
+
+        var validating = installation.beginValidation("operator", now.plusSeconds(1));
+        assertThat(store.appendTransition(installation, validating, 1).toCompletableFuture().join()).isTrue();
+        var afterValidation = store.find(tenant, installation.id()).toCompletableFuture().join().orElseThrow();
+        var provisioning = afterValidation.beginProvisioning("operator", now.plusSeconds(2));
+        assertThat(store.appendTransition(afterValidation, provisioning, 2).toCompletableFuture().join()).isTrue();
+
+        var first = store.historyPage(tenant, installation.id(), 1, null).toCompletableFuture().join();
+        assertThat(first.items()).hasSize(1);
+        assertThat(first.items().get(0).revision()).isEqualTo(3);
+        assertThat(first.hasMore()).isTrue();
+
+        var second = store.historyPage(tenant, installation.id(), 1, first.nextCursor()).toCompletableFuture().join();
+        assertThat(second.items()).hasSize(1);
+        assertThat(second.items().get(0).revision()).isEqualTo(2);
+        assertThat(second.hasMore()).isTrue();
+
+        var third = store.historyPage(tenant, installation.id(), 1, second.nextCursor()).toCompletableFuture().join();
+        assertThat(third.items()).hasSize(1);
+        assertThat(third.items().get(0).revision()).isEqualTo(1);
+        assertThat(third.hasMore()).isFalse();
+        assertThat(third.items().get(0).eventId()).isNotEqualTo(first.items().get(0).eventId());
     }
 
     @Test
