@@ -252,6 +252,10 @@ class PostgresApplicationInstallationStoreTest {
                 "PROVISIONING_TEMPORARY_FAILURE", now.plusSeconds(2), now.plusSeconds(2), 1)
                 .toCompletableFuture().join()).isEqualTo(ApplicationInstallationOutboxStore.RetryOutcome.DEAD_LETTERED);
         assertThat(store.deadLetters(tenant, 10).toCompletableFuture().join()).hasSize(1);
+        var deadLetterPage = store.deadLettersPage(tenant, 10, null).toCompletableFuture().join();
+        assertThat(deadLetterPage.items()).hasSize(1);
+        assertThat(deadLetterPage.items().get(0).eventId()).isEqualTo(original.eventId());
+        assertThat(deadLetterPage.hasMore()).isFalse();
 
         var command = new RedriveCommand(tenant, installation.id(), "operator:alice",
                 "Verified package and corrected temporary host dependency",
@@ -277,6 +281,10 @@ class PostgresApplicationInstallationStoreTest {
         assertThat(history.get(0).reasonCode()).isEqualTo("OPERATOR_REDRIVE");
         var audit = store.redriveHistory(tenant, installation.id(), 10).toCompletableFuture().join();
         assertThat(audit).hasSize(1);
+        var auditPage = store.redriveHistoryPage(tenant, installation.id(), 10, null).toCompletableFuture().join();
+        assertThat(auditPage.items()).hasSize(1);
+        assertThat(auditPage.items().get(0).auditId()).isEqualTo(audit.get(0).auditId());
+        assertThat(auditPage.hasMore()).isFalse();
         assertThat(audit.get(0).actorId()).isEqualTo("operator:alice");
         assertThat(audit.get(0).reason()).isEqualTo("Verified package and corrected temporary host dependency");
         assertThat(audit.get(0).deadEventId()).isEqualTo(original.eventId());
