@@ -35,6 +35,37 @@ class ApplicationInstallationOutboxManagedWorkerTest {
         assertThat(polls.get()).isGreaterThan(0);
         assertThat(worker.lastCompletedAt()).isNotNull();
         assertThat(worker.lastFailureCode()).isNull();
+        var health = worker.health();
+        assertThat(health.workerId()).isEqualTo(worker.id());
+        assertThat(health.tenantId()).isNotBlank();
+        assertThat(health.running()).isFalse();
+        assertThat(health.inFlight()).isFalse();
+        assertThat(health.totalPolls()).isGreaterThan(0);
+        assertThat(health.consecutiveFailures()).isZero();
+        assertThat(health.lastStartedAt()).isNotNull();
+        assertThat(health.lastSucceededAt()).isNotNull();
+    }
+
+    @Test
+    void reportsConsecutiveDispatchFailuresAndClearsThemAfterSuccessfulPoll() throws Exception {
+        var polls = new AtomicInteger();
+        var worker = new ApplicationInstallationOutboxManagedWorker(TenantId.generate(), "worker-failure-test",
+                dispatcher(emptyOutbox(polls, true)), Duration.ofMillis(250), Duration.ofSeconds(2));
+
+        worker.start().await().indefinitely();
+        long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+        while (worker.health().consecutiveFailures() == 0 && System.nanoTime() < deadline) Thread.sleep(10);
+        boolean failureObserved = worker.health().consecutiveFailures() > 0;
+        while (worker.health().lastSucceededAt() == null && System.nanoTime() < deadline) Thread.sleep(10);
+        worker.stop().await().indefinitely();
+
+        var health = worker.health();
+        assertThat(failureObserved).isTrue();
+        assertThat(health.totalPolls()).isGreaterThanOrEqualTo(2);
+        assertThat(health.lastCompletedAt()).isNotNull();
+        assertThat(health.lastSucceededAt()).isNotNull();
+        assertThat(health.consecutiveFailures()).isZero();
+        assertThat(health.lastFailureCode()).isNull();
     }
 
     @Test
@@ -69,10 +100,16 @@ class ApplicationInstallationOutboxManagedWorkerTest {
     }
 
     private static ApplicationInstallationOutboxStore emptyOutbox(AtomicInteger polls) {
+        return emptyOutbox(polls, false);
+    }
+
+    private static ApplicationInstallationOutboxStore emptyOutbox(AtomicInteger polls, boolean failFirstPoll) {
         return new ApplicationInstallationOutboxStore() {
             @Override public java.util.concurrent.CompletionStage<List<ClaimedEvent>> claimDue(
                     TenantId tenantId, String workerId, Instant now, Duration lease, int limit) {
-                polls.incrementAndGet();
+                int attempt = polls.incrementAndGet();
+                if (failFirstPoll && attempt == 1)
+                    return CompletableFuture.failedFuture(new IllegalStateException("simulated database outage"));
                 return CompletableFuture.completedFuture(List.of());
             }
             @Override public java.util.concurrent.CompletionStage<Boolean> isLeaseActive(
