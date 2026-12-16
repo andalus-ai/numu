@@ -73,10 +73,10 @@ public final class ApplicationInstallationOutboxDispatcher {
             TenantId tenantId, String workerId, DispatchResult result) {
         if (index >= events.size()) return CompletableFuture.completedFuture(result);
         ClaimedEvent event = events.get(index);
-        return process(event, tenantId, workerId).handle((outcome, failure) -> {
-            if (failure != null) return new EventOutcome(false, false, true);
-            return outcome;
-        }).thenCompose(outcome -> dispatch(events, index + 1, tenantId, workerId, result.add(outcome)));
+        // Unexpected storage/acknowledgement failures must escape the pass. Treating them
+        // as a successful reschedule hides outages and can strand leased events until expiry.
+        return process(event, tenantId, workerId)
+                .thenCompose(outcome -> dispatch(events, index + 1, tenantId, workerId, result.add(outcome)));
     }
 
     private CompletionStage<EventOutcome> process(ClaimedEvent event, TenantId tenantId, String workerId) {
@@ -87,8 +87,12 @@ public final class ApplicationInstallationOutboxDispatcher {
                 || (retryRequest && !"VALIDATING".equals(event.toStatus())))
             return handleFailure(event, tenantId, workerId, new ApplicationInstallationProvisioningException(
                     "INSTALLATION_EVENT_INVALID", false, "Installation request event has an invalid state or revision"));
-        return ensureProvisioned(event, tenantId).thenCompose(ignored -> acknowledge(event, tenantId, workerId))
-                .exceptionallyCompose(failure -> handleFailure(event, tenantId, workerId, unwrap(failure)));
+        // Retry only failures from the provisioning workflow. A failure to persist the
+        // acknowledgement is not a provisioning failure: the installation may already be
+        // INSTALLED, so leave the lease to expire and let a later worker acknowledge it.
+        return ensureProvisioned(event, tenantId)
+                .exceptionallyCompose(failure -> handleFailure(event, tenantId, workerId, unwrap(failure)))
+                .thenCompose(ignored -> acknowledge(event, tenantId, workerId));
     }
 
     private CompletionStage<Void> ensureProvisioned(ClaimedEvent event, TenantId tenantId) {
