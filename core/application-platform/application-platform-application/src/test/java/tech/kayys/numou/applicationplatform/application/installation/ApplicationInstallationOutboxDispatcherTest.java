@@ -254,6 +254,12 @@ class ApplicationInstallationOutboxDispatcherTest {
             return CompletableFuture.completedFuture(List.of(claimed));
         }
 
+        @Override public CompletionStage<Boolean> isLeaseActive(TenantId tenantId, UUID eventId,
+                String workerId, UUID leaseToken, Instant now) {
+            return CompletableFuture.completedFuture(leaseValid && event.eventId().equals(eventId)
+                    && event.leaseToken().equals(leaseToken));
+        }
+
         @Override public CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId,
                 String workerId, UUID leaseToken, Instant now) {
             if (failNextDelivery) {
