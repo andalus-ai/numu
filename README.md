@@ -43,7 +43,7 @@ The initial extraction portfolio is the Core Platform plus the nine capability r
 
 | Repository | Capability | Ownership |
 |---|---|---|
-| [numu](https://github.com/andalus-ai/numu) | Core + Tenancy | Shared framework, Foundation, common primitives, tenant lifecycle, tenant context, provisioning and isolation contracts |
+| [numu](https://github.com/andalus-ai/numu) | Core + Tenancy + Application Platform | Shared framework, Foundation, tenant lifecycle/context, optional application installation and composition control plane |
 | [numou-identity](https://github.com/andalus-ai/numou-identity) | Identity | Canonical person, organization, party, principal references, profiles, contact points and addresses |
 | [numou-security](https://github.com/andalus-ai/numou-security) | Security | Authentication, credentials, sessions, authorization, policy, roles/permissions and security audit |
 | [numou-finance](https://github.com/andalus-ai/numou-finance) | Finance | Money-related business invariants, accounting, ledger, payment, wallet, billing, AR/AP, settlement and Syirkah finance |
@@ -117,7 +117,7 @@ The following areas remain in Core/the monorepo or are subject to a later reposi
 - Notification and communication;
 - Project, workspace and knowledge management;
 - Support/ticketing (subject to the Customer/Support ownership decision in the matrix);
-- AI, agents, MCP, analytics and application platform/runtime.
+- AI, agents, MCP and analytics (Application Platform is Core-owned but remains an optional, separately built platform capability).
 
 Do not delete, relocate or turn these areas into new cross-repository dependencies as part of a documentation alignment change. Update the matrix and obtain an explicit ownership decision before a later extraction wave.
 

@@ -30,7 +30,7 @@ There is no repository-root `pom.xml`. The tree contains 77 POM files.
 |---|---|---|
 | Core platform | `core/` | Main platform Maven aggregator and technical platform modules |
 | Shared/common | `common/` | Separate POM hierarchy; parent now targets `core/parent/pom.xml` through `numou-parent` |
-| Tenancy | `common/tenancy/` | Current source path; now explicitly aggregated by `core/pom.xml` as a Core-owned module |
+| Tenancy | `core/tenancy/` | Canonical Core source path; explicitly aggregated by `core/pom.xml` |
 | Identity | No matching top-level source root | Prior extraction mapping is not proof of destination repository acceptance |
 | Security | No matching top-level source root | Prior staged-transfer status must be rechecked in `numou-security` |
 | Finance | No matching top-level source root | Finance repository/build/consumer acceptance must be checked separately |
@@ -49,7 +49,7 @@ The intended Core responsibility remains:
 
 - shared Maven parent and Core-owned BOM/version alignment;
 - Foundation primitives and technical framework;
-- tenant context, tenancy lifecycle and platform-level tenancy contracts, currently sourced at `common/tenancy/` and included by the Core reactor;
+- tenant context, tenancy lifecycle and platform-level tenancy contracts, sourced at `core/tenancy/` and included by the Core reactor;
 - eventing, integration, observability, reliability, cache, plugin, runtime and workflow infrastructure;
 - application composition and platform extension points.
 
@@ -61,7 +61,8 @@ The current Core BOM contains dependency-management entries for multiple capabil
 
 - `core/pom.xml` is a candidate platform reactor root with parent `core/parent/pom.xml`.
 - `common/pom.xml` is a separate candidate reactor root and declares `bom`, `analytics` and `numou-communication`.
-- `common/pom.xml` inherits `numou-parent` from `../core/parent/pom.xml`; Tenancy is included in Core from `common/tenancy/`.
+- `core/application-platform/pom.xml` is an independent optional platform-capability reactor; it is not included in the base `core/pom.xml` reactor.
+- `common/pom.xml` inherits `numou-parent` from `../core/parent/pom.xml`; Tenancy is included in Core from `core/tenancy/`.
 - Quantity and Scheduling aggregators now inherit `numou-parent` from `../../core/parent/pom.xml`.
 - Common, Tenancy, Quantity and Scheduling now each include a capability-scoped BOM module. Their unique BOM coordinates and managed artifact sets are documented in `MAVEN-BOM-OWNERSHIP.md`.
 - The effective Maven dependency graph has not yet been generated; the current graph document distinguishes declared POM structure from resolved dependency edges.
@@ -105,14 +106,16 @@ For every capability repository, record:
 - [x] Record the discrepancy between the old source-root matrix and the live tree.
 - [ ] Run the static audit script in a full checkout and verify unique BOM GAVs and module paths.
 - [ ] Run `tests/architecture/test_maven_bom_ownership.py` (also wired into the dedicated GitHub Actions workflow).
-- [x] Confirm Core aggregates only in-repository modules and includes the existing Tenancy source root.
+- [x] Confirm Core aggregates only in-repository modules and includes canonical `core/tenancy/`.
+- [x] Relocate Application Platform to its own optional Core reactor without adding it to the base Core reactor.
 - [x] Align Common, Tenancy, Quantity and Scheduling BOM parent coordinates/relative paths with their actual parent POMs.
 - [x] Assign distinct GAVs to Common, Tenancy, Quantity and Scheduling BOMs; retain Core `numou-bom`.
 - [x] Scope each capability BOM to artifacts owned by that capability and include it in its reactor.
 - [ ] Verify publication history and consumer imports before release.
 - [ ] Run Maven validation on Core, Common, Tenancy, Quantity and Scheduling reactors.
 - [ ] Generate effective POMs and the resolved dependency graph.
-- [ ] Reconcile Tenancy's canonical location and all capability repository migration states.
+- [x] Reconcile Tenancy's canonical location in the live path inventory.
+- [ ] Reconcile all other capability repository migration states.
 - [ ] Verify clean independent builds, publication and consumers before changing source ownership.
 
 ## 8. Safety constraints

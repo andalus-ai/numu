@@ -47,13 +47,13 @@ The following is the intended classification of the current tree. It is a cleanu
 | `common/scheduling` | Reusable Scheduling capability | Evaluate for independent `numou-scheduling` repository; do not classify as generic common code |
 | `common/analytics` | Analytics capability | Move to a dedicated capability repository or remove only after source/consumer audit |
 | `common/numou-communication` | Communication/notification domain | Reconcile with the existing Notification capability; avoid competing owners |
-| `common/application-platform` | Application installation/control plane | Move under Core platform capabilities; repair parent and reactor ownership |
+| `core/application-platform` | Optional application installation/control plane | Canonical independent Core platform-capability reactor; keep outside the base Core reactor |
 | `common/agent-integration` | Optional agent/tool integration | Move under Core platform capabilities initially; keep optional and isolated |
 | `developer-platform` | Developer Platform capability | Reconcile with its canonical repository and migration status before retaining or removing source copies |
 
 ## 4. Common directory policy
 
-The current `common` directory contains Quantity, Scheduling, Analytics, Communication, Application Platform and Agent Integration. Tenancy has been relocated to `core/tenancy`. These modules do not share one ownership or release lifecycle.
+The current `common` directory contains Quantity, Scheduling, Analytics, Communication and Agent Integration. Tenancy has been relocated to `core/tenancy`, and Application Platform has been relocated to `core/application-platform`. These modules do not share one ownership or release lifecycle.
 
 The target is to retire `common` as a catch-all source root.
 
@@ -90,4 +90,5 @@ If a check cannot be completed, mark the item unresolved and do not represent it
 - `core/README.md` has been replaced because it described an obsolete `Domain/` layout and old module portfolio.
 - The repository has no root Maven POM; Core and Common remain distinct reactor entry points until their ownership and build topology are deliberately consolidated.
 - Canonical Tenancy now lives at `core/tenancy`, is included by the Core reactor as `<module>tenancy</module>`, and inherits the shared parent through `../parent/pom.xml`.
+- Application Platform now lives at `core/application-platform` as an independent optional reactor. It inherits `numou-parent` directly and is intentionally not aggregated by `core/pom.xml`, preventing optional installation/control-plane modules from becoming mandatory Core build dependencies.
 - The 77-file Tenancy source tree was relocated without changing Java packages or Maven artifact IDs. No Tenancy implementation or business behavior was deleted.
