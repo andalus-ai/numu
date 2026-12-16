@@ -89,6 +89,11 @@ class ApplicationInstallationOperationsServiceTest {
 
         assertThatThrownBy(() -> service.deadLetters(tenant, "operator:bob", 10).toCompletableFuture().join())
                 .hasCauseInstanceOf(SecurityException.class);
+        assertThatThrownBy(() -> service.deadLettersPage(tenant, "operator:bob", 10, null).toCompletableFuture().join())
+                .hasCauseInstanceOf(SecurityException.class);
+        assertThatThrownBy(() -> service.historyPage(tenant, "operator:bob", ApplicationInstallationId.generate(),
+                10, OperationsPageCursor.chronological(Instant.parse("2026-11-14T00:00:00Z"), java.util.UUID.randomUUID())))
+                .isInstanceOf(IllegalArgumentException.class);
         assertThat(reads).hasValue(0);
     }
 }
