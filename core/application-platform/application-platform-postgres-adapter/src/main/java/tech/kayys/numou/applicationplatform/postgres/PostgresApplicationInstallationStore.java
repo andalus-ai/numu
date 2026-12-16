@@ -298,6 +298,36 @@ public final class PostgresApplicationInstallationStore
     }
 
     @Override
+    public CompletionStage<Boolean> isLeaseActive(TenantId tenantId, UUID eventId,
+            String workerId, UUID leaseToken, Instant now) {
+        String sql = """
+                SELECT 1 FROM application_installation_outbox
+                WHERE tenant_id=? AND event_id=? AND delivery_status='LEASED'
+                  AND lease_owner=? AND lease_token=? AND lease_until>?
+                """;
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            setTenant(connection, tenantId);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setObject(1, tenantId.value());
+                statement.setObject(2, eventId);
+                statement.setString(3, workerId);
+                statement.setObject(4, leaseToken);
+                statement.setTimestamp(5, Timestamp.from(now));
+                try (ResultSet result = statement.executeQuery()) {
+                    boolean active = result.next();
+                    connection.commit();
+                    return CompletableFuture.completedFuture(active);
+                }
+            }
+        } catch (SQLException failure) {
+            return CompletableFuture.failedFuture(storageFailure("verify installation outbox lease", failure));
+        } catch (RuntimeException failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
+    }
+
+    @Override
     public CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId, String workerId,
             UUID leaseToken, Instant now) {
         String sql = """
