@@ -5,18 +5,22 @@ import tech.kayys.numou.foundation.application.runtime.ManagedWorker;
 import tech.kayys.numou.foundation.domain.tenant.TenantId;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Objects;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.atomic.AtomicLong;
-import java.time.Instant;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * One worker instance per tenant. The database lease coordinates replicas;
- * this scheduler prevents overlapping local polls and drains on shutdown.
+ * One worker instance per tenant. Database leases coordinate replicas while a host may
+ * share a bounded scheduler across many local tenant workers.
+ *
+ * A scheduler supplied by the host remains host-owned: stopping this worker only cancels
+ * its polling task and never shuts down the shared scheduler.
  */
 public final class ApplicationInstallationOutboxManagedWorker implements ManagedWorker {
     private final TenantId tenantId;
@@ -24,8 +28,10 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
     private final ApplicationInstallationOutboxDispatcher dispatcher;
     private final Duration interval;
     private final Duration stopTimeout;
+    private final ScheduledExecutorService sharedScheduler;
     private final AtomicBoolean inFlight = new AtomicBoolean();
-    private volatile ScheduledExecutorService executor;
+    private volatile ScheduledExecutorService activeScheduler;
+    private volatile ScheduledFuture<?> pollTask;
     private final AtomicReference<Instant> lastStartedAt = new AtomicReference<>();
     private final AtomicReference<Instant> lastCompletedAt = new AtomicReference<>();
     private final AtomicReference<Instant> lastSucceededAt = new AtomicReference<>();
@@ -33,25 +39,56 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
     private final AtomicLong totalPolls = new AtomicLong();
     private final AtomicLong consecutiveFailures = new AtomicLong();
 
+    /**
+     * Creates a worker with a private scheduler. Hosts managing many tenants should use
+     * the overload accepting a shared, bounded ScheduledExecutorService.
+     */
     public ApplicationInstallationOutboxManagedWorker(TenantId tenantId, String workerId,
             ApplicationInstallationOutboxDispatcher dispatcher, Duration interval, Duration stopTimeout) {
+        this(tenantId, workerId, dispatcher, interval, stopTimeout, null);
+    }
+
+    /**
+     * Creates a worker using a host-owned scheduler. The scheduler must remain available
+     * until all workers using it have stopped.
+     */
+    public ApplicationInstallationOutboxManagedWorker(TenantId tenantId, String workerId,
+            ApplicationInstallationOutboxDispatcher dispatcher, Duration interval, Duration stopTimeout,
+            ScheduledExecutorService sharedScheduler) {
         this.tenantId = Objects.requireNonNull(tenantId, "tenantId");
         this.workerId = required(workerId, "workerId");
         this.dispatcher = Objects.requireNonNull(dispatcher, "dispatcher");
         this.interval = positive(interval, "interval");
         this.stopTimeout = positive(stopTimeout, "stopTimeout");
+        this.sharedScheduler = sharedScheduler;
     }
 
     @Override public String id() { return "application-installation:" + tenantId + ":" + workerId; }
 
     @Override public synchronized Uni<Void> start() {
-        if (executor != null && !executor.isShutdown()) return Uni.createFrom().voidItem();
-        executor = Executors.newSingleThreadScheduledExecutor(task -> {
-            Thread thread = new Thread(task, id());
-            thread.setDaemon(true);
-            return thread;
-        });
-        executor.scheduleWithFixedDelay(this::tick, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
+        ScheduledFuture<?> current = pollTask;
+        if (current != null && !current.isCancelled() && !current.isDone()) return Uni.createFrom().voidItem();
+
+        ScheduledExecutorService scheduler;
+        if (sharedScheduler != null) {
+            if (sharedScheduler.isShutdown())
+                return Uni.createFrom().failure(new IllegalStateException("Shared application installation scheduler is shut down"));
+            scheduler = sharedScheduler;
+        } else {
+            scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
+                Thread thread = new Thread(task, id());
+                thread.setDaemon(true);
+                return thread;
+            });
+        }
+        activeScheduler = scheduler;
+        try {
+            pollTask = scheduler.scheduleWithFixedDelay(this::tick, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (RuntimeException schedulingFailure) {
+            if (sharedScheduler == null) scheduler.shutdownNow();
+            activeScheduler = null;
+            return Uni.createFrom().failure(schedulingFailure);
+        }
         return Uni.createFrom().voidItem();
     }
 
@@ -81,20 +118,35 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
     }
 
     @Override public synchronized Uni<Void> stop() {
-        ScheduledExecutorService stopping = executor;
+        ScheduledFuture<?> task = pollTask;
+        pollTask = null;
+        if (task != null) task.cancel(false);
+
+        ScheduledExecutorService stopping = activeScheduler;
+        boolean ownsScheduler = sharedScheduler == null;
         if (stopping == null) return Uni.createFrom().voidItem();
-        stopping.shutdown();
+        if (ownsScheduler) stopping.shutdown();
+
         return Uni.createFrom().item(() -> {
             long deadline = System.nanoTime() + stopTimeout.toNanos();
             try {
                 while (inFlight.get() && System.nanoTime() < deadline) Thread.sleep(20);
-                long remaining = Math.max(0, deadline - System.nanoTime());
-                if (!stopping.awaitTermination(remaining, TimeUnit.NANOSECONDS)) stopping.shutdownNow();
-                if (inFlight.get()) throw new IllegalStateException("Application installation worker did not drain before stop timeout");
+                if (inFlight.get()) {
+                    if (ownsScheduler) stopping.shutdownNow();
+                    throw new IllegalStateException("Application installation worker did not drain before stop timeout");
+                }
+                if (ownsScheduler) {
+                    long remaining = Math.max(0, deadline - System.nanoTime());
+                    if (!stopping.awaitTermination(remaining, TimeUnit.NANOSECONDS)) {
+                        stopping.shutdownNow();
+                        throw new IllegalStateException("Application installation worker scheduler did not terminate");
+                    }
+                    activeScheduler = null;
+                }
                 return (Void) null;
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
-                stopping.shutdownNow();
+                if (ownsScheduler) stopping.shutdownNow();
                 throw new IllegalStateException("Interrupted while stopping application installation worker", interrupted);
             }
         });
@@ -116,7 +168,10 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
             Instant lastSucceededAt, String lastFailureCode) {}
 
     @Override public synchronized boolean isRunning() {
-        return executor != null && !executor.isShutdown();
+        ScheduledFuture<?> task = pollTask;
+        ScheduledExecutorService scheduler = activeScheduler;
+        return task != null && !task.isCancelled() && !task.isDone()
+                && scheduler != null && !scheduler.isShutdown();
     }
 
     private static String required(String value, String name) {
