@@ -50,15 +50,13 @@ class ApplicationInstallationOutboxManagedWorkerTest {
     void reportsConsecutiveDispatchFailuresAndClearsThemAfterSuccessfulPoll() throws Exception {
         var polls = new AtomicInteger();
         var worker = new ApplicationInstallationOutboxManagedWorker(TenantId.generate(), "worker-failure-test",
-                dispatcher(emptyOutbox(polls, true)), Duration.ofMillis(10), Duration.ofSeconds(2));
+                dispatcher(emptyOutbox(polls, true)), Duration.ofMillis(250), Duration.ofSeconds(2));
 
         worker.start().await().indefinitely();
         long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
-        boolean failureObserved = false;
-        while (worker.health().lastSucceededAt() == null && System.nanoTime() < deadline) {
-            if (worker.health().consecutiveFailures() > 0) failureObserved = true;
-            Thread.sleep(10);
-        }
+        while (worker.health().consecutiveFailures() == 0 && System.nanoTime() < deadline) Thread.sleep(10);
+        boolean failureObserved = worker.health().consecutiveFailures() > 0;
+        while (worker.health().lastSucceededAt() == null && System.nanoTime() < deadline) Thread.sleep(10);
         worker.stop().await().indefinitely();
 
         var health = worker.health();
