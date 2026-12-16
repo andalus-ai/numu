@@ -31,11 +31,12 @@ public final class ApplicationInstallationOutboxDispatcher {
     private static final String SYSTEM_ACTOR = "system:application-platform";
     private static final String REQUESTED_EVENT = "APPLICATION_INSTALLATION_REQUESTED";
     private static final String RETRY_REQUESTED_EVENT = "APPLICATION_INSTALLATION_RETRY_REQUESTED";
-    private static final ScheduledExecutorService LEASE_HEARTBEATS = Executors.newScheduledThreadPool(1, task -> {
-        Thread thread = new Thread(task, "application-installation-lease-heartbeat");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private static final ScheduledExecutorService DEFAULT_LEASE_HEARTBEATS =
+            Executors.newScheduledThreadPool(Math.max(2, Math.min(8, Runtime.getRuntime().availableProcessors())), task -> {
+                Thread thread = new Thread(task, "application-installation-lease-heartbeat");
+                thread.setDaemon(true);
+                return thread;
+            });
 
     private final ApplicationInstallationOutboxStore outbox;
     private final ApplicationInstallationTransitionStore installations;
@@ -48,12 +49,26 @@ public final class ApplicationInstallationOutboxDispatcher {
     private final Duration maxBackoff;
     private final int batchSize;
     private final int maxAttempts;
+    private final ScheduledExecutorService heartbeatScheduler;
 
     public ApplicationInstallationOutboxDispatcher(ApplicationInstallationOutboxStore outbox,
             ApplicationInstallationTransitionStore installations, ApplicationPackageCatalogPort catalog,
             ApplicationCapabilityCompatibilityPort compatibility, ApplicationInstallationProvisioningPort provisioner,
             Clock clock, Duration lease, Duration initialBackoff, Duration maxBackoff,
             int batchSize, int maxAttempts) {
+        this(outbox, installations, catalog, compatibility, provisioner, clock, lease, initialBackoff,
+                maxBackoff, batchSize, maxAttempts, DEFAULT_LEASE_HEARTBEATS);
+    }
+
+    /**
+     * Creates a dispatcher using a host-owned heartbeat scheduler. The scheduler must remain
+     * active while any provisioning operation dispatched by this instance is in flight.
+     */
+    public ApplicationInstallationOutboxDispatcher(ApplicationInstallationOutboxStore outbox,
+            ApplicationInstallationTransitionStore installations, ApplicationPackageCatalogPort catalog,
+            ApplicationCapabilityCompatibilityPort compatibility, ApplicationInstallationProvisioningPort provisioner,
+            Clock clock, Duration lease, Duration initialBackoff, Duration maxBackoff,
+            int batchSize, int maxAttempts, ScheduledExecutorService heartbeatScheduler) {
         this.outbox = Objects.requireNonNull(outbox, "outbox");
         this.installations = Objects.requireNonNull(installations, "installations");
         this.catalog = Objects.requireNonNull(catalog, "catalog");
@@ -69,6 +84,9 @@ public final class ApplicationInstallationOutboxDispatcher {
             throw new IllegalArgumentException("batchSize and maxAttempts must be between 1 and 100");
         this.batchSize = batchSize;
         this.maxAttempts = maxAttempts;
+        this.heartbeatScheduler = Objects.requireNonNull(heartbeatScheduler, "heartbeatScheduler");
+        if (heartbeatScheduler.isShutdown())
+            throw new IllegalArgumentException("heartbeatScheduler must be active");
     }
 
     public CompletionStage<DispatchResult> dispatchOnce(TenantId tenantId, String workerId) {
@@ -158,7 +176,7 @@ public final class ApplicationInstallationOutboxDispatcher {
         AtomicBoolean finished = new AtomicBoolean();
         AtomicBoolean renewalInFlight = new AtomicBoolean();
         long heartbeatMillis = Math.max(1L, lease.toMillis() / 3L);
-        ScheduledFuture<?> heartbeat = LEASE_HEARTBEATS.scheduleWithFixedDelay(() -> {
+        ScheduledFuture<?> heartbeat = heartbeatScheduler.scheduleWithFixedDelay(() -> {
             if (finished.get() || !renewalInFlight.compareAndSet(false, true)) return;
             Instant now = clock.instant();
             outbox.renewLease(tenantId, event.eventId(), event.workerId(), event.leaseToken(), now, lease)

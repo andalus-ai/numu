@@ -13,6 +13,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -66,6 +68,42 @@ class ApplicationInstallationOutboxManagedWorkerTest {
         assertThat(health.lastSucceededAt()).isNotNull();
         assertThat(health.consecutiveFailures()).isZero();
         assertThat(health.lastFailureCode()).isNull();
+    }
+
+    @Test
+    void workersCanShareHostSchedulerAndStopIndependently() throws Exception {
+        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
+        var firstPolls = new AtomicInteger();
+        var secondPolls = new AtomicInteger();
+        var first = new ApplicationInstallationOutboxManagedWorker(TenantId.generate(), "shared-worker-1",
+                dispatcher(emptyOutbox(firstPolls)), Duration.ofMillis(10), Duration.ofSeconds(2), scheduler);
+        var second = new ApplicationInstallationOutboxManagedWorker(TenantId.generate(), "shared-worker-2",
+                dispatcher(emptyOutbox(secondPolls)), Duration.ofMillis(10), Duration.ofSeconds(2), scheduler);
+        try {
+            first.start().await().indefinitely();
+            second.start().await().indefinitely();
+
+            long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+            while ((firstPolls.get() == 0 || secondPolls.get() == 0) && System.nanoTime() < deadline)
+                Thread.sleep(10);
+            assertThat(firstPolls.get()).isGreaterThan(0);
+            assertThat(secondPolls.get()).isGreaterThan(0);
+
+            first.stop().await().indefinitely();
+            assertThat(scheduler.isShutdown()).isFalse();
+            int secondPollsAtFirstStop = secondPolls.get();
+            long secondDeadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+            while (secondPolls.get() <= secondPollsAtFirstStop && System.nanoTime() < secondDeadline)
+                Thread.sleep(10);
+
+            assertThat(secondPolls.get()).isGreaterThan(secondPollsAtFirstStop);
+            assertThat(first.isRunning()).isFalse();
+            assertThat(second.isRunning()).isTrue();
+        } finally {
+            first.stop().await().indefinitely();
+            second.stop().await().indefinitely();
+            scheduler.shutdownNow();
+        }
     }
 
     @Test
