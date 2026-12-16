@@ -306,8 +306,9 @@ class PostgresApplicationInstallationStoreTest {
 
         var validating = installation.beginValidation("operator", now.plusSeconds(1));
         assertThat(store.appendTransition(installation, validating, 1).toCompletableFuture().join()).isTrue();
-        var provisioning = validating.beginProvisioning("operator", now.plusSeconds(2));
-        assertThat(store.appendTransition(validating, provisioning, 2).toCompletableFuture().join()).isTrue();
+        var afterValidation = store.find(tenant, installation.id()).toCompletableFuture().join().orElseThrow();
+        var provisioning = afterValidation.beginProvisioning("operator", now.plusSeconds(2));
+        assertThat(store.appendTransition(afterValidation, provisioning, 2).toCompletableFuture().join()).isTrue();
 
         var first = store.historyPage(tenant, installation.id(), 1, null).toCompletableFuture().join();
         assertThat(first.items()).hasSize(1);
