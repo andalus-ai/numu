@@ -91,6 +91,26 @@ class ApplicationInstallationOutboxDispatcherTest {
     }
 
     @Test
+    void staleWorkerCannotCommitCompletionAfterLosingItsLease() {
+        var installation = ApplicationInstallation.request(TENANT, APP, VERSION, PACKAGE.sha256Digest(),
+                "user:alice", NOW);
+        var persisted = new FakeInstallationStore(installation);
+        var outbox = new FakeOutbox(event(installation, 1));
+        var dispatcher = dispatcher(outbox, persisted, command -> {
+            outbox.loseLease();
+            persisted.leaseValid = false;
+            return CompletableFuture.completedFuture(null);
+        }, Optional.of(PACKAGE));
+
+        var result = dispatcher.dispatchOnce(TENANT, "worker-a").toCompletableFuture().join();
+
+        assertThat(result.delivered()).isZero();
+        assertThat(result.rescheduled()).isZero();
+        assertThat(persisted.current().status()).isEqualTo(ApplicationInstallationStatus.PROVISIONING);
+        assertThat(persisted.current().status()).isNotEqualTo(ApplicationInstallationStatus.INSTALLED);
+    }
+
+    @Test
     void permanentPackageDigestMismatchDeadLettersAndFailsInstallation() {
         var installation = ApplicationInstallation.request(TENANT, APP, VERSION, PACKAGE.sha256Digest(),
                 "user:alice", NOW);
@@ -179,6 +199,7 @@ class ApplicationInstallationOutboxDispatcherTest {
 
     private static final class FakeInstallationStore implements ApplicationInstallationTransitionStore {
         private ApplicationInstallation current;
+        private boolean leaseValid = true;
         private FakeInstallationStore(ApplicationInstallation initial) { current = copy(initial); }
         ApplicationInstallation current() { return copy(current); }
 
@@ -197,6 +218,13 @@ class ApplicationInstallationOutboxDispatcherTest {
             current = copy(changed);
             return CompletableFuture.completedFuture(true);
         }
+
+        @Override public CompletionStage<Boolean> appendTransitionFenced(ApplicationInstallation changed,
+                ApplicationInstallationTransition transition, long expectedRevision, UUID eventId,
+                String workerId, UUID leaseToken, Instant now) {
+            if (!leaseValid) return CompletableFuture.failedFuture(new ApplicationInstallationLeaseLostException());
+            return appendTransition(changed, transition, expectedRevision);
+        }
     }
 
     private static final class FakeOutbox implements ApplicationInstallationOutboxStore {
@@ -205,7 +233,9 @@ class ApplicationInstallationOutboxDispatcherTest {
         private int retryCount;
         private String deadFailureCode;
         private boolean failNextDelivery;
+        private boolean leaseValid = true;
         private FakeOutbox(ClaimedEvent event) { this.event = event; }
+        void loseLease() { leaseValid = false; }
 
         void requeueWithAttempt(int attempt) {
             event = new ClaimedEvent(event.eventId(), event.installationId(), event.applicationId(),
@@ -224,6 +254,12 @@ class ApplicationInstallationOutboxDispatcherTest {
             return CompletableFuture.completedFuture(List.of(claimed));
         }
 
+        @Override public CompletionStage<Boolean> isLeaseActive(TenantId tenantId, UUID eventId,
+                String workerId, UUID leaseToken, Instant now) {
+            return CompletableFuture.completedFuture(leaseValid && event.eventId().equals(eventId)
+                    && event.leaseToken().equals(leaseToken));
+        }
+
         @Override public CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId,
                 String workerId, UUID leaseToken, Instant now) {
             if (failNextDelivery) {
@@ -238,6 +274,7 @@ class ApplicationInstallationOutboxDispatcherTest {
 
         @Override public CompletionStage<RetryOutcome> retry(TenantId tenantId, UUID eventId, String workerId,
                 UUID leaseToken, String failureCode, Instant retryAt, Instant now, int maxAttempts) {
+            if (!leaseValid) return CompletableFuture.completedFuture(RetryOutcome.LEASE_LOST);
             retryCount++;
             if (event.attempts() >= maxAttempts) {
                 deadFailureCode = failureCode;

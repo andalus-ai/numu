@@ -143,6 +143,21 @@ public final class PostgresApplicationInstallationStore
     @Override
     public CompletionStage<Boolean> appendTransition(ApplicationInstallation installation,
             ApplicationInstallationTransition transition, long expectedRevision) {
+        return appendTransitionInternal(installation, transition, expectedRevision, null, null, null, null);
+    }
+
+    @Override
+    public CompletionStage<Boolean> appendTransitionFenced(ApplicationInstallation installation,
+            ApplicationInstallationTransition transition, long expectedRevision,
+            UUID eventId, String workerId, UUID leaseToken, Instant now) {
+        if (eventId == null || workerId == null || workerId.isBlank() || leaseToken == null || now == null)
+            return CompletableFuture.failedFuture(new IllegalArgumentException("complete worker lease identity is required"));
+        return appendTransitionInternal(installation, transition, expectedRevision, eventId, workerId, leaseToken, now);
+    }
+
+    private CompletionStage<Boolean> appendTransitionInternal(ApplicationInstallation installation,
+            ApplicationInstallationTransition transition, long expectedRevision,
+            UUID eventId, String workerId, UUID leaseToken, Instant now) {
         try {
             Objects.requireNonNull(installation, "installation");
             Objects.requireNonNull(transition, "transition");
@@ -160,6 +175,29 @@ public final class PostgresApplicationInstallationStore
                 connection.setAutoCommit(false);
                 try {
                     setTenant(connection, installation.tenantId());
+                    if (eventId != null) {
+                        String lockLease = """
+                                SELECT event_id FROM application_installation_outbox
+                                WHERE tenant_id=? AND event_id=? AND installation_id=?
+                                  AND delivery_status='LEASED' AND lease_owner=? AND lease_token=? AND lease_until>?
+                                FOR UPDATE
+                                """;
+                        try (PreparedStatement statement = connection.prepareStatement(lockLease)) {
+                            statement.setObject(1, installation.tenantId().value());
+                            statement.setObject(2, eventId);
+                            statement.setObject(3, installation.id().value());
+                            statement.setString(4, workerId);
+                            statement.setObject(5, leaseToken);
+                            statement.setTimestamp(6, Timestamp.from(now));
+                            try (ResultSet result = statement.executeQuery()) {
+                                if (!result.next()) {
+                                    connection.rollback();
+                                    return CompletableFuture.failedFuture(
+                                            new tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationLeaseLostException());
+                                }
+                            }
+                        }
+                    }
                     String update = """
                             UPDATE application_installations
                             SET status=?, revision=?, updated_at=?, updated_by=?, failure_code=?
@@ -254,6 +292,36 @@ public final class PostgresApplicationInstallationStore
             }
         } catch (SQLException failure) {
             return CompletableFuture.failedFuture(storageFailure("claim installation outbox", failure));
+        } catch (RuntimeException failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
+    }
+
+    @Override
+    public CompletionStage<Boolean> isLeaseActive(TenantId tenantId, UUID eventId,
+            String workerId, UUID leaseToken, Instant now) {
+        String sql = """
+                SELECT 1 FROM application_installation_outbox
+                WHERE tenant_id=? AND event_id=? AND delivery_status='LEASED'
+                  AND lease_owner=? AND lease_token=? AND lease_until>?
+                """;
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            setTenant(connection, tenantId);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setObject(1, tenantId.value());
+                statement.setObject(2, eventId);
+                statement.setString(3, workerId);
+                statement.setObject(4, leaseToken);
+                statement.setTimestamp(5, Timestamp.from(now));
+                try (ResultSet result = statement.executeQuery()) {
+                    boolean active = result.next();
+                    connection.commit();
+                    return CompletableFuture.completedFuture(active);
+                }
+            }
+        } catch (SQLException failure) {
+            return CompletableFuture.failedFuture(storageFailure("verify installation outbox lease", failure));
         } catch (RuntimeException failure) {
             return CompletableFuture.failedFuture(failure);
         }

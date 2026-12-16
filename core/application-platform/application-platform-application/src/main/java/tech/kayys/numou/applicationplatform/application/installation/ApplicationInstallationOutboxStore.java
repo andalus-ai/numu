@@ -11,6 +11,8 @@ import java.util.concurrent.CompletionStage;
 public interface ApplicationInstallationOutboxStore {
     CompletionStage<List<ClaimedEvent>> claimDue(TenantId tenantId, String workerId,
             Instant now, Duration lease, int limit);
+    CompletionStage<Boolean> isLeaseActive(TenantId tenantId, UUID eventId,
+            String workerId, UUID leaseToken, Instant now);
     CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId, String workerId,
             UUID leaseToken, Instant now);
     CompletionStage<RetryOutcome> retry(TenantId tenantId, UUID eventId, String workerId,

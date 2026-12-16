@@ -138,6 +138,37 @@ class PostgresApplicationInstallationStoreTest {
     }
 
     @Test
+    void staleWorkerCannotAppendTransitionAfterLeaseHasBeenReclaimed() {
+        TenantId tenant = TenantId.generate();
+        Instant now = Instant.parse("2026-11-03T10:03:30Z");
+        var installation = requested(tenant, "com.example.lease-fence", "1.0.0", "actor-a", now);
+        store.createIfAbsent(installation, hash("client-key-lease-fence-01"), installation.requestedEvent(now))
+                .toCompletableFuture().join();
+
+        var staleClaim = store.claimDue(tenant, "worker-a", now.plusSeconds(1), Duration.ofSeconds(30), 1)
+                .toCompletableFuture().join().get(0);
+        var currentClaim = store.claimDue(tenant, "worker-b", now.plusSeconds(40), Duration.ofSeconds(30), 1)
+                .toCompletableFuture().join().get(0);
+
+        var staleAggregate = store.find(tenant, installation.id()).toCompletableFuture().join().orElseThrow();
+        var staleTransition = staleAggregate.beginValidation("worker-a", "corr-stale", now.plusSeconds(41));
+        assertThatThrownBy(() -> store.appendTransitionFenced(staleAggregate, staleTransition, 1,
+                staleClaim.eventId(), "worker-a", staleClaim.leaseToken(), now.plusSeconds(41))
+                .toCompletableFuture().join()).isInstanceOf(java.util.concurrent.CompletionException.class);
+
+        var currentAggregate = store.find(tenant, installation.id()).toCompletableFuture().join().orElseThrow();
+        var currentTransition = currentAggregate.beginValidation("worker-b", "corr-current", now.plusSeconds(42));
+        assertThat(store.appendTransitionFenced(currentAggregate, currentTransition, 1,
+                currentClaim.eventId(), "worker-b", currentClaim.leaseToken(), now.plusSeconds(42))
+                .toCompletableFuture().join()).isTrue();
+
+        var persisted = store.find(tenant, installation.id()).toCompletableFuture().join().orElseThrow();
+        assertThat(persisted.status()).isEqualTo(ApplicationInstallationStatus.VALIDATING);
+        assertThat(persisted.updatedBy()).isEqualTo("worker-b");
+        assertThat(persisted.revision()).isEqualTo(2);
+    }
+
+    @Test
     void outboxClaimsAreTenantScopedLeaseFencedAndDeadLetterAfterBoundedAttempts() {
         TenantId tenant = TenantId.generate();
         TenantId otherTenant = TenantId.generate();

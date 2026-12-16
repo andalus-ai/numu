@@ -126,13 +126,17 @@ public final class ApplicationInstallationOutboxDispatcher {
                                                     "Catalog package does not match the committed package digest"));
                                 return compatibility.assertCompatible(tenantId, applicationPackage)
                                         .thenCompose(ignored -> moveToProvisioning(validating, event))
-                                        .thenCompose(provisioning -> provisioner.ensureProvisioned(
-                                                new ApplicationInstallationProvisioningPort.ProvisioningCommand(
-                                                        tenantId, provisioning.id().value(),
-                                                        provisioning.applicationId().value(),
-                                                        provisioning.packageVersion().value(),
-                                                        provisioning.packageDigest(), event.operationId(),
-                                                        event.actorId(), event.correlationId(), applicationPackage)))
+                                        .thenCompose(provisioning -> outbox.isLeaseActive(tenantId, event.eventId(),
+                                                event.workerId(), event.leaseToken(), clock.instant())
+                                                .thenCompose(active -> active
+                                                        ? provisioner.ensureProvisioned(
+                                                                new ApplicationInstallationProvisioningPort.ProvisioningCommand(
+                                                                        tenantId, provisioning.id().value(),
+                                                                        provisioning.applicationId().value(),
+                                                                        provisioning.packageVersion().value(),
+                                                                        provisioning.packageDigest(), event.operationId(),
+                                                                        event.actorId(), event.correlationId(), applicationPackage))
+                                                        : CompletableFuture.failedFuture(new ApplicationInstallationLeaseLostException())))
                                         .thenCompose(ignored -> completeInstallation(event, tenantId));
                             }));
         });
@@ -147,7 +151,7 @@ public final class ApplicationInstallationOutboxDispatcher {
                     "INSTALLATION_STATE_UNSUPPORTED", false, "Installation is not eligible for provisioning"));
         long expectedRevision = current.revision();
         var transition = current.beginValidation(SYSTEM_ACTOR, event.correlationId(), clock.instant());
-        return installations.appendTransition(current, transition, expectedRevision)
+        return appendWorkerTransition(current, transition, expectedRevision, event, current.tenantId())
                 .thenCompose(saved -> {
                     if (saved) return CompletableFuture.completedFuture(current);
                     return load(event, current.tenantId()).thenCompose(found -> {
@@ -171,7 +175,7 @@ public final class ApplicationInstallationOutboxDispatcher {
                     "INSTALLATION_STATE_UNSUPPORTED", false, "Installation is not ready for provisioning"));
         long expectedRevision = validating.revision();
         var transition = validating.beginProvisioning(SYSTEM_ACTOR, event.correlationId(), clock.instant());
-        return installations.appendTransition(validating, transition, expectedRevision)
+        return appendWorkerTransition(validating, transition, expectedRevision, event, validating.tenantId())
                 .thenCompose(saved -> {
                     if (saved) return CompletableFuture.completedFuture(validating);
                     return load(event, validating.tenantId()).thenCompose(found -> {
@@ -196,7 +200,7 @@ public final class ApplicationInstallationOutboxDispatcher {
                         "INSTALLATION_STATE_CHANGED", true, "Installation state changed before completion"));
             long expectedRevision = current.revision();
             var transition = current.completeProvisioning(SYSTEM_ACTOR, event.correlationId(), clock.instant());
-            return installations.appendTransition(current, transition, expectedRevision).thenCompose(saved -> {
+            return appendWorkerTransition(current, transition, expectedRevision, event, tenantId).thenCompose(saved -> {
                 if (saved) return CompletableFuture.completedFuture(null);
                 return load(event, tenantId).thenCompose(latest -> latest.isPresent()
                         && latest.get().status() == ApplicationInstallationStatus.INSTALLED
@@ -256,6 +260,12 @@ public final class ApplicationInstallationOutboxDispatcher {
     private CompletionStage<EventOutcome> acknowledge(ClaimedEvent event, TenantId tenantId, String workerId) {
         return outbox.markDelivered(tenantId, event.eventId(), workerId, event.leaseToken(), clock.instant())
                 .thenApply(delivered -> new EventOutcome(delivered, false, false));
+    }
+
+    private CompletionStage<Boolean> appendWorkerTransition(ApplicationInstallation installation,
+            ApplicationInstallationTransition transition, long expectedRevision, ClaimedEvent event, TenantId tenantId) {
+        return installations.appendTransitionFenced(installation, transition, expectedRevision,
+                event.eventId(), event.workerId(), event.leaseToken(), clock.instant());
     }
 
     private CompletionStage<Optional<ApplicationInstallation>> load(ClaimedEvent event, TenantId tenantId) {
