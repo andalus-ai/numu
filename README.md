@@ -61,7 +61,7 @@ The initial extraction portfolio is the Core Platform plus the nine capability r
 | [numou-content](https://github.com/andalus-ai/numou-content) | Content |  module |
 | [numou-corporate](https://github.com/andalus-ai/numou-corporate) | Corporate | Corporate module |
 | [numou-crm](https://github.com/andalus-ai/numou-crm) | Customer Relationship Management | Customer Relationship Management module |
-| [numou-developer-platform](https://github.com/andalus-ai/numou-developer-platform) | Developer Platform |  module |
+| [numou-developer-platform](https://github.com/andalus-ai/numou-developer) | Developer Platform |  module |
 | [numou-document](https://github.com/andalus-ai/numou-document) | Document management | Document management module |
 | [numou-education](https://github.com/andalus-ai/numou-education) | Education | Education module |
 |  [numou-events](https://github.com/andalus-ai/numou-events) | Events |Events module |
@@ -81,8 +81,15 @@ The initial extraction portfolio is the Core Platform plus the nine capability r
 |  [](https://github.com/andalus-ai/numou-supply-chain | Supply Chain | Supply Chain module |
 | Support | ](https:/github.com/andalus-ai/numou-support | Support module |
 | Survey | ](https:/github.com/andalus-ai/numou-survey | Survey module |
-| Workforce | ](https:/github.com/andalus-ai/numou-workforce | Workforce module |
+
 | Workspace | ](https:/github.com/andalus-ai/numou-workspace | Workspace module |
+
+
+|Hospitality  [Hospitality](https://github.com/andalus-ai/numou-hospitality) |
+
+
+
+
 
 ### Migration status and repository hygiene
 
