@@ -126,3 +126,7 @@ For every capability repository, record:
 - Keep the Core `numou-bom` coordinate stable; capability BOMs use distinct artifactIds. Any future published-coordinate change requires consumer inventory and a compatibility plan.
 - Do not mark a capability Migrated or Verified without independent repository and consumer evidence.
 - Do not claim Maven validation, tests or CI passed until run results are available.
+
+## 7. December 2026 Common ownership reconciliation
+
+The 2026-12-16 live-tree review supersedes the earlier assumption that every directory under `common/` belongs to the Common Maven reactor. `common/pom.xml` includes only `bom`, `analytics`, and `numou-communication`; `agent-integration`, `quantity`, and `scheduling` are present but not aggregated. The agent-integration leaf POM references the removed `core/framework/pom.xml` path. Quantity and Communication destination repository acceptance could not be verified during this audit, and Workforce does not yet contain the Scheduling module. Therefore these source trees remain pending reconciliation, not accepted migrations. See [Core/Common Ownership Audit — M2](CORE-COMMON-OWNERSHIP-AUDIT.md) for per-directory decisions and the destructive cleanup gates.
