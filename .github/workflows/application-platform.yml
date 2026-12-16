@@ -53,7 +53,7 @@ jobs:
       - name: Install shared Maven parent
         run: mvn -B -ntp -N -f core/parent/pom.xml install
       - name: Build and install required Core contracts
-        run: mvn -B -ntp -f core/pom.xml -pl foundation,plugin -am install -DskipTests
+        run: mvn -B -ntp -f core/pom.xml -pl foundation/numou-foundation-application,plugin -am install -DskipTests
       - name: Verify application installation lifecycle
         run: mvn -B -ntp -f core/application-platform/pom.xml -pl application-platform-application -am test
       - name: Verify PostgreSQL installation store and outbox
