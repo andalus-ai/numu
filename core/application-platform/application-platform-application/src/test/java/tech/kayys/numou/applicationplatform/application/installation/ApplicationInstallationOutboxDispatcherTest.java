@@ -260,6 +260,12 @@ class ApplicationInstallationOutboxDispatcherTest {
                     && event.leaseToken().equals(leaseToken));
         }
 
+        @Override public CompletionStage<Boolean> renewLease(TenantId tenantId, UUID eventId,
+                String workerId, UUID leaseToken, Instant now, Duration lease) {
+            return CompletableFuture.completedFuture(leaseValid && event.eventId().equals(eventId)
+                    && event.leaseToken().equals(leaseToken));
+        }
+
         @Override public CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId,
                 String workerId, UUID leaseToken, Instant now) {
             if (failNextDelivery) {
