@@ -16,29 +16,25 @@ public interface ApplicationInstallationOperationsPort {
     CompletionStage<RedriveResult> redrive(RedriveCommand command);
 
     /**
-     * Keyset-paginated inspection APIs. The default implementations preserve compatibility
-     * for lightweight adapters but intentionally support only the first page; durable adapters
-     * should override these methods with database keyset predicates.
+     * Keyset-paginated inspection APIs. Adapters must implement these methods explicitly;
+     * silently returning a truncated first page would falsely report that history is exhausted.
      */
     default CompletionStage<OperationsPage<TransitionEntry>> historyPage(TenantId tenantId,
             ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
-        if (cursor != null) return java.util.concurrent.CompletableFuture.failedFuture(
+        return java.util.concurrent.CompletableFuture.failedFuture(
                 new UnsupportedOperationException("keyset pagination is not implemented by this adapter"));
-        return history(tenantId, installationId, limit).thenApply(items -> new OperationsPage<>(items, null));
     }
 
     default CompletionStage<OperationsPage<DeadLetterEntry>> deadLettersPage(TenantId tenantId,
             int limit, OperationsPageCursor cursor) {
-        if (cursor != null) return java.util.concurrent.CompletableFuture.failedFuture(
+        return java.util.concurrent.CompletableFuture.failedFuture(
                 new UnsupportedOperationException("keyset pagination is not implemented by this adapter"));
-        return deadLetters(tenantId, limit).thenApply(items -> new OperationsPage<>(items, null));
     }
 
     default CompletionStage<OperationsPage<RedriveAuditEntry>> redriveHistoryPage(TenantId tenantId,
             ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
-        if (cursor != null) return java.util.concurrent.CompletableFuture.failedFuture(
+        return java.util.concurrent.CompletableFuture.failedFuture(
                 new UnsupportedOperationException("keyset pagination is not implemented by this adapter"));
-        return redriveHistory(tenantId, installationId, limit).thenApply(items -> new OperationsPage<>(items, null));
     }
 
     record TransitionEntry(UUID eventId, String fromStatus, String toStatus, long revision,
