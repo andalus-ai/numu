@@ -192,7 +192,8 @@ public final class PostgresApplicationInstallationStore
                             try (ResultSet result = statement.executeQuery()) {
                                 if (!result.next()) {
                                     connection.rollback();
-                                    return CompletableFuture.completedFuture(false);
+                                    return CompletableFuture.failedFuture(
+                                            new tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationLeaseLostException());
                                 }
                             }
                         }
