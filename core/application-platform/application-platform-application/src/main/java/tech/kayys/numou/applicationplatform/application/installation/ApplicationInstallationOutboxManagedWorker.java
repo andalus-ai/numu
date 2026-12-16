@@ -11,6 +11,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicLong;
 import java.time.Instant;
 
 /**
@@ -25,8 +26,12 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
     private final Duration stopTimeout;
     private final AtomicBoolean inFlight = new AtomicBoolean();
     private volatile ScheduledExecutorService executor;
+    private final AtomicReference<Instant> lastStartedAt = new AtomicReference<>();
     private final AtomicReference<Instant> lastCompletedAt = new AtomicReference<>();
+    private final AtomicReference<Instant> lastSucceededAt = new AtomicReference<>();
     private final AtomicReference<String> lastFailureCode = new AtomicReference<>();
+    private final AtomicLong totalPolls = new AtomicLong();
+    private final AtomicLong consecutiveFailures = new AtomicLong();
 
     public ApplicationInstallationOutboxManagedWorker(TenantId tenantId, String workerId,
             ApplicationInstallationOutboxDispatcher dispatcher, Duration interval, Duration stopTimeout) {
@@ -52,18 +57,27 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
 
     private void tick() {
         if (!inFlight.compareAndSet(false, true)) return;
+        lastStartedAt.set(Instant.now());
+        totalPolls.incrementAndGet();
         try {
-            dispatcher.dispatchOnce(tenantId, workerId).whenComplete((ignored, failure) -> {
-                lastCompletedAt.set(Instant.now());
-                if (failure == null) lastFailureCode.set(null);
-                else lastFailureCode.set("WORKER_DISPATCH_FAILURE");
-                inFlight.set(false);
-            });
+            dispatcher.dispatchOnce(tenantId, workerId).whenComplete((ignored, failure) -> completePoll(failure));
         } catch (Throwable failure) {
-            lastCompletedAt.set(Instant.now());
-            lastFailureCode.set("WORKER_DISPATCH_FAILURE");
-            inFlight.set(false);
+            completePoll(failure);
         }
+    }
+
+    private void completePoll(Throwable failure) {
+        Instant completed = Instant.now();
+        lastCompletedAt.set(completed);
+        if (failure == null) {
+            lastSucceededAt.set(completed);
+            lastFailureCode.set(null);
+            consecutiveFailures.set(0);
+        } else {
+            lastFailureCode.set("WORKER_DISPATCH_FAILURE");
+            consecutiveFailures.incrementAndGet();
+        }
+        inFlight.set(false);
     }
 
     @Override public synchronized Uni<Void> stop() {
@@ -89,6 +103,17 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
     public Instant lastCompletedAt() { return lastCompletedAt.get(); }
 
     public String lastFailureCode() { return lastFailureCode.get(); }
+
+    /** A read-only operational snapshot; no tenant data or exception details are exposed. */
+    public WorkerHealth health() {
+        return new WorkerHealth(id(), tenantId.toString(), isRunning(), inFlight.get(), totalPolls.get(),
+                consecutiveFailures.get(), lastStartedAt.get(), lastCompletedAt.get(),
+                lastSucceededAt.get(), lastFailureCode.get());
+    }
+
+    public record WorkerHealth(String workerId, String tenantId, boolean running, boolean inFlight,
+            long totalPolls, long consecutiveFailures, Instant lastStartedAt, Instant lastCompletedAt,
+            Instant lastSucceededAt, String lastFailureCode) {}
 
     @Override public synchronized boolean isRunning() {
         return executor != null && !executor.isShutdown();
