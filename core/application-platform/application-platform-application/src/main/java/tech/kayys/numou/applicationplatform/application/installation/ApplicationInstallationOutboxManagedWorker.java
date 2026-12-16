@@ -141,7 +141,7 @@ public final class ApplicationInstallationOutboxManagedWorker implements Managed
                         stopping.shutdownNow();
                         throw new IllegalStateException("Application installation worker scheduler did not terminate");
                     }
-                    activeScheduler = null;
+                    if (activeScheduler == stopping) activeScheduler = null;
                 }
                 return (Void) null;
             } catch (InterruptedException interrupted) {
