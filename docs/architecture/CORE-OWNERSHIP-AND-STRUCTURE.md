@@ -35,7 +35,7 @@ The following is the intended classification of the current tree. It is a cleanu
 |---|---|---|
 | `core/parent`, `core/bom` | Core build and composition metadata | Keep |
 | `core/foundation` | Core foundation primitives | Keep; keep narrow |
-| `common/tenancy` | Core platform capability | Relocate to `core/tenancy` in a dedicated migration |
+| `core/tenancy` | Core platform capability | Canonical Core reactor module |
 | `core/event`, `integration`, `observability`, `reliability`, `cache` | Core infrastructure | Keep; verify each public API and adapter boundary |
 | `core/runtime`, `runtime-quarkus`, `plugin` | Core runtime and extensibility | Keep; clarify composition responsibilities |
 | `core/aggregate` | Shared persistence/aggregate infrastructure | Keep provisionally; verify overlap with Foundation and event persistence |
@@ -53,7 +53,7 @@ The following is the intended classification of the current tree. It is a cleanu
 
 ## 4. Common directory policy
 
-The current `common` directory contains Tenancy, Quantity, Scheduling, Analytics, Communication, Application Platform and Agent Integration. These modules do not share one ownership or release lifecycle.
+The current `common` directory contains Quantity, Scheduling, Analytics, Communication, Application Platform and Agent Integration. Tenancy has been relocated to `core/tenancy`. These modules do not share one ownership or release lifecycle.
 
 The target is to retire `common` as a catch-all source root.
 
@@ -89,4 +89,5 @@ If a check cannot be completed, mark the item unresolved and do not represent it
 - The obsolete `core/--pom.xml` legacy aggregator has been removed. It described an older `Framework` layout, Java 17 and Quarkus 3.6, and was not part of the active Core reactor.
 - `core/README.md` has been replaced because it described an obsolete `Domain/` layout and old module portfolio.
 - The repository has no root Maven POM; Core and Common remain distinct reactor entry points until their ownership and build topology are deliberately consolidated.
-- No business capability source has been deleted as part of this initial cleanup. The next step is evidence-backed module relocation and extraction.
+- Canonical Tenancy now lives at `core/tenancy`, is included by the Core reactor as `<module>tenancy</module>`, and inherits the shared parent through `../parent/pom.xml`.
+- The 77-file Tenancy source tree was relocated without changing Java packages or Maven artifact IDs. No Tenancy implementation or business behavior was deleted.

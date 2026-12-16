@@ -49,8 +49,8 @@
         <module>planning</module>
         <module>aggregate</module>
 
-        <!-- Core-owned Tenancy source currently resides under common/tenancy. -->
-        <module>../common/tenancy</module>
+        <!-- Canonical Core-owned Tenancy capability. -->
+        <module>tenancy</module>
 
         <!-- Extracted capabilities are separate repositories and are not aggregated here.
              Host applications select their published contracts and adapters explicitly. -->

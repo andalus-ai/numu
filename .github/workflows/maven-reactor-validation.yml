@@ -5,6 +5,7 @@ on:
     paths:
       - "core/**"
       - "common/**"
+      - "core/tenancy/**"
       - "tools/verify-maven-reactors.py"
       - "tests/architecture/test_maven_reactor_topology.py"
       - ".github/workflows/maven-reactor-validation.yml"
