@@ -95,7 +95,7 @@ The initial extraction portfolio is the Core Platform plus the nine capability r
 ### Migration status and repository hygiene
 
 - The nine capability repositories are the target ownership portfolio, not an assertion that all nine migrations are complete. Follow the migration evidence and status in the [Domain Capability Matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md).
-- `common/tenancy/` is the current in-repository source path for canonical Core Tenancy and is included by `core/pom.xml`; `numou-tenancy` is a historical/staged copy only. Do not develop or publish a competing Tenancy implementation there.
+- `core/tenancy/` is the canonical in-repository source path for Core Tenancy and is included by `core/pom.xml`; `numou-tenancy` is a historical/staged copy only. Do not develop or publish a competing Tenancy implementation there.
 - Security has a staged transfer, but it is not accepted until its independent clean build, security tests, publication and consumer migration are verified.
 - Identity extraction remains pending according to the matrix. Do not remove its source from Core until the destination and consumers pass the migration criteria.
 - budget/ is currently inventoried as a Finance source root; product/ as a Commerce source root. Their standalone repository names must not create competing ownership for those invariants.

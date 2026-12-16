@@ -21,6 +21,7 @@ class MavenReactorTopologyTest(unittest.TestCase):
         for relative in MODULE.REACTOR_ROOTS:
             MODULE.visit(ROOT / relative)
         self.assertEqual(MODULE.errors, [])
+        self.assertIn((ROOT / "core/tenancy/pom.xml").resolve(), MODULE.visited)
 
     def test_reactor_roots_are_explicit_and_do_not_assume_root_pom(self):
         self.assertEqual(MODULE.REACTOR_ROOTS, (

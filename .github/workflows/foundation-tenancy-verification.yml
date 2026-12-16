@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - "core/foundation/**"
-      - "common/tenancy/**"
+      - "core/tenancy/**"
       - "core/parent/**"
       - "core/pom.xml"
       - ".github/workflows/foundation-tenancy-verification.yml"
@@ -12,7 +12,7 @@ on:
     branches: [main]
     paths:
       - "core/foundation/**"
-      - "common/tenancy/**"
+      - "core/tenancy/**"
       - "core/parent/**"
       - "core/pom.xml"
       - ".github/workflows/foundation-tenancy-verification.yml"
@@ -71,7 +71,7 @@ jobs:
         run: >-
           mvn -B -ntp
           -Dmaven.wagon.http.retryHandler.count=5
-          -f common/tenancy/pom.xml
+          -f core/tenancy/pom.xml
           verify
 
       - name: Upload Foundation and Tenancy test reports
@@ -82,7 +82,7 @@ jobs:
           path: |
             core/foundation/**/target/surefire-reports/**
             core/foundation/**/target/failsafe-reports/**
-            common/tenancy/**/target/surefire-reports/**
-            common/tenancy/**/target/failsafe-reports/**
+            core/tenancy/**/target/surefire-reports/**
+            core/tenancy/**/target/failsafe-reports/**
           if-no-files-found: warn
           retention-days: 14
