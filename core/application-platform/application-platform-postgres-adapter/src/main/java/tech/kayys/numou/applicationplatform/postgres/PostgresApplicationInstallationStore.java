@@ -540,14 +540,21 @@ public final class PostgresApplicationInstallationStore
     @Override
     public CompletionStage<List<TransitionEntry>> history(TenantId tenantId,
             ApplicationInstallationId installationId, int limit) {
-        if (tenantId == null || installationId == null || limit < 1 || limit > 100)
-            return CompletableFuture.failedFuture(new IllegalArgumentException("tenant, installation and bounded limit are required"));
+        return historyPage(tenantId, installationId, limit, null).thenApply(OperationsPage::items);
+    }
+
+    @Override
+    public CompletionStage<OperationsPage<TransitionEntry>> historyPage(TenantId tenantId,
+            ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
+        if (tenantId == null || installationId == null || !validPageLimit(limit)
+                || cursor != null && !cursor.isHistoryCursor())
+            return CompletableFuture.failedFuture(new IllegalArgumentException("tenant, installation, valid limit and history cursor are required"));
         String sql = """
                 SELECT event_id,from_status,to_status,revision,actor_id,correlation_id,occurred_at,reason_code
                 FROM application_installation_transitions
                 WHERE tenant_id=? AND installation_id=?
-                ORDER BY revision DESC,event_id DESC LIMIT ?
-                """;
+                """ + (cursor == null ? "" : " AND revision < ? ")
+                + " ORDER BY revision DESC,event_id DESC LIMIT ?";
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             setTenant(connection, tenantId);
@@ -555,7 +562,9 @@ public final class PostgresApplicationInstallationStore
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setObject(1, tenantId.value());
                 statement.setObject(2, installationId.value());
-                statement.setInt(3, limit);
+                int index = 3;
+                if (cursor != null) statement.setLong(index++, cursor.revision());
+                statement.setInt(index, limit + 1);
                 try (ResultSet result = statement.executeQuery()) {
                     while (result.next()) entries.add(new TransitionEntry(
                             result.getObject(1, UUID.class), result.getString(2), result.getString(3),
@@ -564,7 +573,12 @@ public final class PostgresApplicationInstallationStore
                 }
             }
             connection.commit();
-            return CompletableFuture.completedFuture(List.copyOf(entries));
+            boolean hasMore = entries.size() > limit;
+            if (hasMore) entries.remove(entries.size() - 1);
+            OperationsPageCursor next = hasMore && !entries.isEmpty()
+                    ? OperationsPageCursor.history(entries.get(entries.size() - 1).revision(),
+                            entries.get(entries.size() - 1).eventId()) : null;
+            return CompletableFuture.completedFuture(new OperationsPage<>(entries, next));
         } catch (SQLException failure) {
             return CompletableFuture.failedFuture(storageFailure("read installation transition history", failure));
         }
@@ -572,22 +586,34 @@ public final class PostgresApplicationInstallationStore
 
     @Override
     public CompletionStage<List<DeadLetterEntry>> deadLetters(TenantId tenantId, int limit) {
-        if (tenantId == null || limit < 1 || limit > 100)
-            return CompletableFuture.failedFuture(new IllegalArgumentException("tenant and bounded limit are required"));
+        return deadLettersPage(tenantId, limit, null).thenApply(OperationsPage::items);
+    }
+
+    @Override
+    public CompletionStage<OperationsPage<DeadLetterEntry>> deadLettersPage(TenantId tenantId,
+            int limit, OperationsPageCursor cursor) {
+        if (tenantId == null || !validPageLimit(limit) || cursor != null && cursor.isHistoryCursor())
+            return CompletableFuture.failedFuture(new IllegalArgumentException("tenant, valid limit and chronological cursor are required"));
         String sql = """
                 SELECT event_id,installation_id,application_id,package_version,last_failure_code,attempts,occurred_at
                 FROM application_installation_outbox
                 WHERE tenant_id=? AND delivery_status='DEAD'
                   AND event_type IN ('APPLICATION_INSTALLATION_REQUESTED','APPLICATION_INSTALLATION_RETRY_REQUESTED')
-                ORDER BY occurred_at DESC,event_id DESC LIMIT ?
-                """;
+                """ + (cursor == null ? "" : " AND (occurred_at < ? OR (occurred_at = ? AND event_id < ?)) ")
+                + " ORDER BY occurred_at DESC,event_id DESC LIMIT ?";
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             setTenant(connection, tenantId);
             List<DeadLetterEntry> entries = new ArrayList<>();
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setObject(1, tenantId.value());
-                statement.setInt(2, limit);
+                int index = 2;
+                if (cursor != null) {
+                    statement.setTimestamp(index++, Timestamp.from(cursor.occurredAt()));
+                    statement.setTimestamp(index++, Timestamp.from(cursor.occurredAt()));
+                    statement.setObject(index++, cursor.id());
+                }
+                statement.setInt(index, limit + 1);
                 try (ResultSet result = statement.executeQuery()) {
                     while (result.next()) entries.add(new DeadLetterEntry(
                             result.getObject(1, UUID.class), result.getObject(2, UUID.class),
@@ -596,7 +622,12 @@ public final class PostgresApplicationInstallationStore
                 }
             }
             connection.commit();
-            return CompletableFuture.completedFuture(List.copyOf(entries));
+            boolean hasMore = entries.size() > limit;
+            if (hasMore) entries.remove(entries.size() - 1);
+            OperationsPageCursor next = hasMore && !entries.isEmpty()
+                    ? OperationsPageCursor.chronological(entries.get(entries.size() - 1).occurredAt(),
+                            entries.get(entries.size() - 1).eventId()) : null;
+            return CompletableFuture.completedFuture(new OperationsPage<>(entries, next));
         } catch (SQLException failure) {
             return CompletableFuture.failedFuture(storageFailure("inspect installation dead letters", failure));
         }
@@ -605,14 +636,21 @@ public final class PostgresApplicationInstallationStore
     @Override
     public CompletionStage<List<RedriveAuditEntry>> redriveHistory(TenantId tenantId,
             ApplicationInstallationId installationId, int limit) {
-        if (tenantId == null || installationId == null || limit < 1 || limit > 100)
-            return CompletableFuture.failedFuture(new IllegalArgumentException("tenant, installation and bounded limit are required"));
+        return redriveHistoryPage(tenantId, installationId, limit, null).thenApply(OperationsPage::items);
+    }
+
+    @Override
+    public CompletionStage<OperationsPage<RedriveAuditEntry>> redriveHistoryPage(TenantId tenantId,
+            ApplicationInstallationId installationId, int limit, OperationsPageCursor cursor) {
+        if (tenantId == null || installationId == null || !validPageLimit(limit)
+                || cursor != null && cursor.isHistoryCursor())
+            return CompletableFuture.failedFuture(new IllegalArgumentException("tenant, installation, valid limit and chronological cursor are required"));
         String sql = """
                 SELECT audit_id,dead_event_id,redrive_event_id,operation_id,actor_id,reason,occurred_at
                 FROM application_installation_redrive_audit
                 WHERE tenant_id=? AND installation_id=?
-                ORDER BY occurred_at DESC,audit_id DESC LIMIT ?
-                """;
+                """ + (cursor == null ? "" : " AND (occurred_at < ? OR (occurred_at = ? AND audit_id < ?)) ")
+                + " ORDER BY occurred_at DESC,audit_id DESC LIMIT ?";
         try (Connection connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             setTenant(connection, tenantId);
@@ -620,7 +658,13 @@ public final class PostgresApplicationInstallationStore
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setObject(1, tenantId.value());
                 statement.setObject(2, installationId.value());
-                statement.setInt(3, limit);
+                int index = 3;
+                if (cursor != null) {
+                    statement.setTimestamp(index++, Timestamp.from(cursor.occurredAt()));
+                    statement.setTimestamp(index++, Timestamp.from(cursor.occurredAt()));
+                    statement.setObject(index++, cursor.id());
+                }
+                statement.setInt(index, limit + 1);
                 try (ResultSet result = statement.executeQuery()) {
                     while (result.next()) entries.add(new RedriveAuditEntry(
                             result.getObject(1, UUID.class), result.getObject(2, UUID.class),
@@ -629,10 +673,19 @@ public final class PostgresApplicationInstallationStore
                 }
             }
             connection.commit();
-            return CompletableFuture.completedFuture(List.copyOf(entries));
+            boolean hasMore = entries.size() > limit;
+            if (hasMore) entries.remove(entries.size() - 1);
+            OperationsPageCursor next = hasMore && !entries.isEmpty()
+                    ? OperationsPageCursor.chronological(entries.get(entries.size() - 1).occurredAt(),
+                            entries.get(entries.size() - 1).auditId()) : null;
+            return CompletableFuture.completedFuture(new OperationsPage<>(entries, next));
         } catch (SQLException failure) {
             return CompletableFuture.failedFuture(storageFailure("read installation redrive audit", failure));
         }
+    }
+
+    private static boolean validPageLimit(int limit) {
+        return limit >= 1 && limit <= 100;
     }
 
     @Override
