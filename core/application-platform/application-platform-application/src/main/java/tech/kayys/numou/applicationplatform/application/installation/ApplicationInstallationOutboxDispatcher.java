@@ -17,6 +17,11 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * One bounded tenant-scoped provisioning pass. A retried event resumes from durable
@@ -26,6 +31,11 @@ public final class ApplicationInstallationOutboxDispatcher {
     private static final String SYSTEM_ACTOR = "system:application-platform";
     private static final String REQUESTED_EVENT = "APPLICATION_INSTALLATION_REQUESTED";
     private static final String RETRY_REQUESTED_EVENT = "APPLICATION_INSTALLATION_RETRY_REQUESTED";
+    private static final ScheduledExecutorService LEASE_HEARTBEATS = Executors.newScheduledThreadPool(1, task -> {
+        Thread thread = new Thread(task, "application-installation-lease-heartbeat");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     private final ApplicationInstallationOutboxStore outbox;
     private final ApplicationInstallationTransitionStore installations;
@@ -129,17 +139,50 @@ public final class ApplicationInstallationOutboxDispatcher {
                                         .thenCompose(provisioning -> outbox.isLeaseActive(tenantId, event.eventId(),
                                                 event.workerId(), event.leaseToken(), clock.instant())
                                                 .thenCompose(active -> active
-                                                        ? provisioner.ensureProvisioned(
+                                                        ? withLeaseHeartbeat(event, tenantId, provisioner.ensureProvisioned(
                                                                 new ApplicationInstallationProvisioningPort.ProvisioningCommand(
                                                                         tenantId, provisioning.id().value(),
                                                                         provisioning.applicationId().value(),
                                                                         provisioning.packageVersion().value(),
                                                                         provisioning.packageDigest(), event.operationId(),
-                                                                        event.actorId(), event.correlationId(), applicationPackage))
+                                                                        event.actorId(), event.correlationId(), applicationPackage)))
                                                         : CompletableFuture.failedFuture(new ApplicationInstallationLeaseLostException())))
                                         .thenCompose(ignored -> completeInstallation(event, tenantId));
                             }));
         });
+    }
+
+    private CompletionStage<Void> withLeaseHeartbeat(ClaimedEvent event, TenantId tenantId,
+            CompletionStage<Void> operation) {
+        CompletableFuture<Void> guarded = new CompletableFuture<>();
+        AtomicBoolean finished = new AtomicBoolean();
+        AtomicBoolean renewalInFlight = new AtomicBoolean();
+        long heartbeatMillis = Math.max(1L, lease.toMillis() / 3L);
+        ScheduledFuture<?> heartbeat = LEASE_HEARTBEATS.scheduleWithFixedDelay(() -> {
+            if (finished.get() || !renewalInFlight.compareAndSet(false, true)) return;
+            Instant now = clock.instant();
+            outbox.renewLease(tenantId, event.eventId(), event.workerId(), event.leaseToken(), now, lease)
+                    .whenComplete((renewed, failure) -> {
+                        renewalInFlight.set(false);
+                        if (finished.get()) return;
+                        if (failure != null) guarded.completeExceptionally(unwrap(failure));
+                        else if (!Boolean.TRUE.equals(renewed))
+                            guarded.completeExceptionally(new ApplicationInstallationLeaseLostException());
+                    });
+        }, heartbeatMillis, heartbeatMillis, TimeUnit.MILLISECONDS);
+
+        operation.whenComplete((ignored, failure) -> {
+            if (finished.compareAndSet(false, true)) {
+                heartbeat.cancel(false);
+                if (failure == null) guarded.complete(null);
+                else guarded.completeExceptionally(unwrap(failure));
+            }
+        });
+        guarded.whenComplete((ignored, failure) -> {
+            finished.set(true);
+            heartbeat.cancel(false);
+        });
+        return guarded;
     }
 
     private CompletionStage<ApplicationInstallation> moveToValidation(ApplicationInstallation current, ClaimedEvent event) {
