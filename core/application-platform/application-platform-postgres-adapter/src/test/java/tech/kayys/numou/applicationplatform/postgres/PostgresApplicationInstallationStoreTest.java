@@ -10,6 +10,7 @@ import tech.kayys.numou.applicationplatform.application.installation.Application
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationStore;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationOperationsPort.RedriveCommand;
 import tech.kayys.numou.applicationplatform.application.installation.ApplicationInstallationOperationsPort.RedriveResult;
+import tech.kayys.numou.applicationplatform.application.installation.OperationsPageCursor;
 import tech.kayys.numou.applicationplatform.domain.installation.*;
 import tech.kayys.numou.foundation.domain.tenant.TenantId;
 
@@ -293,6 +294,36 @@ class PostgresApplicationInstallationStoreTest {
         assertThat(store.history(otherTenant, installation.id(), 10).toCompletableFuture().join()).isEmpty();
         assertThat(store.deadLetters(otherTenant, 10).toCompletableFuture().join()).isEmpty();
         assertThat(store.redriveHistory(otherTenant, installation.id(), 10).toCompletableFuture().join()).isEmpty();
+    }
+
+    @Test
+    void transitionHistoryUsesStableKeysetPagesWithoutDuplicates() {
+        TenantId tenant = TenantId.generate();
+        Instant now = Instant.parse("2026-11-03T10:05:30Z");
+        var installation = requested(tenant, "com.example.history-pages", "1.0.0", "actor-a", now);
+        store.createIfAbsent(installation, hash("client-key-history-pages"), installation.requestedEvent(now))
+                .toCompletableFuture().join();
+
+        var validating = installation.beginValidation("operator", now.plusSeconds(1));
+        assertThat(store.appendTransition(installation, validating, 1).toCompletableFuture().join()).isTrue();
+        var provisioning = validating.beginProvisioning("operator", now.plusSeconds(2));
+        assertThat(store.appendTransition(validating, provisioning, 2).toCompletableFuture().join()).isTrue();
+
+        var first = store.historyPage(tenant, installation.id(), 1, null).toCompletableFuture().join();
+        assertThat(first.items()).hasSize(1);
+        assertThat(first.items().get(0).revision()).isEqualTo(3);
+        assertThat(first.hasMore()).isTrue();
+
+        var second = store.historyPage(tenant, installation.id(), 1, first.nextCursor()).toCompletableFuture().join();
+        assertThat(second.items()).hasSize(1);
+        assertThat(second.items().get(0).revision()).isEqualTo(2);
+        assertThat(second.hasMore()).isTrue();
+
+        var third = store.historyPage(tenant, installation.id(), 1, second.nextCursor()).toCompletableFuture().join();
+        assertThat(third.items()).hasSize(1);
+        assertThat(third.items().get(0).revision()).isEqualTo(1);
+        assertThat(third.hasMore()).isFalse();
+        assertThat(third.items().get(0).eventId()).isNotEqualTo(first.items().get(0).eventId());
     }
 
     @Test
