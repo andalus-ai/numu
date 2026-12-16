@@ -12,7 +12,7 @@ MIGRATIONS = (
 class ApplicationPlatformMigrationCatalogTest(unittest.TestCase):
     def test_migration_versions_are_unique_and_contiguous(self):
         migrations = sorted(path.name for path in MIGRATIONS.glob("V*__*.sql"))
-        versions = [int(re.match(r"V(\\d+)__", name).group(1)) for name in migrations]
+        versions = [int(re.match(r"V(\d+)__", name).group(1)) for name in migrations]
         self.assertTrue(migrations, "Application Platform migration catalog must not be empty")
         self.assertEqual(len(versions), len(set(versions)), f"duplicate Flyway versions: {migrations}")
         self.assertEqual(versions, list(range(1, len(versions) + 1)), f"migration gaps: {migrations}")
