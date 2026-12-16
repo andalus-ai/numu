@@ -8,6 +8,7 @@ on:
       - "core/tenancy/**"
       - "tools/verify-maven-reactors.py"
       - "tests/architecture/test_maven_reactor_topology.py"
+      - "tests/architecture/test_application_platform_migrations.py"
       - ".github/workflows/maven-reactor-validation.yml"
   push:
     branches: [main]
@@ -34,6 +35,8 @@ jobs:
         run: python3 tools/verify-maven-reactors.py
       - name: Test Maven reactor topology validator
         run: python3 -m unittest discover -s tests/architecture -p "test_maven_reactor_topology.py" -v
+      - name: Verify Application Platform migration catalog
+        run: python3 -m unittest discover -s tests/architecture -p "test_application_platform_migrations.py" -v
 
   maven-model:
     name: Maven model validation (${{ matrix.name }})

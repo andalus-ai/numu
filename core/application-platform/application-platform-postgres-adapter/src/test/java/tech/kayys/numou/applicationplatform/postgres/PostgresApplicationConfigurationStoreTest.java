@@ -40,7 +40,7 @@ class PostgresApplicationConfigurationStoreTest {
         try (var connection = source.getConnection(); var statement = connection.createStatement()) {
             for (String migrationName : new String[] {
                     "/db/migration/V1__application_installation.sql",
-                    "/db/migration/V2__tenant_application_configuration.sql" }) {
+                    "/db/migration/V2__application_platform_extensions.sql" }) {
                 try (InputStream migration = PostgresApplicationConfigurationStoreTest.class
                         .getResourceAsStream(migrationName)) {
                     assertThat(migration).as(migrationName).isNotNull();
