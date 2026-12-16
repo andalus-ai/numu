@@ -13,6 +13,8 @@ import java.time.ZoneOffset;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -59,6 +61,35 @@ class ApplicationInstallationOutboxDispatcherTest {
         assertThat(persisted.current().status()).isEqualTo(ApplicationInstallationStatus.INSTALLED);
         assertThat(outbox.delivered).isTrue();
         assertThat(outbox.retryCount).isEqualTo(1);
+    }
+
+    @Test
+    void usesHostOwnedHeartbeatSchedulerWhileProvisioningIsPending() throws Exception {
+        var installation = ApplicationInstallation.request(TENANT, APP, VERSION, PACKAGE.sha256Digest(),
+                "user:alice", NOW);
+        var persisted = new FakeInstallationStore(installation);
+        var outbox = new FakeOutbox(event(installation, 1));
+        var provisioning = new CompletableFuture<Void>();
+        ScheduledExecutorService heartbeatScheduler = Executors.newScheduledThreadPool(2);
+        var dispatcher = new ApplicationInstallationOutboxDispatcher(outbox, persisted,
+                (app, version) -> CompletableFuture.completedFuture(Optional.of(PACKAGE)),
+                (tenant, applicationPackage) -> CompletableFuture.completedFuture(null),
+                command -> provisioning, Clock.fixed(NOW, ZoneOffset.UTC), Duration.ofMillis(30),
+                Duration.ofSeconds(5), Duration.ofMinutes(5), 10, 3, heartbeatScheduler);
+        try {
+            var dispatch = dispatcher.dispatchOnce(TENANT, "worker-heartbeat")
+                    .toCompletableFuture();
+            long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
+            while (outbox.renewCount.get() == 0 && System.nanoTime() < deadline) Thread.sleep(5);
+            assertThat(outbox.renewCount.get()).isGreaterThan(0);
+
+            provisioning.complete(null);
+            assertThat(dispatch.join().delivered()).isEqualTo(1);
+            assertThat(heartbeatScheduler.isShutdown()).isFalse();
+        } finally {
+            provisioning.complete(null);
+            heartbeatScheduler.shutdownNow();
+        }
     }
 
     @Test
@@ -234,6 +265,7 @@ class ApplicationInstallationOutboxDispatcherTest {
         private String deadFailureCode;
         private boolean failNextDelivery;
         private boolean leaseValid = true;
+        private final AtomicInteger renewCount = new AtomicInteger();
         private FakeOutbox(ClaimedEvent event) { this.event = event; }
         void loseLease() { leaseValid = false; }
 
