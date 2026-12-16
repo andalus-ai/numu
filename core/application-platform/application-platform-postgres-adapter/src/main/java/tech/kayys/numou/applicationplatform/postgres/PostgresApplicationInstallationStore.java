@@ -328,6 +328,29 @@ public final class PostgresApplicationInstallationStore
     }
 
     @Override
+    public CompletionStage<Boolean> renewLease(TenantId tenantId, UUID eventId, String workerId,
+            UUID leaseToken, Instant now, Duration lease) {
+        if (tenantId == null || eventId == null || workerId == null || workerId.isBlank()
+                || leaseToken == null || now == null || lease == null
+                || lease.isZero() || lease.isNegative() || lease.compareTo(Duration.ofMinutes(10)) > 0)
+            return CompletableFuture.failedFuture(new IllegalArgumentException("valid lease identity and duration are required"));
+        String sql = """
+                UPDATE application_installation_outbox
+                SET lease_until=?, version=version+1
+                WHERE tenant_id=? AND event_id=? AND delivery_status='LEASED'
+                  AND lease_owner=? AND lease_token=? AND lease_until>?
+                """;
+        return fencedBooleanUpdate("renew installation outbox lease", tenantId, sql, statement -> {
+            statement.setTimestamp(1, Timestamp.from(now.plus(lease)));
+            statement.setObject(2, tenantId.value());
+            statement.setObject(3, eventId);
+            statement.setString(4, workerId);
+            statement.setObject(5, leaseToken);
+            statement.setTimestamp(6, Timestamp.from(now));
+        });
+    }
+
+    @Override
     public CompletionStage<Boolean> markDelivered(TenantId tenantId, UUID eventId, String workerId,
             UUID leaseToken, Instant now) {
         String sql = """
