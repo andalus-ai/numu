@@ -294,6 +294,7 @@ class ApplicationInstallationOutboxDispatcherTest {
 
         @Override public CompletionStage<Boolean> renewLease(TenantId tenantId, UUID eventId,
                 String workerId, UUID leaseToken, Instant now, Duration lease) {
+            renewCount.incrementAndGet();
             return CompletableFuture.completedFuture(leaseValid && event.eventId().equals(eventId)
                     && event.leaseToken().equals(leaseToken));
         }
