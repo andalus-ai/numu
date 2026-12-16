@@ -54,10 +54,15 @@ class ApplicationInstallationOutboxManagedWorkerTest {
 
         worker.start().await().indefinitely();
         long deadline = System.nanoTime() + Duration.ofSeconds(2).toNanos();
-        while (worker.health().lastSucceededAt() == null && System.nanoTime() < deadline) Thread.sleep(10);
+        boolean failureObserved = false;
+        while (worker.health().lastSucceededAt() == null && System.nanoTime() < deadline) {
+            if (worker.health().consecutiveFailures() > 0) failureObserved = true;
+            Thread.sleep(10);
+        }
         worker.stop().await().indefinitely();
 
         var health = worker.health();
+        assertThat(failureObserved).isTrue();
         assertThat(health.totalPolls()).isGreaterThanOrEqualTo(2);
         assertThat(health.lastCompletedAt()).isNotNull();
         assertThat(health.lastSucceededAt()).isNotNull();
