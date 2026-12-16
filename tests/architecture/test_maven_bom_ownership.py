@@ -10,7 +10,7 @@ EXPECTED_BOMS = {
     "common/bom/pom.xml": ("numou-common-bom", "numou-common", {
         "numou-analytics-domain", "numou-communication-domain",
     }),
-    "common/tenancy/bom/pom.xml": ("numou-tenancy-bom", "numou-tenancy", {
+    "core/tenancy/bom/pom.xml": ("numou-tenancy-bom", "numou-tenancy", {
         "numou-tenancy-domain", "numou-tenancy-spi",
         "numou-tenancy-application", "numou-tenancy-adapter",
     }),
@@ -69,7 +69,7 @@ class MavenBomOwnershipTest(unittest.TestCase):
     def test_capability_boms_are_reactor_modules(self):
         aggregators = {
             "common/pom.xml": {"bom"},
-            "common/tenancy/pom.xml": {"bom"},
+            "core/tenancy/pom.xml": {"bom"},
             "common/quantity/pom.xml": {"bom"},
             "common/scheduling/pom.xml": {"bom"},
         }
