@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>tech.kayys.numou</groupId>
-        <artifactId>numou-framework</artifactId>
+        <artifactId>numou-parent</artifactId>
         <version>0.1.0-SNAPSHOT</version>
-        <relativePath>../../core/framework/pom.xml</relativePath>
+        <relativePath>../../../core/parent/pom.xml</relativePath>
     </parent>
     <artifactId>numou-agent-integration-application</artifactId>
     <name>Numou Agent Integration Application</name>
