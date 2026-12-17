@@ -5,6 +5,7 @@ import tech.kayys.numou.applicationplatform.application.installation.Application
 import tech.kayys.numou.applicationplatform.domain.installation.ApplicationInstallation;
 import tech.kayys.numou.applicationplatform.domain.installation.ApplicationInstallationId;
 import tech.kayys.numou.applicationplatform.domain.installation.ApplicationInstallationStatus;
+import tech.kayys.numou.applicationplatform.domain.installation.ApplicationInstallationTransition;
 import tech.kayys.numou.foundation.domain.tenant.TenantId;
 
 import java.time.Clock;
@@ -118,9 +119,14 @@ public final class ApplicationInstallationOutboxDispatcher {
         // Retry only failures from the provisioning workflow. A failure to persist the
         // acknowledgement is not a provisioning failure: the installation may already be
         // INSTALLED, so leave the lease to expire and let a later worker acknowledge it.
+        // Convert only provisioning failures into retry/dead-letter outcomes. The
+        // acknowledgement stage is deliberately created after this recovery boundary:
+        // an acknowledgement storage failure must escape and leave the lease to expire.
         return ensureProvisioned(event, tenantId)
-                .exceptionallyCompose(failure -> handleFailure(event, tenantId, workerId, unwrap(failure)))
-                .thenCompose(ignored -> acknowledge(event, tenantId, workerId));
+                .handle((ignored, failure) -> failure == null
+                        ? acknowledge(event, tenantId, workerId)
+                        : handleFailure(event, tenantId, workerId, unwrap(failure)))
+                .thenCompose(outcome -> outcome);
     }
 
     private CompletionStage<Void> ensureProvisioned(ClaimedEvent event, TenantId tenantId) {
