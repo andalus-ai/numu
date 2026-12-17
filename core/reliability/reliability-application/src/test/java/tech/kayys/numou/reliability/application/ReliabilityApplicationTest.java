@@ -50,6 +50,18 @@ class ReliabilityApplicationTest {
         final Map<UUID, OutboxClaim> claims = new HashMap<>();
         Instant now = Instant.now().plusSeconds(1);
         public Uni<Void> append(List<OutboxEntry> es) { es.forEach(e -> rows.put(e.entryId(), e)); return Uni.createFrom().voidItem(); }
+        public Uni<List<OutboxClaim>> nextDue(UUID tenantId, int limit) {
+            final var due = rows.values().stream()
+                    .filter(e -> tenantId.equals(e.envelope().metadata().tenantId()))
+                    .filter(e -> e.isDue(now) && !e.exhausted())
+                    .filter(e -> !claims.containsKey(e.entryId()) || !claims.get(e.entryId()).leaseUntil().isAfter(now))
+                    .limit(limit).map(e -> {
+                        final var claim = new OutboxClaim(e, UUID.randomUUID(), now.plusSeconds(30));
+                        claims.put(e.entryId(), claim);
+                        return claim;
+                    }).toList();
+            return Uni.createFrom().item(due);
+        }
         public Uni<List<OutboxClaim>> nextDue(int limit) {
             final var due = rows.values().stream()
                     .filter(e -> e.isDue(now) && !e.exhausted())
@@ -101,6 +113,21 @@ class ReliabilityApplicationTest {
         assertThat(store.update(firstClaim, firstClaim.entry().markPublished()).await().indefinitely()).isFalse();
         assertThat(store.update(secondClaim, secondClaim.entry().markPublished()).await().indefinitely()).isTrue();
         assertThat(store.rows.get(event.entryId()).published()).isTrue();
+    }
+
+    @Test
+    void tenantScopedClaimsNeverReturnAnotherTenantsEntries() {
+        final var store = new MemOutbox();
+        final UUID tenantA = UUID.randomUUID();
+        final UUID tenantB = UUID.randomUUID();
+        final var metadata = EventMetadata.of(tenantA, null, "tester", CorrelationId.generate());
+        final var event = new OutboxEntry(UUID.randomUUID(),
+                EventEnvelope.of(metadata, new Sample(UUID.randomUUID(), Instant.now())),
+                store.now, store.now, 0, false, null);
+        store.append(List.of(event)).await().indefinitely();
+
+        assertThat(store.nextDue(tenantB, 1).await().indefinitely()).isEmpty();
+        assertThat(store.nextDue(tenantA, 1).await().indefinitely()).hasSize(1);
     }
 
     @Test
