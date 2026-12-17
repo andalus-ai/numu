@@ -68,6 +68,11 @@ A pull request should explain:
 Prefer a coherent milestone PR for related changes, with clear acceptance criteria and reviewable commits. Keep unrelated fixes separate. Never represent a draft or pending CI as verified.
 
 
+
+## Cross-repository capability transfer gate
+
+An extracted repository is not an accepted owner merely because it exists. Before deleting or relocating a source capability, inspect the destination's live recursive tree and verify source/test parity, Maven parent/reactor/BOM coordinates, independent CI, clean-checkout build, release/publication and actual consumer migration. An empty repository, README, backup or intended future module is not migration evidence. Preserve the current source and document the exact blockers until every required gate is met. Treat code-search absence as incomplete consumer evidence, not proof that no consumers exist.
+
 ## Ecosystem alignment (2026)
 
 Read [Numou ecosystem vision and engineering guardrails](docs/ECOSYSTEM_VISION_AND_ENGINEERING_GUARDRAILS.md) before implementing cross-product integrations. Numou owns reusable capabilities and must remain application-neutral. Farabi and Toba may consume identity, tenant and other modules through stable contracts; do not add reverse dependencies or BI/lakehouse-specific rules to Numou's core. Prefer coherent, tested batches; do not create PRs without explicit user approval. Report CI evidence and unresolved limitations accurately.

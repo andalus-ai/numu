@@ -116,6 +116,15 @@ The target is logical ownership, not a mandate to create a Maven module for ever
 - Do not remove a source tree based only on a repository name, README statement or local backup; the backup is a recovery option, not migration evidence.
 
 
+
+## M5 — Quantity and Communication destination reconciliation (2026-12-17)
+
+Both destination repositories now have a definitive negative acceptance result: `andalus-ai/numou-quantity` and `andalus-ai/numou-communication` are empty Git repositories (GitHub reports size 0; recursive tree lookup returns HTTP 409). Neither contains a commit, Maven reactor, source, tests, CI, release or published artifact. A repository name is not transfer evidence.
+
+**Decision:** preserve both Common source trees. Quantity has 4 production Java classes, 2 unit-test classes and its own nested reactor/BOM; it remains outside `common/pom.xml`. Communication has 10 production Java classes and no visible module tests; it is currently included in the Common reactor and managed by `common/bom`. Do not remove Communication's reactor or BOM entry until a destination artifact and consumers are verified. Exact manifests, GAVs, dependency observations and acceptance gates are in [M5 transfer status](COMMON-CAPABILITY-TRANSFER-STATUS-M5.md).
+
+GitHub code search found no exact artifact-coordinate matches in the accessible organization, but this is not a complete consumer inventory. No migration is claimed and no source deletion is included.
+
 ## M4 — Developer Platform reactor reconciliation (2026-12-16)
 
 The live `developer-platform/` tree contains only `developer-api-catalog-postgres-adapter/ARTIFACT-RECONCILIATION-M5L.md`. It has no local Java module and no `developer-platform/pom.xml` aggregator. The M5l file is a proposed capability milestone specification, not a buildable adapter implementation.
