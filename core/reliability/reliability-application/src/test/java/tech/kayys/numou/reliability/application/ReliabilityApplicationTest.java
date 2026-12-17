@@ -41,7 +41,11 @@ class ReliabilityApplicationTest {
     }
 
     private static OutboxEntry entry() {
-        final var meta = EventMetadata.of(UUID.randomUUID(), null, "tester", CorrelationId.generate());
+        return entry(UUID.randomUUID());
+    }
+
+    private static OutboxEntry entry(UUID tenantId) {
+        final var meta = EventMetadata.of(tenantId, null, "tester", CorrelationId.generate());
         return OutboxEntry.pending(EventEnvelope.of(meta, new Sample(UUID.randomUUID(), Instant.now())));
     }
 
@@ -156,6 +160,23 @@ class ReliabilityApplicationTest {
         store.now = afterFail.availableAt().plusSeconds(1);
         assertThat(relay(store, pub).runOnce().await().indefinitely()).isEqualTo(1);
         assertThat(store.rows.get(e.entryId()).published()).isTrue();
+    }
+
+    @Test
+    void tenantScopedRelayPublishesOnlyTheSelectedTenantsEvents() {
+        final var store = new MemOutbox();
+        final var pub = new ScriptedPublisher();
+        final UUID tenantA = UUID.randomUUID();
+        final UUID tenantB = UUID.randomUUID();
+        final var eventA = entry(tenantA);
+        final var eventB = entry(tenantB);
+        store.append(List.of(eventA, eventB)).await().indefinitely();
+
+        assertThat(relay(store, pub).runOnce(tenantA).await().indefinitely()).isEqualTo(1);
+        assertThat(pub.sent).hasSize(1);
+        assertThat(pub.sent.get(0).metadata().tenantId()).isEqualTo(tenantA);
+        assertThat(store.rows.get(eventA.entryId()).published()).isTrue();
+        assertThat(store.rows.get(eventB.entryId()).published()).isFalse();
     }
 
     @Test
