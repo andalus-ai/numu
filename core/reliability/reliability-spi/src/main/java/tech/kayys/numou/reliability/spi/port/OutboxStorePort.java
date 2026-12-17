@@ -11,6 +11,8 @@ public interface OutboxStorePort {
     Uni<Void> append(List<OutboxEntry> entries);
     /** Atomically claims due rows and returns their ownership tokens. */
     Uni<List<OutboxClaim>> nextDue(int limit);
+    /** Atomically claims due rows belonging only to the supplied tenant. */
+    Uni<List<OutboxClaim>> nextDue(UUID tenantId, int limit);
     /** Updates only if the supplied claim still owns a live lease. */
     Uni<Boolean> update(OutboxClaim claim, OutboxEntry entry);
     Uni<OutboxEntry> findById(UUID entryId);
