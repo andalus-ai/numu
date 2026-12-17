@@ -76,3 +76,12 @@ An extracted repository is not an accepted owner merely because it exists. Befor
 ## Ecosystem alignment (2026)
 
 Read [Numou ecosystem vision and engineering guardrails](docs/ECOSYSTEM_VISION_AND_ENGINEERING_GUARDRAILS.md) before implementing cross-product integrations. Numou owns reusable capabilities and must remain application-neutral. Farabi and Toba may consume identity, tenant and other modules through stable contracts; do not add reverse dependencies or BI/lakehouse-specific rules to Numou's core. Prefer coherent, tested batches; do not create PRs without explicit user approval. Report CI evidence and unresolved limitations accurately.
+
+
+## Transaction-bound reliability persistence
+
+- For JDBC consumers that need atomic domain mutation plus inbox completion, use the shared `JdbcInboxCompletionPort` with the same caller-owned connection and transaction as the domain write.
+- Never mix a JDBC domain transaction with the reactive `InboxStorePort.markHandled` pool call when atomicity is required.
+- The caller must use a tenant-qualified inbox event key and a claim token returned by the shared inbox lease contract.
+- The JDBC adapter never commits, rolls back, closes, or acquires a connection. A false completion result requires rolling back the caller's domain transaction.
+- Lease acquisition remains a separate operation; the guarantee covers domain mutation and inbox completion, not arrival/claim plus processing as one long transaction.

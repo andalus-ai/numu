@@ -3,14 +3,14 @@ name: Reliability PostgreSQL integration
 on:
   pull_request:
     paths:
-      - "core/framework/reliability/**"
-      - "core/framework/pom.xml"
+      - "core/reliability/**"
+      - "core/pom.xml"
       - ".github/workflows/reliability-postgres-integration.yml"
   push:
     branches: [main]
     paths:
-      - "core/framework/reliability/**"
-      - "core/framework/pom.xml"
+      - "core/reliability/**"
+      - "core/pom.xml"
       - ".github/workflows/reliability-postgres-integration.yml"
   workflow_dispatch:
 
@@ -34,7 +34,7 @@ jobs:
           cache: maven
 
       - name: Verify reliability reactor against PostgreSQL
-        run: mvn -B -ntp -f core/framework/pom.xml -pl reliability/reliability-adapter -am test
+        run: mvn -B -ntp -f core/pom.xml -pl reliability/reliability-adapter -am test
 
       - name: Upload reliability test reports
         if: always()
@@ -42,6 +42,6 @@ jobs:
         with:
           name: reliability-postgres-test-reports
           path: |
-            core/framework/reliability/**/target/surefire-reports/*.txt
-            core/framework/reliability/**/target/surefire-reports/*.xml
+            core/reliability/**/target/surefire-reports/*.txt
+            core/reliability/**/target/surefire-reports/*.xml
           if-no-files-found: warn
