@@ -55,21 +55,30 @@ public final class OutboxRelayService implements OutboxRelayPort {
 
     @Override
     public Uni<Integer> runOnce() {
-        return relayNext(0, 0);
+        return relayNext(0, 0, null);
+    }
+
+    @Override
+    public Uni<Integer> runOnce(java.util.UUID tenantId) {
+        Objects.requireNonNull(tenantId, "tenantId cannot be null");
+        return relayNext(0, 0, tenantId);
     }
 
     /**
      * Claim one row immediately before publishing it. Claiming an entire sequential
      * batch up front lets later rows' leases expire while earlier rows are in flight.
+     * A null tenant is reserved for the explicitly privileged platform-wide worker.
      */
-    private Uni<Integer> relayNext(int processed, int relayed) {
+    private Uni<Integer> relayNext(int processed, int relayed, java.util.UUID tenantId) {
         if (processed >= batchSize) return Uni.createFrom().item(relayed);
-        return store.nextDue(1).flatMap(due -> {
+        final Uni<java.util.List<OutboxClaim>> dueRows = tenantId == null
+                ? store.nextDue(1) : store.nextDue(tenantId, 1);
+        return dueRows.flatMap(due -> {
             if (due.isEmpty()) return Uni.createFrom().item(relayed);
             final OutboxClaim claim = due.get(0);
             return relay(claim).map(ok -> 1)
                     .onFailure().recoverWithUni(failure -> recordFailure(claim, failure).replaceWith(0))
-                    .flatMap(delta -> relayNext(processed + 1, relayed + delta));
+                    .flatMap(delta -> relayNext(processed + 1, relayed + delta, tenantId));
         });
     }
 

@@ -48,6 +48,26 @@ public class PgOutboxStore implements OutboxStorePort {
             RETURNING o.entry_id, o.lease_token, o.locked_until, o.payload::text AS payload,
                       o.event_type, o.created_at, o.available_at, o.attempts, o.published_at, o.last_error""";
 
+    static final String CLAIM_TENANT = """
+            WITH candidates AS (
+                SELECT entry_id
+                  FROM platform_outbox
+                 WHERE tenant_id = $1
+                   AND published_at IS NULL AND attempts < 10
+                   AND available_at <= clock_timestamp()
+                   AND (locked_until IS NULL OR locked_until <= clock_timestamp())
+                 ORDER BY created_at, entry_id
+                 LIMIT $2
+                 FOR UPDATE SKIP LOCKED
+            )
+            UPDATE platform_outbox o
+               SET lease_token = gen_random_uuid(),
+                   locked_until = clock_timestamp() + ($3::double precision * interval '1 millisecond')
+              FROM candidates c
+             WHERE o.entry_id = c.entry_id
+            RETURNING o.entry_id, o.lease_token, o.locked_until, o.payload::text AS payload,
+                      o.event_type, o.created_at, o.available_at, o.attempts, o.published_at, o.last_error""";
+
     static final String UPDATE = """
             UPDATE platform_outbox
                SET attempts = $3, available_at = $4,
@@ -104,8 +124,24 @@ public class PgOutboxStore implements OutboxStorePort {
     @Override
     public Uni<List<OutboxClaim>> nextDue(int limit) {
         if (limit < 1) throw new IllegalArgumentException("limit must be >= 1");
+        validateLease();
+        return claim(CLAIM, Tuple.of(limit, lease.toMillis()));
+    }
+
+    @Override
+    public Uni<List<OutboxClaim>> nextDue(UUID tenantId, int limit) {
+        java.util.Objects.requireNonNull(tenantId, "tenantId cannot be null");
+        if (limit < 1) throw new IllegalArgumentException("limit must be >= 1");
+        validateLease();
+        return claim(CLAIM_TENANT, Tuple.of(tenantId, limit, lease.toMillis()));
+    }
+
+    private void validateLease() {
         if (lease.isZero() || lease.isNegative()) throw new IllegalStateException("numou.outbox.lease must be positive");
-        return pool.preparedQuery(CLAIM).execute(Tuple.of(limit, lease.toMillis()))
+    }
+
+    private Uni<List<OutboxClaim>> claim(String query, Tuple parameters) {
+        return pool.preparedQuery(query).execute(parameters)
                 .flatMap(rows -> {
                     final List<Row> claimed = StreamSupport.stream(rows.spliterator(), false).toList();
                     final List<OutboxClaim> valid = new java.util.ArrayList<>();

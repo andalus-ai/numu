@@ -118,6 +118,17 @@ class PgReliabilityLeaseIntegrationTest {
     }
 
     @Test
+    void tenantScopedOutboxClaimCannotAcquireAnotherTenantsRows() throws Exception {
+        UUID tenantA = UUID.randomUUID();
+        UUID tenantB = UUID.randomUUID();
+        insertOutboxEntry(tenantA);
+
+        // A worker for tenant B must not see or lease tenant A's pending event.
+        assertThat(claimOutbox(tenantB, 30_000)).isNull();
+        assertThat(claimOutbox(tenantA, 30_000)).isNotNull();
+    }
+
+    @Test
     void expiredOutboxLeaseRejectsStaleUpdateAfterTakeover() throws Exception {
         UUID entryId = insertOutboxEntry();
         UUID firstToken = claimOutbox(250);
@@ -181,6 +192,21 @@ class PgReliabilityLeaseIntegrationTest {
         }
     }
 
+    private UUID insertOutboxEntry(UUID tenantId) throws SQLException {
+        UUID entryId = UUID.randomUUID();
+        try (Connection connection = connection();
+             PreparedStatement statement = connection.prepareStatement("""
+                     INSERT INTO platform_outbox(entry_id,event_id,tenant_id,event_type,payload,created_at,available_at)
+                     VALUES (?,?,?,'sample.event','{}'::jsonb,clock_timestamp(),clock_timestamp())
+                     """)) {
+            statement.setObject(1, entryId);
+            statement.setObject(2, UUID.randomUUID());
+            statement.setObject(3, tenantId);
+            statement.executeUpdate();
+        }
+        return entryId;
+    }
+
     private UUID insertOutboxEntry() throws SQLException {
         UUID entryId = UUID.randomUUID();
         try (Connection connection = connection();
@@ -200,6 +226,16 @@ class PgReliabilityLeaseIntegrationTest {
         ready.countDown();
         start.await();
         return claimOutbox(30_000);
+    }
+
+    private UUID claimOutbox(UUID tenantId, long leaseMillis) throws SQLException {
+        try (Connection connection = connection();
+             PreparedStatement statement = prepare(connection, PgOutboxStore.CLAIM_TENANT,
+                     tenantId, 1, (double) leaseMillis)) {
+            try (ResultSet rs = statement.executeQuery()) {
+                return rs.next() ? rs.getObject("lease_token", UUID.class) : null;
+            }
+        }
     }
 
     private UUID claimOutbox(long leaseMillis) throws SQLException {
