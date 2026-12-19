@@ -207,3 +207,12 @@ The second pass inspected additional Security, Identity, Finance, Commerce, Noti
 Important design refinement: a shared error identity must be separate from public disclosure policy. Survey and Feedback consume the same Survey domain error enum but intentionally expose different HTTP statuses and response details. Public invitation and anti-enumeration boundaries may need to collapse distinctions or suppress detail while preserving internal identity and correlation. Do not force one public response shape onto every endpoint.
 
 Other findings include Security classifying NullPointerException as a client 400, Currency exposing raw validation property paths/messages, and separate Commerce/Notification backoff implementations with different jitter semantics. These require targeted fixes or further operational analysis; they do not justify blanket mapper replacement or retry-policy consolidation.
+
+
+## 3.6 Third audit pass — Maven and Andalus compatibility gates
+
+Static POM inspection confirms that Foundation Application is structurally the best existing location for the framework-neutral Numou contract: it depends on the Foundation domain artifact and Mutiny, without direct Quarkus or JAX-RS dependencies. Foundation Adapter is the natural optional REST integration layer. This remains provisional until effective-POM and dependency-tree verification is completed.
+
+A significant Andalus integration blocker is now confirmed: the repository root `LICENSE.md` states Apache-2.0, but the inspected `andalus-error-spi` source files carry explicit PolyForm Noncommercial headers. The error module also targets Java 25, while Numou's shared parent targets Java 21. Do not consume or copy this artifact until the file-level licensing conflict and Java compatibility are resolved. The audit report records the exact evidence.
+
+The split repositories also show Quarkus patch-version drift (for example Survey 4.0.1 versus the shared Numou parent/Feedback 4.0.2). This is an integration verification concern, not a reason to couple the error contract to Quarkus.
