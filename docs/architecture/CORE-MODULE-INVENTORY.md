@@ -140,3 +140,8 @@ M5 checked the live Common source trees against the destination repositories. Bo
 ## 8. December 2026 Developer Platform reconciliation
 
 The live `developer-platform/` tree contains only the API Catalog M5l milestone specification; it has no Maven module or aggregator. The former Developer Platform workflow referenced removed `core/framework` paths, absent local Identity/Document Storage modules and a missing `developer-platform/pom.xml`. That workflow was removed rather than replaced with a placeholder build. No Developer Platform Maven build or tests are claimed. See [Developer Platform Ownership and Build Boundary](DEVELOPER-PLATFORM-OWNERSHIP.md) for the capability map, M5l constraints and criteria for introducing a real reactor.
+
+
+## Scheduling capability ownership — M6 (2026-12-20)
+
+Scheduling is an independent, resource-agnostic capability, not Workforce-owned. The Workforce repository explicitly keeps canonical Scheduling ownership external and consumes it through public contracts; it may contribute workforce-specific constraints and worker/resource references. The current `common/scheduling` source has a five-module nested Maven reactor, 35 Java files and two visible test classes, but only in-memory adapters and no established dedicated CI/publication. No dedicated destination repository was found in the organization search. Preserve the source; do not move it into Workforce. See [Scheduling Ownership Reconciliation — M6](SCHEDULING-OWNERSHIP-RECONCILIATION-M6.md).
