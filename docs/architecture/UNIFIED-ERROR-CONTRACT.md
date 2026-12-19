@@ -1,0 +1,184 @@
+# Unified Error Contract and Capability Catalog Architecture
+
+**Status:** Proposed architecture; M0 source inspection only  
+**Owner:** Numou Foundation for shared contracts; individual capabilities for domain catalogs  
+**Scope:** Numou Core and all extracted capability repositories  
+**Runtime target:** Framework-neutral contract with optional Quarkus 4.x adapters  
+**Last reviewed:** 2026-12-19
+
+## 1. Purpose
+
+Establish one stable, machine-readable error contract across Numou capabilities and deployment topologies without centralizing business rules or coupling domain modules to a transport framework.
+
+The contract must work in a modular monolith, standalone capability application, independently deployed service, REST API, asynchronous messaging, workflow execution and generated SDK.
+
+This document defines target architecture and migration guardrails. It does not assert that the proposed modules exist or that all Numou repositories have been audited or migrated.
+
+## 2. Architectural decision direction
+
+Use three ownership levels:
+
+1. **Andalus platform (optional technical infrastructure):** neutral, reusable error SPI and runtime integration primitives, subject to license and compatibility approval. Andalus must not define Numou business errors or depend on Numou.
+2. **Numou Foundation:** the Numou-wide framework-neutral contract, shared platform error catalog, catalog registration/validation contract and cross-transport metadata.
+3. **Numou capabilities:** domain-specific error codes, meanings, safe message keys and domain invariants. Each capability publishes and versions its own catalog.
+
+Do not make a central enum the source of every capability's business errors. The central registry is a composition/discovery mechanism, not the owner of domain semantics.
+
+## 3. M0 audit observations and limits
+
+### 3.1 Observed Andalus implementation
+
+The inspected andalus-framework/framework/andalus-error-spi source currently contains:
+
+- A fixed ErrorCode enum with categories, numeric HTTP statuses, default messages and a boolean retryable flag.
+- ErrorResponse with exception name, message, code, HTTP status, request ID, timestamp and retryability.
+- AndalusException carrying an ErrorCode, request ID and timestamp.
+- A README describing error codes, structured responses, exceptions and exception mappers.
+
+The inspected implementation is useful evidence of an existing technical foundation, but it is not yet sufficient as the complete Numou contract.
+
+### 3.2 Gaps to resolve
+
+- Fixed enum registration makes independently versioned capability catalogs difficult without editing the shared enum.
+- HTTP status is embedded in the error definition, coupling domain classification to one transport.
+- A boolean retryable flag cannot express idempotency requirements, retry-after, attempt limits, backoff or terminal conditions.
+- ErrorResponse.from(Throwable) currently uses the unexpected throwable's message in its fallback response; public responses must use a safe generic message instead.
+- The fallback response has no request ID, so correlation must be guaranteed by the runtime boundary rather than relying on the exception constructor.
+- The inspected README describes the SPI but does not establish catalog compatibility, ownership, deprecation or cross-repository governance.
+- Search of andalus-ai/numu for the inspected ErrorCode and ErrorResponse symbols returned no matches. This is not proof that no equivalent implementation exists: repository code search can be incomplete and the split repositories have not yet been exhaustively inspected.
+
+### 3.3 Audit boundary
+
+This M0 pass inspected the Numou Core AGENTS.md, README.md and domain ownership matrix, and fetched the above Andalus error SPI source files. It did not inspect every Maven reactor, every split capability repository, every error-related class, dependency tree, CI workflow or runtime response. No build or tests were run. Treat all unverified implementation assumptions as open audit items.
+
+## 4. Canonical contract responsibilities
+
+The shared contract should define the following framework-neutral concepts (names are illustrative; do not create these types until the code audit confirms they are absent):
+
+- ErrorDescriptor: stable code, capability/owner, category, semantic description and message key.
+- ErrorCategory: broad machine-readable classification independent of HTTP.
+- ErrorCatalog: capability-owned, versioned collection of descriptors.
+- ErrorCatalogProvider: registration/discovery SPI.
+- NumouError: safe, transport-neutral error identity and metadata.
+- NumouException: optional framework-neutral exception carrying a NumouError and cause.
+- ErrorContext: correlation/trace references and safe contextual metadata.
+- RetryPolicy: retry semantics evaluated by the owning operation, not guessed by a generic mapper.
+- ErrorTranslator: adapter-boundary translation from known infrastructure/provider failures to stable public classifications.
+
+Avoid making every error an exception: validation results, batch outcomes and expected domain rejections may be represented as typed results where that better fits the API.
+
+## 5. Code identity and governance
+
+Proposed human-readable format:
+
+NUMOU-{CAPABILITY}-{CATEGORY}-{NNN}
+
+Examples (illustrative only; reserve no identifiers until catalog inventory and ownership approval):
+
+- NUMOU-CORE-VALIDATION-001
+- NUMOU-IDENTITY-AUTH-001
+- NUMOU-FINANCE-PAYMENT-001
+- NUMOU-ACCOUNTING-JOURNAL-001
+- NUMOU-COMMERCE-ORDER-001
+- NUMOU-LOGISTICS-SHIPMENT-001
+
+Rules:
+
+1. Codes are globally unique within the Numou ecosystem.
+2. A published code is immutable in identity and meaning.
+3. Never recycle retired codes.
+4. A semantic change requires a new code and documented migration.
+5. Capability owners maintain their catalogs; Foundation validates composition and uniqueness.
+6. HTTP status, localized text and internal Java class names are not part of code identity.
+7. Codes must remain stable across in-process and remote deployment topologies.
+8. Catalogs declare schema/catalog version and compatibility policy.
+
+Suggested categories include VALIDATION, AUTHENTICATION, AUTHORIZATION, NOT_FOUND, CONFLICT, BUSINESS_RULE, STATE_TRANSITION, POLICY, RATE_LIMIT, DEPENDENCY, INTEGRATION, PERSISTENCE, CONCURRENCY, CONFIGURATION and INTERNAL. Add categories only when they express distinct semantics; do not force every capability into a generic taxonomy that erases domain meaning.
+
+## 6. Transport mappings
+
+### 6.1 HTTP
+
+Use RFC 9457 Problem Details as the HTTP representation, with stable Numou extensions such as:
+
+- code
+- category
+- capability
+- correlationId
+- traceId where disclosure is appropriate
+- retryable or a documented retry hint
+- violations for structured validation details
+
+HTTP status is selected by the REST adapter's mapping policy. A domain error must remain meaningful when no HTTP transport exists. Do not expose stack traces, SQL, provider response bodies, credentials, tokens, internal exception messages or sensitive rejected values.
+
+### 6.2 Messaging and workflow
+
+Use a versioned failure envelope carrying the stable code, category, capability, catalog/schema version, correlation context, occurrence time and safe details. Do not include HTTP-only fields. Preserve original error identity through retries and dead-letter handling; record translation metadata when a consumer maps a remote error.
+
+### 6.3 SDK and UI
+
+Clients branch on stable codes and structured fields, never on localized message text or Java exception names. Message localization is presentation data keyed by error identity. Initial locale coverage may include Indonesian and English, but adding a locale must not change the code.
+
+## 7. Retry, idempotency and financial safety
+
+A retry decision is contextual. A descriptor may state that retry can be considered, but the operation's policy must also evaluate:
+
+- Idempotency key and deduplication state.
+- Whether the operation may already have committed.
+- Retry-after and bounded attempt count.
+- Backoff strategy and jitter.
+- Whether the failure is terminal or requires operator action.
+- Compensation or reconciliation requirements.
+
+Never blindly retry payment capture, refund, settlement, journal posting, wallet movement or other financial side effects. The owning capability must define idempotency and recovery semantics.
+
+## 8. Proposed module boundaries
+
+The following is a logical decomposition, not a commitment to create all artifacts:
+
+| Responsibility | Proposed owner | Dependency constraint |
+|---|---|---|
+| Shared error contract | Numou Foundation | JDK/framework neutral |
+| Shared platform catalog | Numou Foundation | Depends only on contract |
+| Catalog registration/validation | Foundation or developer tooling | No domain implementation dependency |
+| Domain catalogs | Owning capability | Depends on contract only |
+| Application translation | Owning capability/application layer | Uses ports and stable descriptors |
+| REST mapping | Optional Quarkus/REST adapter | Depends inward on contract |
+| Messaging mapping | Optional messaging adapter | Depends inward on contract |
+| Observability integration | Runtime adapter | No sensitive/high-cardinality labels |
+| Test/compatibility kit | Foundation tooling | Reusable across capability repositories |
+
+Do not create a new numou-error-* Maven module family until M0 inventories existing Foundation modules and Maven reactor/BOM ownership. Reuse or extend an existing module when its responsibility and dependency direction match.
+
+## 9. Dependency and licensing gate for Andalus
+
+The inspected Andalus SPI source includes a PolyForm Noncommercial License 1.0.0 notice. Do not add it as a Numou runtime dependency, redistribute it, or assume commercial SaaS usage is permitted until the exact repository license, artifact metadata, commercial rights and compatibility have been reviewed and approved.
+
+If direct reuse is not permitted, Numou may implement a clean-room adapter against a documented neutral contract, subject to legal review and without copying restricted implementation. Keep Andalus optional and avoid reverse dependencies from Andalus to Numou.
+
+## 10. M0 completion criteria and next audit
+
+M0 is complete only when the following evidence is recorded:
+
+- [ ] Enumerate every error/exception/response/mapper/validation/retry implementation in Numou Core and relevant split repositories.
+- [ ] Inspect all Maven parent POMs, module POMs, BOMs and dependency graphs for existing shared error artifacts.
+- [ ] Identify exact source owners, consumers, public APIs and duplicate implementations.
+- [ ] Inspect REST, messaging, workflow and SDK error contracts and existing compatibility commitments.
+- [ ] Review Andalus licensing, published coordinates, release status and actual transitive dependencies.
+- [ ] Produce a source-to-target reuse/consolidation matrix with evidence and migration risks.
+- [ ] Agree the canonical module boundary before creating implementation artifacts.
+
+The next implementation milestone should begin only after this audit establishes the canonical contract location and confirms that it does not duplicate an existing Foundation capability.
+
+## 11. Migration sequence
+
+1. M0: exhaustive source, repository, Maven and licensing audit.
+2. M1: approve contract, code governance and catalog schema.
+3. M2: implement registry/discovery, uniqueness and compatibility validation.
+4. M3: implement REST/Quarkus 4 adapters and safe RFC 9457 responses.
+5. M4: implement messaging/workflow failure envelopes and retry semantics.
+6. M5: add observability, localization and SDK generation.
+7. M6: migrate capability repositories in coherent, independently tested batches.
+8. M7: enforce catalog and compatibility gates in CI.
+
+No capability is considered migrated until its code, tests, API/event behavior, documentation, consumers and independent CI have been verified.

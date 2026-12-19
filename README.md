@@ -31,6 +31,7 @@ These principles describe the intended architecture. Existing modules may still 
 - [Numou Application Platform — M6 installation provisioning worker](docs/architecture/NUMOU-APPLICATION-PLATFORM-M6-PROVISIONING-WORKER.md)
 - [Numou Application Platform — M7 terminal failure reconciliation](docs/architecture/NUMOU-APPLICATION-PLATFORM-M7-TERMINAL-FAILURE-RECONCILIATION.md)
 - [Numou Application Platform — M8 operator operations and audited redrive](docs/architecture/NUMOU-APPLICATION-PLATFORM-M8-OPERATOR-OPERATIONS-REDRIVE.md)
+- [Unified Error Contract and Capability Catalog Architecture](docs/architecture/UNIFIED-ERROR-CONTRACT.md)
 - [Architecture decisions and plans](docs/architecture/)
 
 This repository contains multiple Maven reactor roots; do not assume a single root-level pom.xml. Use the relevant module's documented reactor and the repository CI workflow when building or testing changes.
