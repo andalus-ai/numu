@@ -212,3 +212,18 @@ M0 is complete only when the remaining checklist is evidenced and the source-to-
 - Do not mass-replace capability exception types.
 - Do not change payment/settlement retry behavior.
 - Do not claim that all repositories conform to one response format.
+
+
+### 3.8 Numou Core Event REST adapter and application middleware (additional inspection)
+
+Additional Core source inspection covered:
+
+- `core/event/event-adapter-rest-quarkus/.../OperatorInputExceptionMapper.java`
+- `.../SecurityExceptionMapper.java`
+- Foundation `ErrorHandlingCommandMiddleware` and `ErrorHandlingQueryMiddleware`
+
+The Event REST adapter has separate local response records and maps invalid input and security exceptions to safe, generic messages. This is safer than echoing exception messages, but it creates another response schema/code vocabulary outside Foundation and Security. It does not use the shared Foundation `ErrorResponse` or Security's Problem Details model.
+
+The Foundation command/query error middleware currently applies a configurable exception transformation function (identity by default). It does not itself classify failures into stable error descriptors or normalize transport responses. The class names therefore should not be interpreted as proof that a unified error contract is already implemented end-to-end.
+
+These additional paths reinforce that Numou Core has multiple safe-but-incompatible and unsafe error boundary implementations. The next audit must trace their consumers and runtime registration before choosing a single adapter contract.
