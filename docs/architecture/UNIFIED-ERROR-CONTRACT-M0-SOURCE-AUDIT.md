@@ -287,3 +287,61 @@ Support's tree includes a ticket concurrency exception and a persistence outbox 
 ## 9. Updated M0 exit status
 
 M0 remains **in progress**. The second pass adds representative evidence but does not close the required exhaustive inventory. In particular, Maven dependency graphs, all error producers/consumers, workflow/event contracts, runtime mapper priority/registration, the full Finance payment/accounting surface, Customer/Workforce repository state, and Andalus licensing remain open.
+
+
+## 10. Third pass — Maven ownership and Andalus reuse gate (2026-12-20)
+
+This pass inspected representative parent/module POMs in Numou Core, Security, Identity, Finance, Survey and Feedback, plus Andalus build and error module metadata. This is static POM inspection only; no Maven effective-POM, dependency:tree, clean build, artifact download or package publication was executed.
+
+### 10.1 Numou shared contract location is structurally viable
+
+- Numou Core's `core/pom.xml` aggregates the technical platform modules and manages Foundation artifacts.
+- `core/foundation/pom.xml` explicitly describes the Foundation dependency direction as Adapter → Application → Domain → Kernel.
+- `numou-foundation-application` depends on `numou-foundation` and Mutiny, with no direct Quarkus/JAX-RS dependency in its inspected POM. This is the strongest current location for the framework-neutral contract, subject to module-level source and dependency checks.
+- `numou-foundation-adapter` depends on Foundation Application and declares Jakarta REST/CDI APIs as provided. It also currently declares Quarkus Hibernate Reactive Panache and Arc as provided; determine whether these are actually required by the adapter sources before any dependency cleanup.
+
+This supports the provisional ownership direction but does not prove every consumer can depend on the contract without cycles or version conflicts. The Maven reactor and dependency graph still need execution-based verification.
+
+### 10.2 Extracted capabilities consume Foundation directly
+
+- Security Application already depends on `numou-foundation-application`; Security Adapter depends on `numou-foundation-adapter` and Security Application.
+- Identity Adapter consumes Identity Application and Security SPI, but the inspected adapter POM did not directly declare Foundation Adapter. It separately imports Quarkus 4.0.2 and owns its REST mappers.
+- Finance Accounting Domain depends on `numou-foundation`; Accounting Application depends on `numou-foundation-application`; Accounting Adapter depends on `numou-foundation-adapter`.
+- Split capability roots use the published Numou parent and Numou Core BOM/repository arrangement. The actual resolved artifact versions and transitive dependency graph were not obtained.
+
+The next contract design should be placed at the lowest suitable existing Foundation layer and consumed through explicit dependencies; avoid making a new Quarkus adapter mandatory for pure domain/application modules.
+
+### 10.3 Quarkus and Java version observations
+
+The inspected Numou shared parent sets Java compiler release 21 and Quarkus platform 4.0.2. Core also manages Quarkus 4.0.2. Survey overrides Quarkus 4.0.1 in its root POM while Feedback uses 4.0.2. This version drift is relevant to adapter integration tests and must be normalized or explicitly justified, but it does not alter the framework-neutral contract design.
+
+The Andalus error SPI inherits a parent build that sets `maven.compiler.release=25`; its own module POM also sets source/target 25. A direct artifact built with that target is not bytecode-compatible with Numou's Java 21 baseline. Even if the API is technically small and Jakarta REST is provided-scope, direct reuse is blocked unless Andalus publishes a Java-21-compatible artifact/variant or the platform baseline is deliberately raised.
+
+### 10.4 Andalus licensing — material correction and unresolved file-level conflict
+
+The repository root `LICENSE.md` states Apache License 2.0. However, the inspected `andalus-error-spi` source files `ErrorCode.java` and `ErrorResponse.java` each carry explicit PolyForm Noncommercial License 1.0.0 headers, including a commercial-use restriction. The module POM itself does not declare a license override or clarify the scope of those file headers.
+
+Therefore, do **not** conclude that the error SPI is Apache-licensed merely because the repository root LICENSE.md is Apache 2.0. The source-level notices create a material license ambiguity/restriction that must be resolved by the rights holder or qualified legal review before copying, adapting, redistributing or depending on this code for commercial Numou use. A clean-room implementation against a separately approved contract may be an alternative, but it should not copy the restricted implementation.
+
+The Andalus `andalus-common` tree also contains a separate legacy `ErrorCode` class with a different `WYN-CORE-...` code convention, while `andalus-error-spi` has a fixed enum and `CORE_001`-style identifiers. This is evidence of competing/legacy Andalus error vocabularies; their active consumers and source licensing must be separately audited.
+
+### 10.5 Updated reuse decision
+
+| Candidate | Current decision | Blocking evidence |
+|---|---|---|
+| Numou Foundation Application | Preferred owner for framework-neutral Numou contract | Complete dependency/consumer trace and API compatibility plan still required |
+| Numou Foundation Adapter | Preferred home for optional REST/JAX-RS mapping integration | Reconcile existing Foundation and Security response implementations; verify adapter dependencies |
+| Security Problem pipeline | Reuse design lessons; do not make Security the owner | Public-safe message policy and endpoint-specific disclosure rules need formalization |
+| Andalus error SPI artifact | **Do not depend on or copy at present** | Per-file PolyForm Noncommercial headers conflict with repository Apache LICENSE.md; Java 25 target conflicts with Numou Java 21 baseline; active artifact/public API status not verified |
+| Andalus common legacy ErrorCode | **Do not depend on or copy at present** | Different code vocabulary, unclear active status, dependency graph and source-level licensing not yet established |
+
+### 10.6 Remaining M0 verification
+
+- [ ] Resolve per-file Andalus licensing with rights holder/legal review; inspect all files that would be reused, not just the module POM or repository LICENSE.
+- [ ] Confirm published Andalus artifact coordinates/version/repository and actual bytecode target, or explicitly rule out direct reuse.
+- [ ] Run effective-POM and dependency:tree for Core Foundation, Security, Identity, Finance Accounting, Survey and Feedback in clean environments.
+- [ ] Trace all consumers and CDI/JAX-RS mapper priority/registration in each deployable runtime.
+- [ ] Complete Finance Payment/Wallet/Billing/Treasury error and retry audit.
+- [ ] Complete all code catalogs, workflow/event failure contracts, and empty/inaccessible repository follow-up.
+
+M0 remains open. No implementation module, runtime behavior, dependency or license change is authorized by this audit report.
