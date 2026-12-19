@@ -345,3 +345,33 @@ The Andalus `andalus-common` tree also contains a separate legacy `ErrorCode` cl
 - [ ] Complete all code catalogs, workflow/event failure contracts, and empty/inaccessible repository follow-up.
 
 M0 remains open. No implementation module, runtime behavior, dependency or license change is authorized by this audit report.
+
+
+## 11. Fourth pass — Finance public-boundary inspection (2026-12-20)
+
+A deeper Finance pass inspected the Payment REST resource, Accounting Journal Entry REST resource, Accounting rule exception, Wallet domain/application exceptions, Currency mappers and Syirkah mapper.
+
+### 11.1 Payment REST has a high-priority disclosure defect
+
+The inspected `payment/numou-payment-rest/.../PaymentResource.java` catches broad `Exception` in payment creation and webhook handling, then includes `e.getMessage()` in the public 500 response. The payment-creation validation catch also returns the raw `IllegalArgumentException.getMessage()`. This can expose provider/internal failure details. The mapper is implemented inline in the resource as an `ErrorResponse(errorCode,message)`, not through a shared mapper. The webhook response path has another local vocabulary (`INVALID_SIGNATURE`, `WEBHOOK_ERROR`).
+
+This is a P0 fix candidate, but do not patch it in the audit-only milestone: first establish which PaymentResource implementation is the supported production boundary, its current consumers, whether the gateway exception message can contain provider payload/credentials, and what stable error semantics exist in the payment service. A future fix should log the original cause with a correlation ID, return a safe generic public message for unexpected failures, and preserve deliberate 4xx business classifications.
+
+### 11.2 Accounting REST relies on propagated command failures
+
+The inspected Accounting `JournalEntryResource` dispatches CQRS commands and maps successful results to `Response`; it does not locally catch or translate failures. The Core Finance tree did not reveal an Accounting-specific `ExceptionMapper` by path name. This is not proof that there is no global mapper in the runtime composition; inspect the actual deployable Quarkus runtime and provider registration before concluding that exceptions leak or are handled generically.
+
+Accounting `RuleViolationException` carries a typed `ruleCode`, but also concatenates the rule code and message into the exception message. It is an application-layer RuntimeException rather than a shared Foundation domain exception. Wallet `InsufficientFundsException` extends Foundation `BusinessRuleViolation`; `InvalidSignatureException` also extends BusinessRuleViolation despite documenting an HTTP 401 semantic. These examples show that HTTP status cannot be inferred from the Java exception superclass alone. The contract needs explicit stable error identity/classification and adapter-specific mapping.
+
+### 11.3 Currency and Syirkah confirmation
+
+Currency's `BusinessExceptionMapper` returns `e.getMessage()` directly as `error`; its validation mapper exposes property paths and validator messages. Syirkah's mapper uses a random UUID reference for unexpected errors instead of the existing shared `CorrelationContext`, and passes `t.getMessage()` through for all non-500 statuses. Its BusinessRuleViolation classification uses message substring matching to choose 409 vs 422. The existing unit test verifies only status classification.
+
+### 11.4 Finance-specific priority and boundaries
+
+- **P0:** Payment creation/webhook unexpected failure response includes raw exception messages; Currency business mapper and Syirkah non-500 responses can expose raw exception messages.
+- **P1:** Payment has inline response contracts; Accounting command failures need runtime mapper/registration verification; Wallet signature failure's exception type does not express its documented 401 semantics without a code-aware adapter.
+- **P1:** Accounting rule code is embedded in the exception message; promote it to structured stable identity only after catalog ownership and compatibility inventory.
+- **P1:** Syirkah uses a generated reference instead of the shared correlation context; update only after verifying tenant/request context propagation and correlation filter setup.
+
+Financial safety rule: no change to Payment, Wallet or Accounting retry/settlement/posting behavior is included or implied by this audit. Error response cleanup must not accidentally reclassify an operation as safe to retry or alter idempotency/commit semantics.
