@@ -182,3 +182,19 @@ The next implementation milestone should begin only after this audit establishes
 8. M7: enforce catalog and compatibility gates in CI.
 
 No capability is considered migrated until its code, tests, API/event behavior, documentation, consumers and independent CI have been verified.
+
+
+## 3.4 Numou source audit — first representative pass (2026-12-19)
+
+The first representative source pass confirms that the current canonicalization decision must start from existing Numou Foundation code, not a new error module. Evidence and limitations are recorded in [UNIFIED-ERROR-CONTRACT-M0-SOURCE-AUDIT.md](UNIFIED-ERROR-CONTRACT-M0-SOURCE-AUDIT.md).
+
+Key findings:
+
+- Foundation Application already provides `ApplicationError`, `ApplicationErrors` and `ApplicationErrorException`; Foundation Domain provides `DomainException`, `BusinessRuleViolation` and `InvalidStateException`; Foundation Adapter provides `ErrorResponse` and `BaseApplicationErrorExceptionMapper`.
+- These types are not yet a sufficient unified contract: the shared error contains only code/message, the generic factory can expose a raw throwable message, and the base mapper uses string-suffix heuristics that do not correctly classify all existing generic codes (for example `NOT_FOUND`). The response is documented as RFC 7807 but is currently an `application/json` record with a non-Problem-Details shape.
+- Numou Security already has a more complete RFC 7807-style path (`Problem`, `ProblemMapper`, `ProblemResponses`, `ApiExceptionMapper`) with a correlation ID and a generic fallback for unknown failures. It is a candidate implementation to reconcile with Foundation, not a reason to make Security the ecosystem owner.
+- Identity has separate exception mappers and response records. Its mapper recognizes only a small hard-coded set of codes, defaults unknown codes to 400, and its authorization mapper classifies based on message text and returns the exception message.
+- Finance and Commerce contain capability-local error constants and exceptions. The inspected examples include subscription/offering error constants, accounting rule violations, Syirkah REST mapping and a currency BusinessException mapper. Their public mapping and message-safety policies are inconsistent.
+- Reliability already owns a separate retry classification and backoff policy. Error identity and retry execution policy must be related by contract, but must not be collapsed into a single retryable boolean on an error descriptor.
+
+This pass is representative, not exhaustive. It does not establish every consumer, all REST/event/workflow paths, all capability catalogs, Maven dependency convergence, CI compatibility, or Andalus licensing status. Do not start M1 implementation until the remaining audit rows in the source-audit document are closed.
