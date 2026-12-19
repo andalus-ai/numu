@@ -85,3 +85,21 @@ Read [Numou ecosystem vision and engineering guardrails](docs/ECOSYSTEM_VISION_A
 - The caller must use a tenant-qualified inbox event key and a claim token returned by the shared inbox lease contract.
 - The JDBC adapter never commits, rolls back, closes, or acquires a connection. A false completion result requires rolling back the caller's domain transaction.
 - Lease acquisition remains a separate operation; the guarantee covers domain mutation and inbox completion, not arrival/claim plus processing as one long transaction.
+
+## Unified error contract and capability catalogs
+
+Read [Unified Error Contract and Capability Catalog Architecture](docs/architecture/UNIFIED-ERROR-CONTRACT.md) before changing error handling, exception types, error codes, API error responses, event failure envelopes, retry behavior, or error documentation.
+
+- **Preserve ownership boundaries.** Numou Foundation owns the Numou-wide, framework-neutral error contract and platform-level error taxonomy. Each business capability owns its domain error semantics and catalog. Andalus may provide neutral technical error infrastructure through a compatible, supported integration; it must not own Numou business error codes or acquire Numou domain dependencies.
+- **Do not create a second registry casually.** Inspect existing exception, error-code, response, mapper, validation, and retry implementations in the target repository and its consumers before adding or moving modules. Record duplicates and choose one canonical owner per responsibility.
+- **Keep identifiers stable.** Once published outside a private implementation, an error code is an API contract. Never reuse a code or silently change its meaning. Deprecate codes with a documented replacement and compatibility window.
+- **Keep semantics transport-neutral.** Domain errors must not depend on HTTP status, Jakarta REST, Quarkus, messaging frameworks, or provider SDKs. Map domain/platform errors to HTTP, event, workflow, CLI and SDK representations at adapters.
+- **Use capability-owned catalogs.** Catalogs register through an extensible contract; adding a capability must not require editing a central enum. Validate global uniqueness, ownership, metadata completeness and compatibility in CI.
+- **Do not collapse causes.** Translate infrastructure/provider exceptions at adapter boundaries while preserving the stable public classification and safe diagnostic cause. Do not turn known downstream errors into generic internal errors without an explicit reason.
+- **Protect information.** Never expose stack traces, SQL, provider payloads, credentials, tokens, internal exception messages or sensitive rejected values in public responses. Unexpected failures receive a safe public message and an internal correlation reference.
+- **Treat retries as policy.** Do not infer safe retry solely from a boolean. Consider idempotency, operation state, retry-after, attempt limits, backoff and terminal conditions. Financial side effects must never be repeated without the owning capability's idempotency guarantees.
+- **Propagate context.** Preserve correlation/trace identifiers and tenant/actor context where authorized across REST, events, workflow and service boundaries. Do not use high-cardinality or sensitive identifiers as metric labels.
+- **Keep localization separate from identity.** Error codes and machine-readable metadata are locale-independent. Human-readable messages are localizable presentation data and must not be parsed by clients.
+- **Respect licensing and dependency policy.** Do not add an Andalus error artifact to Numou until its license, version, dependency graph, compatibility and commercial redistribution rights have been reviewed and approved.
+- **Verify each repository independently.** A shared contract adoption requires module-level tests, adapter contract tests, catalog collision checks, compatibility checks and clean builds in each affected repository. Do not claim ecosystem-wide migration from a Core-only change.
+
