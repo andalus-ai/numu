@@ -227,3 +227,63 @@ The Event REST adapter has separate local response records and maps invalid inpu
 The Foundation command/query error middleware currently applies a configurable exception transformation function (identity by default). It does not itself classify failures into stable error descriptors or normalize transport responses. The class names therefore should not be interpreted as proof that a unified error contract is already implemented end-to-end.
 
 These additional paths reinforce that Numou Core has multiple safe-but-incompatible and unsafe error boundary implementations. The next audit must trace their consumers and runtime registration before choosing a single adapter contract.
+
+
+## 8. Second representative pass — split capability boundaries (2026-12-20)
+
+This pass expanded recursive-tree inventory and source inspection across Security, Identity, Finance, Commerce, Logistics, Support, Notification, Survey and Feedback. It remains a representative source audit, not a complete producer/consumer or runtime-registration trace.
+
+### 8.1 Repository inventory observations
+
+- `numou-security`, `numou-identity`, `numou-finance`, `numou-commerce`, `numou-logistics`, `numou-support`, `numou-notification`, `numou-survey` and `numou-feedback` have readable Git trees on their `main` branch in this pass.
+- `numou-customer` returned GitHub 409 (empty Git repository); it is not evidence of a migrated Customer/CRM implementation.
+- `numou-workforce` tree retrieval failed with an unknown connector error; no completeness claim is made for Workforce.
+- Logistics' current tree is small (107 entries) and its current visible source tree did not surface named error mappers or error catalogs. This is only a tree-path observation, not proof of no exception handling.
+
+### 8.2 Security — more specific risks
+
+The inspected `ProblemMapper.defaults()` is better than a raw generic mapper for unknown failures, but it registers `NullPointerException` as a 400 client error with “A required value is missing.” That risks misclassifying server defects as caller input errors. The mapper also passes messages from `DomainException`, `InvalidStateException` and `BusinessRuleViolation` through a PII redactor. Redaction/bounding does not prove a message is safe to publish; domain messages should be explicitly public-safe or translated through approved message keys.
+
+The `ApiExceptionMapper` maps any `WebApplicationException` to a synthetic `http-{status}` code and a generic detail, preserving status. This is a reasonable transport fallback, but those synthetic codes should remain adapter-local rather than enter the global business catalog. Review whether copying arbitrary response status/headers from nested WebApplicationExceptions is intended and safe.
+
+### 8.3 Finance — validation response leakage
+
+The Currency `ValidationExceptionMapper` returns constraint property paths and validator messages directly. Constraint messages may be user-facing, but can also reveal internal field names or implementation detail; this needs a deliberately defined public validation-violation schema and allow-listed fields/messages. Its response is a different shape from the Currency `BusinessExceptionMapper`.
+
+The Syirkah mapper has a status-classifier test, which is useful, but tests status only; it does not assert response schema, correlation propagation, sensitive-message behavior or mapper priority/registration. This is a test-coverage gap, not proof that the implementation is broken in every runtime.
+
+### 8.4 Commerce and Notification — duplicated retry mechanisms
+
+Commerce Omnichannel and Notification each own bounded exponential backoff implementations. Omnichannel's policy derives stable deterministic jitter from the tenant/provider/event identity and attempt count; Notification uses random jitter. These are different operational choices, not necessarily duplicates: event replay determinism may be useful in one path while randomized load spreading may be preferable in another. Before consolidating, inspect persistence/lease semantics, max-attempt ownership, idempotency keys and tests. Neither retry policy should be converted into an error catalog property.
+
+### 8.5 Survey and Feedback — concrete cross-repository contract drift
+
+Survey defines a domain-owned `ErrorCode` enum with `NOT_FOUND`, `INVALID_STATE`, `VALIDATION_FAILED`, `LIMIT_EXCEEDED`, `CONFLICT`, `FORBIDDEN` and `TIME_LIMIT_EXCEEDED`. Survey's REST mapper maps validation to HTTP 400 and returns `{code,message,details}`, including `exception.getMessage()` and details.
+
+Feedback imports Survey's domain exception and enum but maps the same codes differently:
+
+- `VALIDATION_FAILED` maps to 422 rather than Survey's 400.
+- Feedback's public domain mapper emits only a lower-case `error` field and deliberately omits exception detail.
+- Feedback's public input mapper emits only `error=invalid_request`.
+- The runtime invitation mapper creates a third response shape (`{code,message}`) with explicit safe messages, `Cache-Control: no-store`, rate-limit `Retry-After`, and a generic logged 500 fallback.
+
+This difference may be intentional because public invitation endpoints need stricter anti-enumeration behavior. The architecture must therefore distinguish a shared error identity from endpoint-specific disclosure policy and HTTP presentation. Do not force every endpoint to return the same detail fields or reveal resource existence. A shared contract should allow a public-safe projection/redaction policy per boundary while retaining stable machine identity where disclosure is appropriate.
+
+The Survey enum currently uses generic names rather than globally namespaced capability codes. This may be acceptable as an internal enum, but a public cross-service contract needs a namespaced stable code and versioned compatibility rules.
+
+### 8.6 Support and Notification — isolated local exceptions
+
+Support's tree includes a ticket concurrency exception and a persistence outbox retry policy. Notification includes an unauthenticated REST mapper, a delivery retry policy and an idempotency conflict exception. These are signals of capability-local failure behavior, but their public mapping and complete producer/consumer paths have not yet been fetched in this pass.
+
+### 8.7 Revised target principles from pass 2
+
+1. Shared error identity must be separate from disclosure policy. Public invitation, authentication and other anti-enumeration endpoints may intentionally collapse or suppress distinctions.
+2. A shared adapter should support safe endpoint-specific projections; do not standardize by forcing exception messages or details into every response.
+3. Generic programming defects such as unexpected null dereferences must not be routinely translated into client 400 responses.
+4. Validation violations need a stable, allow-listed schema; do not expose arbitrary property paths or validator messages by default.
+5. Retry implementations require an operational audit before deduplication. Similar algorithms do not imply identical lease, attempt, replay or idempotency semantics.
+6. Empty or inaccessible repositories are explicit audit blockers, not evidence of completed migration or absence of error handling.
+
+## 9. Updated M0 exit status
+
+M0 remains **in progress**. The second pass adds representative evidence but does not close the required exhaustive inventory. In particular, Maven dependency graphs, all error producers/consumers, workflow/event contracts, runtime mapper priority/registration, the full Finance payment/accounting surface, Customer/Workforce repository state, and Andalus licensing remain open.
