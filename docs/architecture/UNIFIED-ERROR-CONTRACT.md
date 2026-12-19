@@ -198,3 +198,12 @@ Key findings:
 - Reliability already owns a separate retry classification and backoff policy. Error identity and retry execution policy must be related by contract, but must not be collapsed into a single retryable boolean on an error descriptor.
 
 This pass is representative, not exhaustive. It does not establish every consumer, all REST/event/workflow paths, all capability catalogs, Maven dependency convergence, CI compatibility, or Andalus licensing status. Do not start M1 implementation until the remaining audit rows in the source-audit document are closed.
+
+
+## 3.5 Second representative audit pass — split capability boundaries
+
+The second pass inspected additional Security, Identity, Finance, Commerce, Notification, Survey and Feedback source paths. The detailed evidence is in [UNIFIED-ERROR-CONTRACT-M0-SOURCE-AUDIT.md](UNIFIED-ERROR-CONTRACT-M0-SOURCE-AUDIT.md).
+
+Important design refinement: a shared error identity must be separate from public disclosure policy. Survey and Feedback consume the same Survey domain error enum but intentionally expose different HTTP statuses and response details. Public invitation and anti-enumeration boundaries may need to collapse distinctions or suppress detail while preserving internal identity and correlation. Do not force one public response shape onto every endpoint.
+
+Other findings include Security classifying NullPointerException as a client 400, Currency exposing raw validation property paths/messages, and separate Commerce/Notification backoff implementations with different jitter semantics. These require targeted fixes or further operational analysis; they do not justify blanket mapper replacement or retry-policy consolidation.
