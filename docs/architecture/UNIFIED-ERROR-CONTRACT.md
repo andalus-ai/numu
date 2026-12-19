@@ -216,3 +216,8 @@ Static POM inspection confirms that Foundation Application is structurally the b
 A significant Andalus integration blocker is now confirmed: the repository root `LICENSE.md` states Apache-2.0, but the inspected `andalus-error-spi` source files carry explicit PolyForm Noncommercial headers. The error module also targets Java 25, while Numou's shared parent targets Java 21. Do not consume or copy this artifact until the file-level licensing conflict and Java compatibility are resolved. The audit report records the exact evidence.
 
 The split repositories also show Quarkus patch-version drift (for example Survey 4.0.1 versus the shared Numou parent/Feedback 4.0.2). This is an integration verification concern, not a reason to couple the error contract to Quarkus.
+
+
+## 3.7 Finance boundary finding — payment error disclosure
+
+A deeper Payment REST source inspection found broad exception catches in payment creation and webhook handling that return the raw exception message in public 500 responses; validation exceptions are also returned verbatim. Treat this as a P0 security/privacy remediation candidate. Confirm the supported runtime boundary and provider exception contents before patching. The remediation must preserve payment idempotency and must not alter retry, capture, refund, settlement or reconciliation behavior.
