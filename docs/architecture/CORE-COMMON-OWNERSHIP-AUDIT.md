@@ -50,7 +50,7 @@ Until Developer Platform has a real, reconciled reactor, retain the module at it
 | `common/bom` | Included by common reactor | No independent ownership; only manages Analytics and Communication artifacts | Remove after those artifacts have authoritative BOM ownership and consumers are migrated |
 | `common/numou-communication` | Included by common reactor | Communication capability | A repository named `numou-communication` exists, but destination tree/build acceptance was not verifiable; do not delete source yet |
 | `common/quantity` | Not included by common reactor; has its own nested reactor and BOM | Neutral measurement/quantity capability | A repository named `numou-quantity` exists, but destination tree/build acceptance was not verifiable; do not delete source yet |
-| `common/scheduling` | Not included by common reactor; has its own nested reactor and BOM | Workforce-owned scheduling capability | Reconcile with `numou-workforce`; its current tree did not show a scheduling module |
+| `common/scheduling` | Not included by common reactor; has its own nested reactor and BOM | Independent, resource-agnostic Scheduling capability | Preserve in current source; Workforce is a consumer/constraint provider, not the owner. No dedicated destination repository was found; see M6 reconciliation |
 
 ## Important build facts
 
@@ -94,7 +94,7 @@ The target is logical ownership, not a mandate to create a Maven module for ever
 2. **M3 — Agent Integration disposition:** preserve and repair the orphaned child build; stage it for later Developer Platform relocation.
 3. **M4 — Developer Platform reactor reconciliation:** repair the stale workflow, establish the actual aggregator and reconcile API Catalog/Agent Integration ownership and dependencies.
 4. **M5 — Quantity and Communication reconciliation:** compare source files, public artifacts, BOM entries, migrations and consumers against destinations. Delete source copies only after destination build and consumer migration are verified.
-5. **M6 — Scheduling transfer:** move scheduling ownership into Workforce, establish an independent build and migrate consumers before removing the Common copy.
+5. **M6 — Scheduling ownership reconciliation:** correct the old Workforce ownership assumption. Keep Scheduling as an independent resource-agnostic capability; do not move it into Workforce. Establish a dedicated destination, durable persistence, independent CI/publication and consumer migration before removing the Common source.
 6. **M7 — Analytics extraction:** decide the canonical Analytics repository and contract; remove Analytics from Common only after its destination and consumers are accepted.
 7. **M8 — Remove Common reactor:** when no owned modules remain, delete `common/pom.xml`, `common/bom`, and empty scaffolding.
 
@@ -134,3 +134,8 @@ The former `.github/workflows/developer-platform.yml` attempted to install `core
 **Decision:** remove the stale workflow and do not create an empty aggregator. Developer Platform CI will be introduced alongside its first real local module. Cache, Identity, Document Storage and other external capabilities must be built/tested in their owning repositories and consumed through versioned contracts.
 
 Ownership boundaries and the M5l read-only reconciliation constraints are recorded in [Developer Platform Ownership and Build Boundary](DEVELOPER-PLATFORM-OWNERSHIP.md). Agent Integration remains temporarily staged under `common/agent-integration`; physical relocation waits until this repository has a real owning module, GAV/dependency plan, source/test parity and clean independent build.
+
+
+## M6 — Scheduling ownership correction (2026-12-20)
+
+The earlier roadmap incorrectly directed Scheduling into Workforce. Live Workforce `AGENTS.md`, README and capability matrix explicitly reserve generic Scheduling ownership outside Workforce; Workforce is a consumer and may contribute workforce-specific constraints. The source is a standalone five-module nested reactor (BOM, Domain, SPI, Application, Adapter), with 35 Java files and two visible test classes. Its current adapter is in-memory; no durable persistence, dedicated CI, published artifact or verified clean independent build was established. No dedicated `numou-scheduling` destination repository surfaced in the organization repository search. **Decision: preserve `common/scheduling`, do not transfer it to Workforce, and plan a dedicated Scheduling capability destination.** See [Scheduling Ownership Reconciliation — M6](SCHEDULING-OWNERSHIP-RECONCILIATION-M6.md).
