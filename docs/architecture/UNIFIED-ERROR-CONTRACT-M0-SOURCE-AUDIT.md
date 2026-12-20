@@ -431,3 +431,66 @@ Implications:
 - [ ] Continue complete Finance error-code producer/consumer and operation-state inventory before authorizing M1 implementation.
 
 M0 remains **in progress**. This pass confirms Payment's unsafe public error boundary and identifies a Quarkus version override; it does not prove Accounting mapper absence or its final HTTP behavior. No runtime source, payment retry, settlement, journal posting or dependency was changed in this audit pass.
+## 13. Sixth pass — Finance producer, payment diagnostic propagation and Accounting failure semantics (2026-12-20)
+
+This pass follows the source-level call paths one step beyond the REST resource. It uses the current `andalus-ai/numou-finance` default branch. No runtime source was modified and no tests/builds were run.
+
+### 13.1 Accounting command bus wiring is present; failure identity is the gap
+
+Confirmed in `accounting/numou-accounting-adapter/.../AccountingServiceProducer.java`:
+- A CDI `@Produces @ApplicationScoped` method constructs `DefaultCommandBus`.
+- It registers `PostJournalEntryCommand`, `ApproveJournalEntryCommand`, `ReverseJournalEntryCommand` and `CreateAccountCommand` handlers.
+- The handlers are explicitly instantiated with application services/repositories; they do not need to be CDI-discovered individually for this registration path.
+- The earlier concern that the command bus might simply have no runtime registration is therefore resolved for these four command types.
+
+Remaining findings:
+- `ApproveJournalEntryHandler` emits `IllegalArgumentException("Journal entry not found")` when the target is absent, and delegates state validation to `JournalEntry.approve(...)`. These are Java exception types/messages, not stable capability-owned error identities.
+- `DefaultCommandBus` emits `IllegalArgumentException("No handler registered for command: " + command.getClass().getName())` when a command has no registered handler. If this reaches a REST boundary, it can be mistaken for client validation despite being a server wiring defect.
+- The Accounting adapter's resource returns failed `Uni` values from the bus directly. No concrete Finance-wide or Accounting-specific JAX-RS `ExceptionMapper` appears in the inspected Finance source tree; the Foundation base mapper is abstract. This is strong source-tree evidence of no local concrete mapper in the inspected repository, not proof about externally supplied runtime extensions or Quarkus defaults.
+- The `AccountingServiceProducer` does not register a `PostJournalEntryCommand`-adjacent command for every command class declared in the application API; this pass only confirmed the four explicit registrations and did not classify all other commands as reachable from this resource.
+
+Decision:
+- Keep the command bus wiring; do not replace it as part of error unification.
+- Introduce typed error identity at the application/domain boundary, not by parsing exception messages in REST.
+- Treat missing handler as internal configuration/programming failure (5xx), not a 4xx input error.
+- Map typed not-found, state-transition, and business-rule failures explicitly while keeping unexpected exceptions generic and private.
+
+### 13.2 Payment gateway diagnostics flow into persisted entity and public DTO
+
+Confirmed source flow:
+1. `MidtransGatewayProvider` and `XenditGatewayProvider` catch broad exceptions in create/status/cancel/refund paths and create `GatewayResponse` with `errorCode("INTERNAL_ERROR")` plus `errorMessage("... " + e.getMessage())`.
+2. `AbstractPaymentMethodProcessor.convertToMethodResult` copies `GatewayResponse.errorMessage/errorCode` into `PaymentMethodResult`.
+3. `PaymentService.updatePaymentFromResult` copies a failed result's `errorMessage` into `payment.notes`.
+4. `PaymentResponse.fromEntity` maps `payment.notes` to the public DTO's `notes` field.
+5. `PaymentResource.createPayment` returns that DTO on its success path; other API reads also return `PaymentResponse.fromEntity`.
+
+This means the disclosure risk is not limited to the broad `catch (Exception)` response path. A gateway/provider exception may be persisted as payment notes and later returned through ordinary payment read endpoints. Provider HTTP error-body messages are also copied from gateway response bodies in some failure paths, so treating all gateway error text as safe is not justified.
+
+Required remediation design (not implemented in this audit):
+- Split public-safe failure identity/message from restricted provider diagnostics at the gateway boundary.
+- Persist a safe status/code and a separately protected diagnostic reference or restricted diagnostic record; never persist raw provider exception text in a customer-visible notes field.
+- Keep customer-authored payment notes distinct from machine-generated provider diagnostics.
+- Redact secrets/PII in internal logs and avoid logging raw payloads or credentials.
+- Add tests asserting provider sentinel text is absent from create responses and subsequent GET payment responses, while safe status/code remains available to authorized operators.
+- Do not erase gateway decline semantics or turn an unknown outcome into a definite failure. A transport exception after a provider accepted a payment must remain reconcilable and must not automatically authorize replay.
+
+### 13.3 Revised Finance runtime matrix
+
+| Area | Confirmed source behavior | Error-contract consequence |
+|---|---|---|
+| Accounting command bus | CDI producer registers four handlers | Wiring exists; stable typed failure identity and HTTP mapping remain open |
+| Accounting missing handler | Failed Uni with IllegalArgumentException containing Java class name | Classify as internal configuration failure, not user validation |
+| Payment gateway adapters | Broad catches embed exception message in GatewayResponse | Provider diagnostics must remain internal |
+| Payment application | Failed gateway message copied to Payment.notes | Diagnostic data enters persistent business entity |
+| Payment API DTO | PaymentResponse exposes Payment.notes | Persisted provider detail can leak through ordinary read endpoints |
+
+### 13.4 Updated M0 exit criteria
+
+- [ ] Verify all Accounting command/query routes and handler registrations, including unregistered command types and CDI integration tests.
+- [ ] Inspect all payment response DTOs and read endpoints for propagation of notes, provider messages, raw metadata, or other diagnostic fields.
+- [ ] Inspect gateway HTTP clients and error-body parsing for credential/token/PII exposure; define a restricted diagnostic boundary.
+- [ ] Verify payment transaction reconciliation and idempotency after provider timeouts/ambiguous failures before any remediation changes persistence or retry behavior.
+- [ ] Design typed Accounting failure identities and concrete HTTP mapper registration with explicit 4xx/5xx semantics.
+- [ ] Run effective-POM and dependency convergence checks for Payment's Quarkus 3.15.1 override after the runtime baseline is agreed.
+
+M0 remains **in progress**. This pass resolves the Accounting command-bus registration uncertainty and confirms a persisted-to-public Payment diagnostic path. No production code, data model, payment retry, refund, settlement or journal-posting behavior was changed.
