@@ -103,3 +103,13 @@ Read [Unified Error Contract and Capability Catalog Architecture](docs/architect
 - **Respect licensing and dependency policy.** Do not add an Andalus error artifact to Numou until its license, version, dependency graph, compatibility and commercial redistribution rights have been reviewed and approved.
 - **Verify each repository independently.** A shared contract adoption requires module-level tests, adapter contract tests, catalog collision checks, compatibility checks and clean builds in each affected repository. Do not claim ecosystem-wide migration from a Core-only change.
 
+
+
+## Analytics extraction and ownership guardrail
+
+- Treat Analytics as a business capability, not a generic Common/Foundation utility.
+- The current `common/analytics` source is a small dashboard/KPI/report-definition domain module, not proof of a complete analytics execution platform.
+- Do not create placeholder destination repositories or delete/relocate Analytics source based on naming or incomplete code-search results.
+- Before transfer, inventory dashboard/report definitions, metric semantics, query execution, data-source contracts, tenant-scoped access, persistence, events, API compatibility, tests and all consumers.
+- Keep metric/query execution and data ingestion/warehouse concerns behind explicit capability contracts; do not introduce dependencies on a specific BI vendor, database, warehouse or visualization framework into the domain.
+- Require source/test parity, a clean independent Maven build, dedicated CI, published artifacts and verified consumer migration before marking Analytics migrated.
