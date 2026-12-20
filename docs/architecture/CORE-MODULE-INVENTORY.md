@@ -150,3 +150,12 @@ Scheduling is an independent, resource-agnostic capability, not Workforce-owned.
 The current `common/analytics` reactor contains only `numou-analytics/domain`. The domain GAV is `tech.kayys.numou:numou-analytics-domain:0.1.0-SNAPSHOT`, inheriting through `numou-analytics` and depending on `numou-foundation`. Nine production Java source files model Dashboard, KPI and Report definitions/identifiers/value objects; no visible tests, application, SPI, adapter, persistence, API contract or Analytics CI workflow was found. The Common reactor includes Analytics and the Common BOM manages its domain artifact.
 
 No `numou-analytics` destination repository or matching package/GAV consumer was found in the accessible organization searches. This is incomplete search evidence, not proof of no consumers. Analytics is a business capability, not a neutral Common primitive, but the current implementation is not a complete standalone capability. Preserve source/reactor/BOM until a canonical destination, source/test parity, independent CI/build, publication and consumer migration are verified. See [Analytics Ownership Reconciliation — M7](ANALYTICS-OWNERSHIP-RECONCILIATION-M7.md).
+
+
+## 11. December 2026 Common reactor removal readiness — M8
+
+The Common reactor is **not removable**. `common/pom.xml` still includes `bom`, `analytics` and `numou-communication`; the Common BOM manages both `numou-analytics-domain` and `numou-communication-domain`. M7 retained Analytics because no accepted destination or migration evidence exists.
+
+Communication is one domain artifact (`tech.kayys.numou:numou-communication-domain:0.1.0-SNAPSHOT`) with ten production Java files for Message, Notification, Template, identifiers and value objects. No visible tests, application/SPI/adapter/persistence modules or dedicated CI were found. Its destination repository `andalus-ai/numou-communication` exists but has size 0 and no source/build/release evidence. No matching consumer references appeared in scoped code search; absence is not proof of no consumers.
+
+Keep Communication source, Common reactor inclusion and BOM entry unchanged. Do not remove `common/pom.xml` or `common/bom`. The Common removal gate requires every aggregated capability to have an authoritative owner, complete source/test transfer, independent build/CI, published artifacts and verified consumer migration, followed by a fresh full-repository dependency and Maven reactor audit. See [Common Reactor Removal Readiness — M8](COMMON-REACTOR-REMOVAL-READINESS-M8.md).
