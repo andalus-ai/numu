@@ -145,3 +145,19 @@ The recursive tree shows nine production Java source files across identifiers, D
 Organization repository searches for `numou-analytics` and `numou analytics`, plus scoped code searches for the Analytics GAV/package, returned no destination or consumer matches. Search coverage is incomplete and absence is not proof of no consumers. No destination repository, published artifact, independent CI/build or consumer migration was accepted.
 
 **Decision:** Analytics is a business capability, not a neutral Common primitive. Keep the source, its current reactor inclusion and Common BOM entry unchanged for now. Do not create a placeholder destination or delete/relocate source. Establish a canonical Analytics repository only with a concrete module plan, source/test parity, stable public contracts, independent clean build/CI, publication and verified consumer migration. Separate dashboard/KPI/report definition ownership from query execution, semantic metric computation, data ingestion/warehouse concerns and visualization adapters; those responsibilities need explicit contracts and must not be silently bundled into this small domain module. See [Analytics Ownership Reconciliation — M7](ANALYTICS-OWNERSHIP-RECONCILIATION-M7.md).
+
+
+## M8 — Common reactor removal readiness (2026-12-20)
+
+**Decision: Common is not removable.** The live `common/pom.xml` still aggregates `bom`, `analytics` and `numou-communication`. The Common BOM still manages `numou-analytics-domain` and `numou-communication-domain`. Neither capability has an accepted destination or verified consumer migration.
+
+Communication source inventory:
+- `common/numou-communication` is one Maven artifact, `tech.kayys.numou:numou-communication-domain:0.1.0-SNAPSHOT`, inheriting from `numou-common` and depending on `numou-foundation`.
+- The source tree has 22 entries and ten production Java files: Message, Notification, Template, three identifiers and four value objects.
+- No test source files, application/SPI/adapter/persistence modules or Communication-specific CI workflow are visible.
+- The destination repository `andalus-ai/numou-communication` exists but its live GitHub repository metadata reports size 0; it has no source tree, POM, tests, CI or release evidence.
+- Scoped organization code search found no matching artifact/package consumer references. Search/index coverage is incomplete and this is not proof that no consumers exist.
+
+The Communication domain owns message, notification and template concepts, but the current source is only a domain model, not a complete delivery platform. Delivery providers, channel adapters, retries, delivery receipts, template rendering, consent/preferences, tenant isolation, audit and outbox/idempotency behavior require explicit capability/application contracts and tests before extraction.
+
+Analytics remains in Common per M7. Therefore neither removing the Communication module nor deleting the Common BOM/aggregator is safe. The prior roadmap's "M8 — Remove Common reactor" is superseded by this readiness assessment: M8 records blockers and does not perform destructive cleanup. See [Common Reactor Removal Readiness — M8](COMMON-REACTOR-REMOVAL-READINESS-M8.md).

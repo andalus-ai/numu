@@ -113,3 +113,12 @@ Read [Unified Error Contract and Capability Catalog Architecture](docs/architect
 - Before transfer, inventory dashboard/report definitions, metric semantics, query execution, data-source contracts, tenant-scoped access, persistence, events, API compatibility, tests and all consumers.
 - Keep metric/query execution and data ingestion/warehouse concerns behind explicit capability contracts; do not introduce dependencies on a specific BI vendor, database, warehouse or visualization framework into the domain.
 - Require source/test parity, a clean independent Maven build, dedicated CI, published artifacts and verified consumer migration before marking Analytics migrated.
+
+
+## Common reactor removal guardrail
+
+- Do not remove `common/pom.xml` or `common/bom` while any owned module remains aggregated or any managed artifact still relies on their coordinates.
+- A destination repository's existence or name is not evidence of an accepted transfer; inspect its source tree, POMs, tests, CI, releases and consumers.
+- Preserve Communication and Analytics source until source/test parity, independent clean builds, CI, publication, API compatibility and consumer migration are verified.
+- Before deleting Common, enumerate every module and BOM entry, search all accessible consumers, inspect Maven parent/BOM imports and run a full-repository reactor/dependency audit. Record limitations where external/private consumers cannot be inspected.
+- Do not claim Common is removable merely because its contents are business capabilities; migrate and re-home each capability first, then remove only the empty aggregator/scaffolding in a separate reviewed change.
