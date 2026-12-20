@@ -198,3 +198,26 @@ Key findings:
 - Reliability already owns a separate retry classification and backoff policy. Error identity and retry execution policy must be related by contract, but must not be collapsed into a single retryable boolean on an error descriptor.
 
 This pass is representative, not exhaustive. It does not establish every consumer, all REST/event/workflow paths, all capability catalogs, Maven dependency convergence, CI compatibility, or Andalus licensing status. Do not start M1 implementation until the remaining audit rows in the source-audit document are closed.
+
+
+## 3.5 Second representative audit pass — split capability boundaries
+
+The second pass inspected additional Security, Identity, Finance, Commerce, Notification, Survey and Feedback source paths. The detailed evidence is in [UNIFIED-ERROR-CONTRACT-M0-SOURCE-AUDIT.md](UNIFIED-ERROR-CONTRACT-M0-SOURCE-AUDIT.md).
+
+Important design refinement: a shared error identity must be separate from public disclosure policy. Survey and Feedback consume the same Survey domain error enum but intentionally expose different HTTP statuses and response details. Public invitation and anti-enumeration boundaries may need to collapse distinctions or suppress detail while preserving internal identity and correlation. Do not force one public response shape onto every endpoint.
+
+Other findings include Security classifying NullPointerException as a client 400, Currency exposing raw validation property paths/messages, and separate Commerce/Notification backoff implementations with different jitter semantics. These require targeted fixes or further operational analysis; they do not justify blanket mapper replacement or retry-policy consolidation.
+
+
+## 3.6 Third audit pass — Maven and Andalus compatibility gates
+
+Static POM inspection confirms that Foundation Application is structurally the best existing location for the framework-neutral Numou contract: it depends on the Foundation domain artifact and Mutiny, without direct Quarkus or JAX-RS dependencies. Foundation Adapter is the natural optional REST integration layer. This remains provisional until effective-POM and dependency-tree verification is completed.
+
+A significant Andalus integration blocker is now confirmed: the repository root `LICENSE.md` states Apache-2.0, but the inspected `andalus-error-spi` source files carry explicit PolyForm Noncommercial headers. The error module also targets Java 25, while Numou's shared parent targets Java 21. Do not consume or copy this artifact until the file-level licensing conflict and Java compatibility are resolved. The audit report records the exact evidence.
+
+The split repositories also show Quarkus patch-version drift (for example Survey 4.0.1 versus the shared Numou parent/Feedback 4.0.2). This is an integration verification concern, not a reason to couple the error contract to Quarkus.
+
+
+## 3.7 Finance boundary finding — payment error disclosure
+
+A deeper Payment REST source inspection found broad exception catches in payment creation and webhook handling that return the raw exception message in public 500 responses; validation exceptions are also returned verbatim. Treat this as a P0 security/privacy remediation candidate. Confirm the supported runtime boundary and provider exception contents before patching. The remediation must preserve payment idempotency and must not alter retry, capture, refund, settlement or reconciliation behavior.

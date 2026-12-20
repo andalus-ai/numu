@@ -128,6 +128,11 @@ class ApplicationInstallationOutboxManagedWorkerTest {
                     long expectedRevision) {
                 return CompletableFuture.completedFuture(false);
             }
+            @Override public java.util.concurrent.CompletionStage<Boolean> appendTransitionFenced(
+                    ApplicationInstallation installation, ApplicationInstallationTransition transition,
+                    long expectedRevision, UUID eventId, String workerId, UUID leaseToken, Instant now) {
+                return CompletableFuture.completedFuture(false);
+            }
         };
         return new ApplicationInstallationOutboxDispatcher(outbox, installations,
                 (app, version) -> CompletableFuture.completedFuture(Optional.empty()),
