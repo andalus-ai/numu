@@ -375,3 +375,59 @@ Currency's `BusinessExceptionMapper` returns `e.getMessage()` directly as `error
 - **P1:** Syirkah uses a generated reference instead of the shared correlation context; update only after verifying tenant/request context propagation and correlation filter setup.
 
 Financial safety rule: no change to Payment, Wallet or Accounting retry/settlement/posting behavior is included or implied by this audit. Error response cleanup must not accidentally reclassify an operation as safe to retry or alter idempotency/commit semantics.
+
+
+## 12. Fifth pass — deployable Finance runtime boundary trace (2026-12-20)
+
+This pass moved from module-level mapper discovery to the deployable adapter composition. It inspected the current `numou-finance` repository source, including Payment REST/core, Accounting REST adapter/application CQRS, and the corresponding Maven POMs. This is source/POM inspection only; no Quarkus application was launched and no integration test or Maven dependency resolution was executed.
+
+### 12.1 Payment REST is a separate, legacy Quarkus runtime boundary
+
+Observed:
+- `payment/numou-payment-rest` contains the deployable JAX-RS `PaymentResource` and a `@QuarkusTest` integration test class.
+- Its POM directly depends on `numou-payment-core`, `numou-payment-method`, `numou-payment-gateway`, Quarkus REST/Jackson and Arc. It does **not** declare `numou-foundation-adapter` or a shared error adapter dependency.
+- The `payment/pom.xml` imports Quarkus BOM **3.15.1** through a local `quarkus.version` property, while the finance root sets `quarkus.platform.version=4.0.2`. The child payment parent therefore has an explicit Quarkus 3.x override in the current source, not the Quarkus 4.0.2 platform claimed by the finance root. Resolve this version split as a separate runtime-baseline issue before assuming shared adapter compatibility.
+- `PaymentResource.createPayment` catches `IllegalArgumentException` and returns its message as a 400 response; it catches broad `Exception` and returns its message as a 500 response. `handleWebhook` also catches broad `Exception` and returns its message as a 500 response. Logging currently records exception messages, not an explicit shared correlation identifier.
+- The Payment REST test accepts 201, 400 or 500 for create-payment cases and does not assert that exception/provider details are absent from response bodies. The webhook test similarly allows multiple statuses without asserting safe error-body behavior.
+- `PaymentService.createAndProcessPayment` persists a payment and then invokes the selected processor. Processor failures can therefore occur after a payment record is created; the public response must not imply that a failed request is safe to replay without checking persisted payment state and gateway side effects.
+
+Implications:
+- The raw-message disclosure finding is confirmed at the actual resource boundary, not merely inferred from an unreferenced mapper.
+- The Payment REST module does not directly include Foundation Adapter in its declared dependencies. A Foundation mapper elsewhere in Numou cannot be assumed to handle this boundary.
+- Do not blindly add a Foundation adapter dependency: first decide whether Payment should own a small REST projection or consume a neutral contract plus an explicitly selected adapter. Keep gateway/provider diagnostics internal.
+- Add tests that force provider exceptions containing sentinel secrets and assert those values never appear in response bodies; separately verify typed validation errors, gateway declines, unknown outcomes, and correlation propagation.
+- Preserve payment-state reconciliation/idempotency semantics. A network failure after gateway acceptance is an unknown outcome, not a retryable failure by default.
+
+### 12.2 Accounting REST adapter includes Foundation Adapter, but mapper registration is not established
+
+Observed:
+- `accounting/numou-accounting-adapter` is explicitly described as a Quarkus microservice adapter and configures the Quarkus Maven plugin.
+- Its POM directly depends on `numou-foundation-adapter`, Quarkus REST/Jackson, Arc, PostgreSQL, Flyway and Hibernate Validator.
+- `JournalEntryResource` dispatches post, approve and reverse commands through `CommandBus`, returning a `Uni<Response>` from each dispatch. It has no local exception translation.
+- The visible Foundation `BaseApplicationErrorExceptionMapper` is an abstract class implementing `ExceptionMapper<ApplicationErrorException>`; it is not itself a concrete provider registration. The source tree inspection did not establish a concrete `@Provider` subclass in the Accounting adapter. Dependency presence alone is not proof that this mapper is active for Accounting.
+- `CommandBus` is an interface whose `dispatch` returns a Mutiny `Uni`. `DefaultCommandBus` returns a failed `Uni` when no handler is registered. The fetched source does not show an application-scoped annotation or CDI producer on that implementation; actual handler/producer registration must be verified in the deployable runtime.
+- The Accounting adapter POM includes the Foundation Adapter, but the Accounting resource's failed Uni will still require a concrete, registered mapper or an explicit failure translation stage to produce the intended stable public contract.
+
+Implications:
+- Current evidence is insufficient to state whether Accounting failures become safe Problem Details, generic Quarkus 500 responses, or another shape. The exact runtime result remains an M0 blocker.
+- Trace CDI producers, command handler registration, Quarkus bean discovery and all concrete `ExceptionMapper` providers in the assembled Accounting artifact before designing the shared adapter.
+- Integration tests must exercise both a typed domain/application failure and an unexpected command-handler failure through HTTP, asserting status, media type, safe body, correlation ID and absence of stack/internal details.
+- Do not catch and flatten all failed Unis in the resource; preserve typed failures and cancellation/reactive semantics.
+
+### 12.3 Runtime composition matrix — current evidence
+
+| Runtime | Foundation adapter declared? | Local resource translation | Concrete mapper registration verified? | Current conclusion |
+|---|---:|---|---:|---|
+| Payment REST | No | Inline `ErrorResponse`; raw exception messages | No shared mapper dependency/provider found in inspected composition | Confirmed public disclosure defect; separate Quarkus 3.15.1 override |
+| Accounting adapter | Yes | No local catch in JournalEntryResource; failures propagate through Mutiny Uni | No | Runtime HTTP error shape remains unknown; CDI/provider trace required |
+
+### 12.4 Updated M0 blockers
+
+- [ ] Inspect Payment core/gateway processor exception types and determine which failures occur before/after external gateway acceptance; document outcome-unknown and reconciliation behavior.
+- [ ] Verify Quarkus version resolution for Payment's nested parent against Finance's root 4.0.2 property using effective POM and reactor build.
+- [ ] Trace Accounting's actual CDI command bus bean, handler registration, concrete JAX-RS providers and mapper priority in the assembled Quarkus runtime.
+- [ ] Add or inspect HTTP integration coverage for safe error bodies and correlation propagation; current Payment tests do not assert disclosure safety.
+- [ ] Inspect whether the Foundation mapper's generic suffix-based status resolution is overridden or extended by any concrete Accounting provider.
+- [ ] Continue complete Finance error-code producer/consumer and operation-state inventory before authorizing M1 implementation.
+
+M0 remains **in progress**. This pass confirms Payment's unsafe public error boundary and identifies a Quarkus version override; it does not prove Accounting mapper absence or its final HTTP behavior. No runtime source, payment retry, settlement, journal posting or dependency was changed in this audit pass.
