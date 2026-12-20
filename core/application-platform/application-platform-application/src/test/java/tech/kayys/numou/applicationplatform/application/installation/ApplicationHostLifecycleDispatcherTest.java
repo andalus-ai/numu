@@ -120,6 +120,6 @@ class ApplicationHostLifecycleDispatcherTest {
         return new ClaimedEvent(EVENT, INSTALLATION, APP, VERSION, DIGEST,
                 "APPLICATION_INSTALLATION_STATUS_CHANGED", status, 4, "operator:1", "corr-1",
                 "", Instant.parse("2026-11-05T04:00:00Z"), 1, "worker", UUID.randomUUID(),
-                Instant.parse("2026-11-05T04:01:00Z"));
+                Instant.parse("2026-11-05T04:01:00Z"), UUID.randomUUID());
     }
 }
