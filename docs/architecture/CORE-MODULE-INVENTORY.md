@@ -140,3 +140,10 @@ M5 checked the live Common source trees against the destination repositories. Bo
 ## 8. December 2026 Developer Platform reconciliation
 
 The live `developer-platform/` tree contains only the API Catalog M5l milestone specification; it has no Maven module or aggregator. The former Developer Platform workflow referenced removed `core/framework` paths, absent local Identity/Document Storage modules and a missing `developer-platform/pom.xml`. That workflow was removed rather than replaced with a placeholder build. No Developer Platform Maven build or tests are claimed. See [Developer Platform Ownership and Build Boundary](DEVELOPER-PLATFORM-OWNERSHIP.md) for the capability map, M5l constraints and criteria for introducing a real reactor.
+
+
+## 10. December 2026 Analytics ownership reconciliation
+
+The current `common/analytics` reactor contains only `numou-analytics/domain`. The domain GAV is `tech.kayys.numou:numou-analytics-domain:0.1.0-SNAPSHOT`, inheriting through `numou-analytics` and depending on `numou-foundation`. Nine production Java source files model Dashboard, KPI and Report definitions/identifiers/value objects; no visible tests, application, SPI, adapter, persistence, API contract or Analytics CI workflow was found. The Common reactor includes Analytics and the Common BOM manages its domain artifact.
+
+No `numou-analytics` destination repository or matching package/GAV consumer was found in the accessible organization searches. This is incomplete search evidence, not proof of no consumers. Analytics is a business capability, not a neutral Common primitive, but the current implementation is not a complete standalone capability. Preserve source/reactor/BOM until a canonical destination, source/test parity, independent CI/build, publication and consumer migration are verified. See [Analytics Ownership Reconciliation — M7](ANALYTICS-OWNERSHIP-RECONCILIATION-M7.md).
