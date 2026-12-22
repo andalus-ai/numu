@@ -1,6 +1,12 @@
 name: Publish Numou Core Snapshot Packages
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "core/**"
+      - ".github/workflows/publish-shared-snapshots.yml"
   workflow_dispatch:
     inputs:
       confirm:
@@ -18,7 +24,7 @@ concurrency:
 jobs:
   publish:
     name: Publish Core SNAPSHOT artifacts
-    if: inputs.confirm == 'publish-snapshot'
+    if: github.event_name == 'push' || inputs.confirm == 'publish-snapshot'
     permissions:
       contents: read
       packages: write
