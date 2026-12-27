@@ -33,6 +33,7 @@ class PostgresTenantRepositoryTest {
         try (InputStream in = getClass().getResourceAsStream("/db/migration/V1__tenancy_tenant.sql");
              Connection c = dataSource.getConnection(); Statement s = c.createStatement()) {
             if (in == null) throw new IllegalStateException("tenant migration missing");
+            s.execute("DROP TABLE IF EXISTS tenancy_tenant CASCADE");
             s.execute(new String(in.readAllBytes(), StandardCharsets.UTF_8));
         }
         repository = new PostgresTenantRepository(dataSource);
