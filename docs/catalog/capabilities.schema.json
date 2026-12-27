@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/andalus-ai/numu/blob/main/docs/catalog/capabilities.schema.json",
+  "title": "Numou Capability Catalog",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "catalogVersion",
+    "catalogScope",
+    "sourceOfTruth",
+    "entries",
+    "statusDefinitions"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string"
+    },
+    "catalogVersion": {
+      "type": "string"
+    },
+    "catalogScope": {
+      "type": "string"
+    },
+    "sourceOfTruth": {
+      "type": "object",
+      "required": [
+        "ownership",
+        "contributorPolicy"
+      ],
+      "properties": {
+        "ownership": {
+          "type": "string"
+        },
+        "contributorPolicy": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "repository",
+          "capabilityGroup",
+          "ownership",
+          "repositoryStatus",
+          "architectureStatus",
+          "implementationStatus",
+          "migrationStatus",
+          "dependencies"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "repository": {
+            "type": "string",
+            "format": "uri"
+          },
+          "capabilityGroup": {
+            "enum": [
+              "platform",
+              "shared-business",
+              "industry-extension"
+            ]
+          },
+          "ownership": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1
+          },
+          "repositoryStatus": {
+            "enum": [
+              "exists"
+            ]
+          },
+          "architectureStatus": {
+            "enum": [
+              "baseline",
+              "defined",
+              "requires-boundary-review"
+            ]
+          },
+          "implementationStatus": {
+            "enum": [
+              "documentation-only",
+              "code-present-unverified",
+              "present-unverified",
+              "not-assessed"
+            ]
+          },
+          "migrationStatus": {
+            "enum": [
+              "not-assessed",
+              "not-applicable"
+            ]
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "statusDefinitions": {
+      "type": "object"
+    }
+  },
+  "additionalProperties": false
+}
