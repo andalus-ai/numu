@@ -178,9 +178,18 @@ class PgOutboxStorePoisonRowPostgresTest {
         var envelope = EventEnvelope.of(metadata, payload);
         var entry = new OutboxEntry(entryId, envelope, occurredAt, occurredAt, 0, false, null);
         var appender = new PostgresJdbcOutboxAppender(serializer);
+        UUID bookingId = UUID.randomUUID();
 
         try (Connection connection = dataSource().getConnection()) {
+            try (var statement = connection.createStatement()) {
+                statement.execute("CREATE TEMP TABLE jdbc_booking_state (booking_id UUID PRIMARY KEY) ON COMMIT PRESERVE ROWS");
+            }
             connection.setAutoCommit(false);
+            try (var statement = connection.prepareStatement(
+                    "INSERT INTO jdbc_booking_state (booking_id) VALUES (?)")) {
+                statement.setObject(1, bookingId);
+                statement.executeUpdate();
+            }
             appender.append(connection, List.of(entry));
             assertThat(connection.isClosed()).isFalse();
             assertThat(connection.getAutoCommit()).isFalse();
@@ -193,15 +202,33 @@ class PgOutboxStorePoisonRowPostgresTest {
                 }
             }
             connection.rollback();
+            try (var statement = connection.prepareStatement("SELECT count(*) FROM jdbc_booking_state");
+                 var rows = statement.executeQuery()) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getLong(1)).isZero();
+            }
         }
         assertThat(store.nextDue(tenantId, 10).await().indefinitely()).isEmpty();
 
         try (Connection connection = dataSource().getConnection()) {
+            try (var statement = connection.createStatement()) {
+                statement.execute("CREATE TEMP TABLE jdbc_booking_state (booking_id UUID PRIMARY KEY) ON COMMIT PRESERVE ROWS");
+            }
             connection.setAutoCommit(false);
+            try (var statement = connection.prepareStatement(
+                    "INSERT INTO jdbc_booking_state (booking_id) VALUES (?)")) {
+                statement.setObject(1, bookingId);
+                statement.executeUpdate();
+            }
             var duplicateDelivery = new OutboxEntry(UUID.randomUUID(), envelope, occurredAt, occurredAt, 0, false, null);
             appender.append(connection, List.of(entry, duplicateDelivery));
             assertThat(connection.getAutoCommit()).isFalse();
             connection.commit();
+            try (var statement = connection.prepareStatement("SELECT count(*) FROM jdbc_booking_state");
+                 var rows = statement.executeQuery()) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getLong(1)).isEqualTo(1L);
+            }
         }
 
         var claims = store.nextDue(tenantId, 10).await().indefinitely();
