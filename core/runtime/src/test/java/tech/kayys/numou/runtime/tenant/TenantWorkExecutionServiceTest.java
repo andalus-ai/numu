@@ -97,6 +97,24 @@ class TenantWorkExecutionServiceTest {
         assertThat(closed).isTrue();
     }
 
+    @Test
+    void keepsScopeOpenUntilAsynchronousHandlerCompletes() {
+        TenantId tenant = TenantId.generate();
+        AtomicBoolean closed = new AtomicBoolean();
+        CompletableFuture<Void> handlerCompletion = new CompletableFuture<>();
+        TenantWorkExecutionService service = new TenantWorkExecutionService(
+                candidate -> CompletableFuture.completedFuture(context(tenant, NOW.plusSeconds(30), closed)),
+                (candidate, scope) -> handlerCompletion, CLOCK);
+
+        var execution = service.execute(candidate(tenant)).toCompletableFuture();
+        assertThat(execution).isNotCompleted();
+        assertThat(closed).isFalse();
+
+        handlerCompletion.complete(null);
+        execution.join();
+        assertThat(closed).isTrue();
+    }
+
     private static TenantWorkCandidate candidate(TenantId tenant) {
         return candidate(tenant, NOW.minusSeconds(1), NOW.plusSeconds(60));
     }
