@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.7",
+  "catalogVersion": "2026.12.28.8",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -243,6 +243,27 @@
         "numou-security"
       ],
       "notes": "Architecture foundation established 2026-12-28. Numou Backup coordinates backup and recovery but does not own business data, source-specific export/import invariants, identity, authorization, or provider implementations. Repository is documentation-only; no executable backup/restore implementation or production readiness is claimed."
+    },
+    {
+      "id": "numou-analytic",
+      "name": "Analytics",
+      "repository": "https://github.com/andalus-ai/numou-analytic",
+      "capabilityGroup": "platform",
+      "ownership": [
+        "tenant-governed analytical ingestion and transformation infrastructure",
+        "analytical datasets, projections, metric execution and query governance",
+        "reports, dashboards, data quality, lineage and derived insight capabilities"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-applicable",
+      "dependencies": [
+        "numou-core",
+        "numou-security",
+        "numou-events"
+      ],
+      "notes": "Domain-neutral analytics platform. Source capabilities remain authoritative for operational records and business metric semantics; Analytics owns shared analytical execution and governance. Repository architecture baseline established 2026-12-28; executable implementation and build verification are not yet claimed."
     }
   ],
   "statusDefinitions": {
