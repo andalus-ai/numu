@@ -9,7 +9,8 @@ import java.util.List;
 /**
  * Optional JDBC transaction bridge for the canonical platform outbox.
  *
- * <p>The caller owns the connection and its transaction. Implementations must
+ * <p>The caller must supply a connection with auto-commit disabled and owns the transaction.
+ * Implementations must
  * neither commit, roll back, close, nor change auto-commit on that connection.
  * This allows a capability to persist its own state and append the corresponding
  * platform event in the same database transaction.
