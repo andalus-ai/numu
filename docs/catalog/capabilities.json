@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.1",
+  "catalogVersion": "2026.12.28.2",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -144,20 +144,18 @@
       "capabilityGroup": "shared-business",
       "ownership": [
         "multi-party collaboration relationships",
-        "participation and collaboration roles",
-        "contextual partner qualification",
-        "partnership arrangements and lifecycle"
+        "tenant-scoped participation and partnership-specific roles",
+        "partnership lifecycle and domain revision",
+        "contextual qualification and collaboration arrangement contracts"
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "documentation-only",
+      "implementationStatus": "code-present-unverified",
       "migrationStatus": "not-assessed",
       "dependencies": [
-        "numou-core",
-        "numou-identity",
-        "numou-document"
+        "numou-core"
       ],
-      "notes": "Does not replace canonical Party identity, CRM, Marketplace, Procurement, Contract or Finance."
+      "notes": "Initial framework-neutral partnership-domain module is committed with a tenant-scoped multi-party aggregate, contextual roles, lifecycle transitions and canonical Ecosystem PartyRef reuse. Build/test evidence is pending; qualification, council governance, arrangements, persistence, APIs and production adapters remain unimplemented."
     },
     {
       "id": "numou-marketplace",
