@@ -115,6 +115,32 @@ class TenantWorkExecutionServiceTest {
         assertThat(closed).isTrue();
     }
 
+    @Test
+    void waitsForAsynchronousScopeCleanupBeforeCompleting() {
+        TenantId tenant = TenantId.generate();
+        AtomicBoolean closeStarted = new AtomicBoolean();
+        CompletableFuture<Void> closeCompletion = new CompletableFuture<>();
+        TenantExecutionContext context = new TenantExecutionContext() {
+            @Override public TenantId tenantId() { return tenant; }
+            @Override public Instant expiresAt() { return NOW.plusSeconds(30); }
+            @Override public CompletableFuture<Void> close() {
+                closeStarted.set(true);
+                return closeCompletion;
+            }
+        };
+        TenantWorkExecutionService service = new TenantWorkExecutionService(
+                candidate -> CompletableFuture.completedFuture(context),
+                (candidate, scope) -> CompletableFuture.completedFuture(null), CLOCK);
+
+        var execution = service.execute(candidate(tenant)).toCompletableFuture();
+        assertThat(closeStarted).isTrue();
+        assertThat(execution.isDone()).isFalse();
+
+        closeCompletion.complete(null);
+        execution.join();
+        assertThat(execution.isDone()).isTrue();
+    }
+
     private static TenantWorkCandidate candidate(TenantId tenant) {
         return candidate(tenant, NOW.minusSeconds(1), NOW.plusSeconds(60));
     }
@@ -126,7 +152,7 @@ class TenantWorkExecutionServiceTest {
         return new TenantExecutionContext() {
             @Override public TenantId tenantId() { return tenant; }
             @Override public Instant expiresAt() { return expiresAt; }
-            @Override public void close() { closed.set(true); }
+            @Override public CompletableFuture<Void> close() { closed.set(true); return CompletableFuture.completedFuture(null); }
         };
     }
 }
