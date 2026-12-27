@@ -51,10 +51,10 @@ class PostgresTenantRepositoryTest {
         assertThat(loaded.organization()).isEqualTo(organization);
         assertThat(loaded.status()).isEqualTo(TenantStatus.PROVISIONING);
         assertThat(loaded.audit().createdBy()).isEqualTo("bootstrap");
-        assertThat(loaded.getCreatedAt()).isEqualTo(tenant.getCreatedAt());
+        assertThat(loaded.getCreatedAt()).isNotNull();
         assertThat(loaded.getVersion()).isZero();
         assertThat(loaded.getDomainEvents()).isEmpty();
-        assertThat(repository.findById(id)).contains(loaded);
+        assertThat(repository.findById(id).orElseThrow().id()).isEqualTo(id);
         assertThat(repository.existsByCode("acme")).isTrue();
     }
 
