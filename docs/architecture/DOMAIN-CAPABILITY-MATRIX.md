@@ -287,3 +287,47 @@ The shared parent contains build conventions and managed versions only. It does 
 The source branch includes the parent POM, framework aggregator linkage, BOM parent decoupling, and validation/publication workflows. The isolated PR validation has passed (PR #1988, Shared Maven Parent Validation run 7). These artifacts are not considered released until the manual package publication succeeds and a clean consumer build resolves the parent, BOM and Foundation artifacts.
 
 See [Maven Parent and Cross-Repository Extraction Strategy](MAVEN-REPOSITORY-EXTRACTION-STRATEGY.md).
+
+
+## 13. Subsequent approved capability expansion — Property, Development, Partnership and Project Delivery
+
+**Status:** approved repository portfolio and ownership direction as of 2026-12-27. This section supplements the historical initial extraction wave above. Where the earlier "deferred" list conflicts with this section, this approved expansion is the current direction; historical migration status and acceptance criteria remain valid.
+
+| Repository | Capability group | Primary ownership | Explicit non-ownership |
+|---|---|---|---|
+| [numou-project](https://github.com/andalus-ai/numou-project) | Project | Industry-neutral project identity/lifecycle, portfolio, WBS where generic, tasks, phases, milestones, dependencies, scheduling, resource assignments and project governance | Construction BOQ/site execution/contracts/certification; property development lifecycle; finance ledger |
+| [numou-construction](https://github.com/andalus-ai/numou-construction) | Construction | Construction-specific delivery, construction WBS, BOQ/revisions, quantity surveying, site execution, progress measurement, variations, claims, certification, HSE, QA/QC, consultancy deliverables and handover | Generic project lifecycle, property registry, generic finance, document storage, identity |
+| [numou-real-estate](https://github.com/andalus-ai/numou-real-estate) | Real Estate | Property, land parcels, buildings, units, property composition, property-specific lifecycle, interests and authoritative property facts | Generic asset ledger, project lifecycle, construction execution, marketplace, rental agreements, finance, identity and document storage |
+| [numou-development](https://github.com/andalus-ai/numou-development) | Development | Development opportunities, feasibility cases/scenarios, development briefs/plans, land assembly coordination, development gates, readiness and delivery/commercialization handoffs | Property registry, generic project scheduling, construction execution, authoritative budgets/ledger, marketplace listings and CRM sales pipeline |
+| [numou-partnership](https://github.com/andalus-ai/numou-partnership) | Partnership | Multi-party collaboration relationships, participation/roles, collaboration-specific qualification, arrangements and partnership lifecycle | Canonical Party identity, CRM sales pipeline, marketplace seller/storefront, procurement supplier execution, contract engine, finance ledger and generic workflow engine |
+| [numou-marketplace](https://github.com/andalus-ai/numou-marketplace) | Marketplace | Marketplace-specific storefront/listing/discovery, demand and matching, offer and checkout coordination as defined by its repository contract | Canonical product/offering, pricing, inventory, payment/accounting and identity authority; reconcile order ownership with Commerce through explicit contracts |
+
+### 13.1 Cross-capability ownership rules
+
+1. **Project vs Development vs Construction:** Project owns generic project lifecycle; Development owns the business lifecycle and decisions that turn an opportunity into a delivery-ready development; Construction owns construction-specific execution and commercial/technical evidence. These are complementary capabilities, not competing project-management implementations.
+2. **Real Estate vs Asset:** Real Estate owns property-specific semantics and relationships. Asset owns generic asset identity/lifecycle and asset accounting semantics where designated. A property may reference a generic Asset record, but neither module may silently duplicate the other's authoritative lifecycle.
+3. **Development vs Real Estate:** Development may coordinate land assembly and feasibility using versioned references to Real Estate subjects. It does not become the land/property registry or decide legal title validity.
+4. **Development vs Project/Construction:** Development creates a durable, revision-pinned handoff to Project and Construction. Project and Construction own their own aggregates and transitions; no shared tables or assumed cross-service ACID transaction.
+5. **Partnership vs CRM/Marketplace/Procurement:** Partnership owns durable collaboration arrangements and participation. CRM owns sales relationships; Marketplace owns marketplace seller/listing and buyer transaction processes; Procurement owns sourcing and purchasing execution. Partner qualification must not duplicate KYC or canonical identity proofing.
+6. **Marketplace vs Commerce:** Marketplace's repository-specific contract must be reconciled with the broader Commerce ownership matrix. Offering/product, pricing, inventory, payment and accounting authority remain with their canonical owners. Do not create parallel commercial ledgers or silently move order ownership.
+7. **Documents and finance:** Document remains the owner of document identity, immutable versions and storage. Finance remains the owner of Money-related financial records, payment execution, accounting and settlement. New industry capabilities store references and source facts, not duplicate documents or financial state.
+
+### 13.2 Neutral governance and Council integration
+
+Council is a neutral governance/review-body concept, not a mandatory repository or a religious policy. A Council is defined by its mandate, scope, membership, quorum, independence, conflict-of-interest controls, decision types, evidence and effective period.
+
+A Sharia Council is an optional specialization/profile selected by an organization or engagement. Other possible profiles include technical, legal, investment, safety or professional review councils. Council opinions/recommendations/approvals are distinct decision channels; they do not automatically substitute for statutory permits, legal opinions, engineering approvals, safety authorization, financial approvals or other competent authorities.
+
+Do not create a standalone Council repository until the cross-capability governance owner and existing Workflow/Policy/Approval contracts have been audited. Domain capabilities may define the review requirement and consume a neutral Council contract, but must not embed universal religious or jurisdictional rules.
+
+### 13.3 Jurisdictional and professional neutrality
+
+- Construction, Real Estate, Development and Partnership must work with conventional/default profiles and without Indonesian-specific or religious configuration.
+- Jurisdictional, regulatory, professional and religious rules are optional, versioned profiles with explicit applicability and authority.
+- Sharia-compliant consulting is supported as a configured professional/governance profile. Istisna', Syirkah, Murabahah and other contract structures must only be modeled where their actual domain and financial invariants are owned by the appropriate capability and independently reviewed.
+- A software workflow records evidence and decisions; it does not certify legal, regulatory, engineering or Sharia validity by itself.
+- No development feasibility scenario, valuation, forecast or marketplace match may imply guaranteed investment returns.
+
+### 13.4 Repository and migration status
+
+The existence of these repositories and their initial architecture documents does not establish that source migration, Maven publication, independent builds, adapter integration, database migrations, or production readiness are complete. Apply the migration inventory and acceptance criteria in Sections 6 and 8 to each capability. Do not move or delete source code from Core or sibling repositories without a source-to-target inventory, consumer analysis, migration plan and explicit authorization.
