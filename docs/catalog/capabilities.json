@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.27.2",
-  "catalogScope": "Selected platform and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
+  "catalogVersion": "2026.12.28.1",
+  "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
     "contributorPolicy": "AGENTS.md"
@@ -177,6 +177,34 @@
         "numou-commerce"
       ],
       "notes": "Commerce remains authoritative for product, offer/pricing, order and other commercial invariants according to its approved contract."
+    },
+    {
+      "id": "numou-manufacture",
+      "name": "Manufacture",
+      "repository": "https://github.com/andalus-ai/numou-manufacture",
+      "capabilityGroup": "industry-extension",
+      "ownership": [
+        "manufacturing definition and revision-pinned routings/operations",
+        "manufacturing order lifecycle, production planning and dispatch",
+        "work-center execution and production reporting",
+        "material consumption/output facts and production genealogy",
+        "manufacturing quality inspection, nonconformance and disposition"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-product",
+        "numou-supply-chain",
+        "numou-project",
+        "numou-workforce",
+        "numou-asset",
+        "numou-document",
+        "numou-finance"
+      ],
+      "notes": "Architecture baseline established 2026-12-28. Manufacture owns transformation and production execution; Supply Chain remains authoritative for inventory, warehouse, reservations, procurement and supplier operations. No source migration or build verification is implied."
     }
   ],
   "statusDefinitions": {
