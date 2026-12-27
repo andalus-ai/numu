@@ -15,9 +15,9 @@ public final class SuspendTenantUseCase {
 
     public void execute(SuspendTenantCommand command) {
         Tenant tenant = repository.findById(command.tenantId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Tenant not found: " + command.tenantId()));
+                .orElseThrow(() -> new IllegalArgumentException("Tenant not found: " + command.tenantId()));
+        int expectedVersion = tenant.getVersion();
         tenant.suspend();
-        repository.save(tenant);
+        repository.save(tenant, expectedVersion);
     }
 }
