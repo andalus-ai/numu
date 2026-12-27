@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.4",
+  "catalogVersion": "2026.12.28.5",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -150,12 +150,24 @@
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "code-present-unverified",
+      "implementationStatus": "domain-foundation-verified",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Framework-neutral partnership-domain module includes a tenant-scoped multi-party aggregate, contextual roles, separate participant withdrawal history and partnership lifecycle, plus qualification claims with opaque Document evidence references, validity windows, independent assessment, rejection and revocation provenance. Canonical Ecosystem PartyRef is reused. Qualification build/tests passed in CI run 52183689042; participant withdrawal refinement is committed and its validation is pending. Council governance, arrangements, persistence, APIs and production adapters remain unimplemented."
+      "notes": "Framework-neutral partnership-domain module includes a tenant-scoped multi-party aggregate, contextual roles, separate participant withdrawal history and partnership lifecycle; qualification claims with opaque Document evidence references, validity windows and independent assessment; and versioned collaboration arrangements with descriptive commitments and explicit participant approval rules. Canonical Ecosystem PartyRef is reused. Partnership Maven reactor and domain tests passed in CI run 52185240128. Persistence, APIs, authorization adapters, audit/outbox, council governance and production integrations remain unimplemented.",
+      "verification": {
+        "workflow": "https://github.com/andalus-ai/numou-partnership/actions/workflows/partnership-maven-model.yml",
+        "runId": 52185240128,
+        "commit": "1567b6b0905e5df7fd6024fe93275fdb06e1fe4e",
+        "verifiedAt": "2026-12-27T23:03:08Z",
+        "checks": [
+          "shared parent installation",
+          "Foundation and Ecosystem contract installation",
+          "Maven reactor validation",
+          "Partnership domain tests including collaboration arrangement approval and amendment behavior"
+        ]
+      }
     },
     {
       "id": "numou-marketplace",
