@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.27",
+  "catalogVersion": "2026.12.27.1",
   "catalogScope": "Selected platform and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -92,14 +92,14 @@
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "documentation-only",
+      "implementationStatus": "code-present-unverified",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core",
         "numou-asset",
         "numou-document"
       ],
-      "notes": "Initial implementation must reconcile property-specific semantics with Asset before creating duplicate lifecycle or ledger behavior."
+      "notes": "Maven reactor, domain module and typed parcel/building/unit identifiers are committed; builds and tests remain unverified."
     },
     {
       "id": "numou-development",
