@@ -14,6 +14,9 @@ These instructions apply to human contributors and AI coding agents working in t
 
 ## Capability-aware architecture
 
+- Use `docs/catalog/README.md` and `docs/catalog/capabilities.json` as the canonical registration/discovery index for selected platform and business capabilities. Register new capabilities there and validate the JSON against `docs/catalog/capabilities.schema.json`.
+- Use `docs/architecture/DOMAIN-CAPABILITY-MATRIX.md` as the normative source for ownership, non-ownership, dependencies and migration status. The catalog does not override that matrix.
+
 A capability is a business boundary that owns coherent business invariants and publishes an explicit contract. It is not automatically a microservice, deployment unit, Maven artifact, database, or team boundary.
 
 - **Own behavior where the invariant lives.** Place business rules and state transitions in the capability that owns them. Do not create a second owner for the same invariant.
