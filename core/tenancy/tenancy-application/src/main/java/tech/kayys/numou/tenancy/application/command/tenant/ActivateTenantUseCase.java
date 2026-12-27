@@ -15,9 +15,9 @@ public final class ActivateTenantUseCase {
 
     public void execute(ActivateTenantCommand command) {
         Tenant tenant = repository.findById(command.tenantId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Tenant not found: " + command.tenantId()));
+                .orElseThrow(() -> new IllegalArgumentException("Tenant not found: " + command.tenantId()));
+        int expectedVersion = tenant.getVersion();
         tenant.activate();
-        repository.save(tenant);
+        repository.save(tenant, expectedVersion);
     }
 }

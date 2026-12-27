@@ -1,8 +1,8 @@
 package tech.kayys.numou.tenancy.application.command.tenant;
 
 import tech.kayys.numou.foundation.domain.audit.AuditMeta;
-import tech.kayys.numou.tenancy.domain.tenant.Tenant;
 import tech.kayys.numou.foundation.domain.tenant.TenantId;
+import tech.kayys.numou.tenancy.domain.tenant.Tenant;
 import tech.kayys.numou.tenancy.spi.port.TenantRepository;
 
 import java.time.Instant;
@@ -22,14 +22,12 @@ public final class CreateTenantUseCase {
             throw new IllegalStateException("Tenant code already exists: " + command.code());
         }
 
-        TenantId id     = TenantId.newId();
-        Instant  now    = Instant.now();
+        TenantId id = TenantId.newId();
+        Instant now = Instant.now();
         AuditMeta audit = AuditMeta.initial(command.actor(), now);
+        Tenant tenant = Tenant.create(id, command.code(), command.name(), command.organization(), audit);
 
-        Tenant tenant = Tenant.create(id, command.code(), command.name(),
-                command.organization(), audit);
-
-        repository.save(tenant);
+        repository.saveNew(tenant);
         return id;
     }
 }

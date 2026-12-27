@@ -27,5 +27,6 @@
         <module>tenancy-spi</module>
         <module>tenancy-application</module>
         <module>tenancy-adapter</module>
+        <module>tenancy-postgres-adapter</module>
     </modules>
 </project>
