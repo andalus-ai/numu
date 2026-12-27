@@ -1,0 +1,102 @@
+package tech.kayys.numou.runtime.tenant;
+
+import java.time.Clock;
+import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+
+/**
+ * Framework-neutral execution boundary for one tenant work candidate.
+ * Does not discover tenants, schedule polling, or provide distributed admission.
+ */
+public final class TenantWorkExecutionService {
+    private final TenantExecutionContextProvider contextProvider;
+    private final TenantWorkHandler handler;
+    private final Clock clock;
+
+    public TenantWorkExecutionService(TenantExecutionContextProvider contextProvider, TenantWorkHandler handler) {
+        this(contextProvider, handler, Clock.systemUTC());
+    }
+
+    public TenantWorkExecutionService(TenantExecutionContextProvider contextProvider,
+                                      TenantWorkHandler handler, Clock clock) {
+        this.contextProvider = Objects.requireNonNull(contextProvider, "Context provider is required");
+        this.handler = Objects.requireNonNull(handler, "Work handler is required");
+        this.clock = Objects.requireNonNull(clock, "Clock is required");
+    }
+
+    public CompletionStage<Void> execute(TenantWorkCandidate candidate) {
+        Objects.requireNonNull(candidate, "Work candidate is required");
+        var now = clock.instant();
+        if (candidate.dueAt().isAfter(now)) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException("Tenant work candidate is not due"));
+        }
+        if (!candidate.expiresAt().isAfter(now)) {
+            return CompletableFuture.failedFuture(new IllegalArgumentException("Tenant work candidate has expired"));
+        }
+        final CompletionStage<TenantExecutionContext> opening;
+        try {
+            opening = Objects.requireNonNull(contextProvider.open(candidate),
+                    "Context provider returned a null completion stage");
+        } catch (Throwable failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
+        return opening.thenCompose(context -> executeWithinScope(candidate, context));
+    }
+
+    private CompletionStage<Void> executeWithinScope(TenantWorkCandidate candidate, TenantExecutionContext context) {
+        if (context == null) {
+            return CompletableFuture.failedFuture(
+                    new IllegalStateException("Context provider returned no tenant execution context"));
+        }
+        Throwable validationFailure = null;
+        try {
+            if (context.tenantId() == null || !candidate.tenantId().equals(context.tenantId())) {
+                throw new SecurityException("Tenant execution context does not match the work candidate");
+            }
+            if (context.expiresAt() == null || !context.expiresAt().isAfter(clock.instant())) {
+                throw new SecurityException("Tenant execution context is expired");
+            }
+        } catch (Throwable failure) {
+            validationFailure = failure;
+        }
+        if (validationFailure != null) return closeAndFail(context, validationFailure);
+
+        final CompletionStage<Void> execution;
+        try {
+            execution = Objects.requireNonNull(handler.execute(candidate, context),
+                    "Tenant work handler returned a null completion stage");
+        } catch (Throwable failure) {
+            return closeAndFail(context, failure);
+        }
+        return execution.handle((ignored, executionFailure) -> {
+            Throwable primary = unwrap(executionFailure);
+            Throwable closeFailure = close(context);
+            if (primary != null) {
+                if (closeFailure != null) primary.addSuppressed(closeFailure);
+                throw new CompletionException(primary);
+            }
+            if (closeFailure != null) throw new CompletionException(closeFailure);
+            return null;
+        });
+    }
+
+    private CompletionStage<Void> closeAndFail(TenantExecutionContext context, Throwable primary) {
+        Throwable closeFailure = close(context);
+        if (closeFailure != null) primary.addSuppressed(closeFailure);
+        return CompletableFuture.failedFuture(primary);
+    }
+
+    private static Throwable close(TenantExecutionContext context) {
+        try { context.close(); return null; }
+        catch (Throwable failure) { return failure; }
+    }
+
+    private static Throwable unwrap(Throwable failure) {
+        if (failure instanceof CompletionException completion && completion.getCause() != null) {
+            return completion.getCause();
+        }
+        return failure;
+    }
+}
