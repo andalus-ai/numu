@@ -2,10 +2,12 @@ package tech.kayys.numou.reliability.adapter;
 
 import tools.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Produces;
 import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.numou.event.spi.port.EventPublisherPort;
+import tech.kayys.numou.event.spi.port.BusinessEventTypeRegistration;
 import tech.kayys.numou.reliability.adapter.json.EventTypeRegistry;
 import tech.kayys.numou.reliability.adapter.json.JsonDomainEvent;
 import tech.kayys.numou.reliability.adapter.json.JsonEventSerializer;
@@ -29,12 +31,17 @@ public class ReliabilityProducer {
     @Inject
     ObjectMapper mapper;
 
+    @Inject
+    Instance<BusinessEventTypeRegistration> businessEventRegistrations;
+
     @ApplicationScoped
     @Produces
     EventTypeRegistry registry() {
         // Every bounded context can publish the stable generic JSON event contract.
         // Contexts may additionally register strongly typed payloads at startup.
-        return new EventTypeRegistry().registerFallback(JsonDomainEvent.class);
+        final EventTypeRegistry registry = new EventTypeRegistry().registerFallback(JsonDomainEvent.class);
+        businessEventRegistrations.forEach(registration -> registration.registerBusinessEventTypes(registry::register));
+        return registry;
     }
 
     @ApplicationScoped
