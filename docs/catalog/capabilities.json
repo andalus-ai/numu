@@ -99,18 +99,18 @@
         "numou-asset",
         "numou-document"
       ],
-      "notes": "Maven reactor validation and Real Estate domain identifier tests passed in CI run 2; broader capability behavior and production adapters remain unimplemented.",
+      "notes": "Tenant-scoped LandParcel aggregate, operational lifecycle, namespaced external references and domain tests are committed. Maven reactor and domain tests passed in the recorded CI run; geometry, persistence, APIs and production adapters remain unimplemented.",
       "verification": {
         "workflow": "https://github.com/andalus-ai/numou-real-estate/actions/workflows/real-estate-maven-model.yml",
-        "runId": 52110960673,
-        "commit": "be0fc7cd21c55785da3f4ab509793286d4e31496",
-        "verifiedAt": "2026-12-27T12:49:39Z",
+        "runId": 52182847104,
+        "commit": "6e73a67af5b5f26077a24f3e4e9ad18d3404746e",
+        "verifiedAt": "2026-12-27T22:42:08Z",
         "checks": [
           "shared parent installation",
           "Foundation contract installation",
           "Maven reactor validation",
           "root/module/BOM coordinate assertions",
-          "real-estate-domain tests"
+          "LandParcel and external reference domain tests"
         ]
       }
     },
