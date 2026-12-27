@@ -126,7 +126,7 @@
         "durable delivery and commercialization handoffs"
       ],
       "repositoryStatus": "exists",
-      "architectureStatus": "baseline",
+      "architectureStatus": "defined",
       "implementationStatus": "documentation-only",
       "migrationStatus": "not-assessed",
       "dependencies": [
@@ -135,7 +135,7 @@
         "numou-project",
         "numou-construction"
       ],
-      "notes": "Development owns the business lifecycle of developing an opportunity, not property registry, generic project scheduling or construction execution."
+      "notes": "Ownership boundaries, domain vocabulary, aggregate candidates, configurable lifecycle/gate model and immutable decision/handoff invariants are documented. Repository remains documentation-only; implementation and consumer contracts are not yet verified."
     },
     {
       "id": "numou-partnership",
