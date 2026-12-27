@@ -336,3 +336,12 @@ Do not create a standalone Council repository until the cross-capability governa
 ### 13.4 Repository and migration status
 
 The existence of these repositories and their initial architecture documents does not establish that source migration, Maven publication, independent builds, adapter integration, database migrations, or production readiness are complete. Apply the migration inventory and acceptance criteria in Sections 6 and 8 to each capability. Do not move or delete source code from Core or sibling repositories without a source-to-target inventory, consumer analysis, migration plan and explicit authorization.
+
+
+## Analytics capability ownership
+
+| Capability | Canonical repository | Ownership | Explicit non-ownership |
+|---|---|---|---|
+| Analytics | [numou-analytic](https://github.com/andalus-ai/numou-analytic) | Tenant-governed ingestion, analytical transformations/projections, metric execution infrastructure, governed queries, reports, dashboards, data quality, lineage and derived insights | Operational source records and transactions, source-domain metric meaning/formulas, event transport, audit/history retention, tenant lifecycle, authorization policy, accounting/financial postings, AI agent/model orchestration and chart/UI rendering |
+
+Source capabilities remain authoritative for their business facts and metric semantics. Analytics consumes approved public contracts/events/exports and must not read private persistence models or mutate source operational state. Numou Events owns event delivery; Numou History owns historical/audit records; Core owns canonical Tenancy; Security owns authorization policy. Alhambra and Tenun provide presentation and chart rendering, not analytical computation. Catalog status records the repository's current maturity and must not be interpreted as implementation readiness.
