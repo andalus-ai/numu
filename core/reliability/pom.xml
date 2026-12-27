@@ -35,6 +35,7 @@
     <modules>
         <module>reliability-api</module>
         <module>reliability-spi</module>
+        <module>reliability-jdbc-adapter</module>
         <module>reliability-application</module>
         <module>reliability-adapter</module>
     </modules>

@@ -1,5 +1,7 @@
 # Numou Domain Capability Matrix
 
+**Capability discovery:** see the [Numou Capability Catalog](../catalog/README.md) and its [machine-readable registry](../catalog/capabilities.json). This matrix remains authoritative for domain ownership, non-ownership, dependencies and migration decisions.
+
 **Status:** Normative ownership and repository-boundary contract  
 **Source repository:** `andalus-ai/numu`  
 **Initial extraction wave:** Nine capability repositories plus the Core Platform in `andalus-ai/numu`  
@@ -28,7 +30,8 @@ The first extraction wave is deliberately limited to the Core Platform and these
 | [numou-security](https://github.com/andalus-ai/numou-security) | Security | Authentication, authorization, credentials, sessions, policies, roles/permissions, security audit and cryptographic/security services | Canonical identity records, tenant lifecycle, business ownership |
 | [numou-commerce](https://github.com/andalus-ai/numou-commerce) | Commerce | Product/catalog, offer, pricing, promotion, cart, checkout, order, POS, merchant, marketplace and sales-channel lifecycle | Payment execution, accounting, inventory authority, customer identity |
 | [numou-customer](https://github.com/andalus-ai/numou-customer) | Customer and CRM | Customer lifecycle, CRM, leads, opportunities, segmentation, customer interactions, consent, loyalty and customer 360 projections | Canonical person/organization identity, payment, order, inventory |
-| [numou-supply-chain](https://github.com/andalus-ai/numou-supply-chain) | Supply Chain | Inventory, stock, warehouse, procurement, purchasing, supplier relationship, receiving, fulfillment, manufacturing and quality | Supplier identity master, AP/payment execution, sales order authority |
+| [numou-supply-chain](https://github.com/andalus-ai/numou-supply-chain) | Supply Chain | Inventory, stock, warehouse, procurement, purchasing, supplier relationship, receiving and fulfillment | Supplier identity master, AP/payment execution, sales order authority, manufacturing order/execution and manufacturing quality authority |
+| [numou-manufacture](https://github.com/andalus-ai/numou-manufacture) | Manufacturing | Manufacturing definitions/routings, production orders, planning/dispatch, work-center execution, material consumption/output facts, genealogy and manufacturing quality disposition | Product master, stock ledger/reservations, procurement, generic project/workforce/asset lifecycle, financial ledger and shipment lifecycle |
 | [numou-logistics](https://github.com/andalus-ai/numou-logistics) | Logistics | Shipment, parcel, cargo, courier, consignment, dispatch, delivery, tracking, custody, freight and proof of delivery | Fleet/driver master, inventory authority, payment/accounting execution |
 | `andalus-ai/numu` Core Platform | Foundation + Tenancy | Shared kernel, Money and common primitives, tenant lifecycle, hierarchy, membership-in-tenant, tenant configuration, provisioning, isolation context and tenant lifecycle events | User/person identity, authentication/authorization policy, application entitlement |
 | [numou-mobility](https://github.com/andalus-ai/numou-mobility) | Mobility | Driver operations, fleet, vehicle, trip/ride, dispatch, fare policy, location, geofence and mobility operations | Canonical driver identity, financial wallet/ledger, generic shipment lifecycle |
@@ -64,7 +67,8 @@ The nine capability destination repositories are separate from the Core Platform
 | Customer 360 | Customer | Customer-centric projections and read models assembled from authorized source contracts/events | Must not become the authoritative database for order, invoice, shipment, support or identity state |
 | Inventory and warehouse | Supply Chain | Stock ledger, stock movement, reservations, warehouse, bins, replenishment and stock counts | Commerce may request reservation; it cannot mutate stock tables |
 | Procurement and purchasing | Supply Chain | Requisition, RFQ, purchase order, receiving, supplier operational relationship and procurement workflow | Supplier canonical identity belongs to Identity; payable/payment belongs to Finance |
-| Fulfillment and manufacturing | Supply Chain | Pick/pack/ship preparation, fulfillment work, BOM, production/work orders, material planning and quality | Shipment execution and tracking belong to Logistics |
+| Fulfillment | Supply Chain | Pick/pack/ship preparation, fulfillment work and inventory-side material staging | Shipment execution and tracking belong to Logistics; production transformation belongs to Manufacture |
+| Manufacturing execution | Manufacture | Manufacturing definitions, routings/operations, production/work orders, dispatch, material consumption/output facts, genealogy and manufacturing quality | Supply Chain owns stock ledger/reservations/procurement; Product owns product master; Finance owns accounting/cost recognition |
 | Shipment and courier | Logistics | Shipment/parcel/cargo/consignment lifecycle, carrier assignment, tracking, dispatch, delivery and proof | Logistics references customer, driver, vehicle, inventory and payment through contracts |
 | Custody and discrepancy | Logistics | Custody handoff, scan/evidence, discrepancy, exception and claims workflow | Financial settlement is Finance-owned; source order remains Commerce-owned |
 | Driver, fleet and vehicle | Mobility | Driver operational status, fleet, vehicle, trip/ride, availability, assignment and maintenance | Driver person/identity and employment relationship remain Identity/Workforce-owned |
@@ -287,3 +291,47 @@ The shared parent contains build conventions and managed versions only. It does 
 The source branch includes the parent POM, framework aggregator linkage, BOM parent decoupling, and validation/publication workflows. The isolated PR validation has passed (PR #1988, Shared Maven Parent Validation run 7). These artifacts are not considered released until the manual package publication succeeds and a clean consumer build resolves the parent, BOM and Foundation artifacts.
 
 See [Maven Parent and Cross-Repository Extraction Strategy](MAVEN-REPOSITORY-EXTRACTION-STRATEGY.md).
+
+
+## 13. Subsequent approved capability expansion — Property, Development, Partnership and Project Delivery
+
+**Status:** approved repository portfolio and ownership direction as of 2026-12-27. This section supplements the historical initial extraction wave above. Where the earlier "deferred" list conflicts with this section, this approved expansion is the current direction; historical migration status and acceptance criteria remain valid.
+
+| Repository | Capability group | Primary ownership | Explicit non-ownership |
+|---|---|---|---|
+| [numou-project](https://github.com/andalus-ai/numou-project) | Project | Industry-neutral project identity/lifecycle, portfolio, WBS where generic, tasks, phases, milestones, dependencies, scheduling, resource assignments and project governance | Construction BOQ/site execution/contracts/certification; property development lifecycle; finance ledger |
+| [numou-construction](https://github.com/andalus-ai/numou-construction) | Construction | Construction-specific delivery, construction WBS, BOQ/revisions, quantity surveying, site execution, progress measurement, variations, claims, certification, HSE, QA/QC, consultancy deliverables and handover | Generic project lifecycle, property registry, generic finance, document storage, identity |
+| [numou-real-estate](https://github.com/andalus-ai/numou-real-estate) | Real Estate | Property, land parcels, buildings, units, property composition, property-specific lifecycle, interests and authoritative property facts | Generic asset ledger, project lifecycle, construction execution, marketplace, rental agreements, finance, identity and document storage |
+| [numou-development](https://github.com/andalus-ai/numou-development) | Development | Development opportunities, feasibility cases/scenarios, development briefs/plans, land assembly coordination, development gates, readiness and delivery/commercialization handoffs | Property registry, generic project scheduling, construction execution, authoritative budgets/ledger, marketplace listings and CRM sales pipeline |
+| [numou-partnership](https://github.com/andalus-ai/numou-partnership) | Partnership | Multi-party collaboration relationships, participation/roles, collaboration-specific qualification, arrangements and partnership lifecycle | Canonical Party identity, CRM sales pipeline, marketplace seller/storefront, procurement supplier execution, contract engine, finance ledger and generic workflow engine |
+| [numou-marketplace](https://github.com/andalus-ai/numou-marketplace) | Marketplace | Marketplace-specific storefront/listing/discovery, demand and matching, offer and checkout coordination as defined by its repository contract | Canonical product/offering, pricing, inventory, payment/accounting and identity authority; reconcile order ownership with Commerce through explicit contracts |
+
+### 13.1 Cross-capability ownership rules
+
+1. **Project vs Development vs Construction:** Project owns generic project lifecycle; Development owns the business lifecycle and decisions that turn an opportunity into a delivery-ready development; Construction owns construction-specific execution and commercial/technical evidence. These are complementary capabilities, not competing project-management implementations.
+2. **Real Estate vs Asset:** Real Estate owns property-specific semantics and relationships. Asset owns generic asset identity/lifecycle and asset accounting semantics where designated. A property may reference a generic Asset record, but neither module may silently duplicate the other's authoritative lifecycle.
+3. **Development vs Real Estate:** Development may coordinate land assembly and feasibility using versioned references to Real Estate subjects. It does not become the land/property registry or decide legal title validity.
+4. **Development vs Project/Construction:** Development creates a durable, revision-pinned handoff to Project and Construction. Project and Construction own their own aggregates and transitions; no shared tables or assumed cross-service ACID transaction.
+5. **Partnership vs CRM/Marketplace/Procurement:** Partnership owns durable collaboration arrangements and participation. CRM owns sales relationships; Marketplace owns marketplace seller/listing and buyer transaction processes; Procurement owns sourcing and purchasing execution. Partner qualification must not duplicate KYC or canonical identity proofing.
+6. **Marketplace vs Commerce:** Marketplace's repository-specific contract must be reconciled with the broader Commerce ownership matrix. Offering/product, pricing, inventory, payment and accounting authority remain with their canonical owners. Do not create parallel commercial ledgers or silently move order ownership.
+7. **Documents and finance:** Document remains the owner of document identity, immutable versions and storage. Finance remains the owner of Money-related financial records, payment execution, accounting and settlement. New industry capabilities store references and source facts, not duplicate documents or financial state.
+
+### 13.2 Neutral governance and Council integration
+
+Council is a neutral governance/review-body concept, not a mandatory repository or a religious policy. A Council is defined by its mandate, scope, membership, quorum, independence, conflict-of-interest controls, decision types, evidence and effective period.
+
+A Sharia Council is an optional specialization/profile selected by an organization or engagement. Other possible profiles include technical, legal, investment, safety or professional review councils. Council opinions/recommendations/approvals are distinct decision channels; they do not automatically substitute for statutory permits, legal opinions, engineering approvals, safety authorization, financial approvals or other competent authorities.
+
+Do not create a standalone Council repository until the cross-capability governance owner and existing Workflow/Policy/Approval contracts have been audited. Domain capabilities may define the review requirement and consume a neutral Council contract, but must not embed universal religious or jurisdictional rules.
+
+### 13.3 Jurisdictional and professional neutrality
+
+- Construction, Real Estate, Development and Partnership must work with conventional/default profiles and without Indonesian-specific or religious configuration.
+- Jurisdictional, regulatory, professional and religious rules are optional, versioned profiles with explicit applicability and authority.
+- Sharia-compliant consulting is supported as a configured professional/governance profile. Istisna', Syirkah, Murabahah and other contract structures must only be modeled where their actual domain and financial invariants are owned by the appropriate capability and independently reviewed.
+- A software workflow records evidence and decisions; it does not certify legal, regulatory, engineering or Sharia validity by itself.
+- No development feasibility scenario, valuation, forecast or marketplace match may imply guaranteed investment returns.
+
+### 13.4 Repository and migration status
+
+The existence of these repositories and their initial architecture documents does not establish that source migration, Maven publication, independent builds, adapter integration, database migrations, or production readiness are complete. Apply the migration inventory and acceptance criteria in Sections 6 and 8 to each capability. Do not move or delete source code from Core or sibling repositories without a source-to-target inventory, consumer analysis, migration plan and explicit authorization.

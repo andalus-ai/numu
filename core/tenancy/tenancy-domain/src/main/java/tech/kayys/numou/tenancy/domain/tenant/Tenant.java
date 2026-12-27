@@ -57,6 +57,24 @@ public final class Tenant extends AbstractAggregateRoot<TenantId> {
     }
 
     /**
+     * Rehydrates persisted state without raising creation or lifecycle events.
+     * Infrastructure adapters should use this factory instead of replaying commands.
+     */
+    public static Tenant reconstitute(TenantId id, String code, String name,
+                                      OrganizationRef organization, TenantStatus status,
+                                      AuditMeta audit, Instant createdAt, Instant updatedAt, int version) {
+        if (version < 0) {
+            throw new IllegalArgumentException("version must not be negative");
+        }
+        var tenant = new Tenant(id, code, name, organization, status, audit);
+        tenant.setCreatedAt(Objects.requireNonNull(createdAt, "createdAt"));
+        tenant.setUpdatedAt(Objects.requireNonNull(updatedAt, "updatedAt"));
+        tenant.setVersion(version);
+        tenant.clearEvents();
+        return tenant;
+    }
+
+    /**
      * Transitions PROVISIONING → ACTIVE or SUSPENDED → ACTIVE.
      */
     public void activate() {

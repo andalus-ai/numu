@@ -14,6 +14,9 @@ These instructions apply to human contributors and AI coding agents working in t
 
 ## Capability-aware architecture
 
+- Use `docs/catalog/README.md` and `docs/catalog/capabilities.json` as the canonical registration/discovery index for selected platform and business capabilities. Register new capabilities there and validate the JSON against `docs/catalog/capabilities.schema.json`.
+- Use `docs/architecture/DOMAIN-CAPABILITY-MATRIX.md` as the normative source for ownership, non-ownership, dependencies and migration status. The catalog does not override that matrix.
+
 A capability is a business boundary that owns coherent business invariants and publishes an explicit contract. It is not automatically a microservice, deployment unit, Maven artifact, database, or team boundary.
 
 - **Own behavior where the invariant lives.** Place business rules and state transitions in the capability that owns them. Do not create a second owner for the same invariant.
@@ -122,3 +125,7 @@ Read [Unified Error Contract and Capability Catalog Architecture](docs/architect
 - Preserve Communication and Analytics source until source/test parity, independent clean builds, CI, publication, API compatibility and consumer migration are verified.
 - Before deleting Common, enumerate every module and BOM entry, search all accessible consumers, inspect Maven parent/BOM imports and run a full-repository reactor/dependency audit. Record limitations where external/private consumers cannot be inspected.
 - Do not claim Common is removable merely because its contents are business capabilities; migrate and re-home each capability first, then remove only the empty aggregator/scaffolding in a separate reviewed change.
+
+## Runtime tenant work execution
+
+For background work that crosses tenant boundaries, read [Runtime Tenant Work Dispatch — M1 Execution Boundary](docs/architecture/RUNTIME-TENANT-WORK-DISPATCH-M1.md). A discovered tenant work candidate is not authorization. The trusted host must revalidate eligibility and authorization, open an isolated tenant execution scope, and keep it valid through asynchronous completion. Do not use a global tenant scan, a tenant UUID alone, or a pooled-thread ThreadLocal as the execution security boundary. Capability-owned leases, idempotency and retry policies remain authoritative.

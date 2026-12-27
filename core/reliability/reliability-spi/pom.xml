@@ -19,8 +19,10 @@
     <description>
         Relay-side contracts: OutboxRelayPort (drain the transactional
         outbox to a broker) and InboxStorePort (deduplicate before the
-        domain sees an event). Implementations stay behind the port so
-        PostgreSQL, Kafka or an in-memory test double all work.
+        domain sees an event). Includes a JDBC append bridge for capabilities
+        that must write an event using their own active database transaction.
+        Implementations stay behind the port so PostgreSQL, Kafka or an
+        in-memory test double all work.
     </description>
 
     <dependencies>
