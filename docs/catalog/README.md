@@ -28,4 +28,4 @@ This directory contains the canonical discovery registry for selected Numou plat
 
 ## Validation
 
-A change to `capabilities.json` must parse as JSON and validate against `capabilities.schema.json`. The registry currently records selected capability groups; it does not claim to be a complete inventory of every repository in the organization. Expand it deliberately and reconcile it with the Domain Capability Matrix.
+A change to `capabilities.json` must parse as JSON and validate against `capabilities.schema.json`. Run `python3 tools/verify-capability-catalog.py`; the Core CI workflow enforces the same check. The registry currently records selected capability groups; it does not claim to be a complete inventory of every repository in the organization. Expand it deliberately and reconcile it with the Domain Capability Matrix.
