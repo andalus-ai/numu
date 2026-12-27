@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.6",
+  "catalogVersion": "2026.12.28.7",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -222,6 +222,27 @@
         "numou-finance"
       ],
       "notes": "Architecture baseline established 2026-12-28. Manufacture owns transformation and production execution; Supply Chain remains authoritative for inventory, warehouse, reservations, procurement and supplier operations. No source migration or build verification is implied."
+    },
+    {
+      "id": "numou-backup",
+      "name": "Backup",
+      "repository": "https://github.com/andalus-ai/numou-backup",
+      "capabilityGroup": "platform",
+      "ownership": [
+        "backup plans, execution orchestration and lifecycle",
+        "backup catalog, manifests, artifact lineage and retention evaluation",
+        "restore planning, guarded execution and verification workflows",
+        "provider-neutral source, destination and key-management extension contracts"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-security"
+      ],
+      "notes": "Architecture foundation established 2026-12-28. Numou Backup coordinates backup and recovery but does not own business data, source-specific export/import invariants, identity, authorization, or provider implementations. Repository is documentation-only; no executable backup/restore implementation or production readiness is claimed."
     }
   ],
   "statusDefinitions": {
