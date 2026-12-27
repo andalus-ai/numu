@@ -11,10 +11,12 @@ import tech.kayys.numou.event.spi.port.BusinessEventTypeRegistration;
 import tech.kayys.numou.reliability.adapter.json.EventTypeRegistry;
 import tech.kayys.numou.reliability.adapter.json.JsonDomainEvent;
 import tech.kayys.numou.reliability.adapter.json.JsonEventSerializer;
+import tech.kayys.numou.reliability.adapter.postgres.JdbcOutboxAppender;
 import tech.kayys.numou.reliability.application.idempotency.IdempotentExecutor;
 import tech.kayys.numou.reliability.application.inbox.InboxProcessor;
 import tech.kayys.numou.reliability.application.outbox.OutboxRelayService;
 import tech.kayys.numou.reliability.retry.RetryPolicy;
+import tech.kayys.numou.reliability.spi.port.JdbcOutboxAppendPort;
 import tech.kayys.numou.reliability.spi.port.IdempotencyStorePort;
 import tech.kayys.numou.reliability.spi.port.InboxStorePort;
 import tech.kayys.numou.reliability.spi.port.OutboxRelayPort;
@@ -52,6 +54,12 @@ public class ReliabilityProducer {
     @Produces
     JsonEventSerializer jsonSerializer(EventTypeRegistry registry) {
         return new JsonEventSerializer(mapper, registry);
+    }
+
+    @ApplicationScoped
+    @Produces
+    JdbcOutboxAppendPort jdbcOutboxAppendPort(JsonEventSerializer serializer) {
+        return new JdbcOutboxAppender(serializer);
     }
 
     @ApplicationScoped
