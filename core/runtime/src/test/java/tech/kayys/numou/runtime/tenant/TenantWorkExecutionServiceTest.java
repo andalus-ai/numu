@@ -107,7 +107,7 @@ class TenantWorkExecutionServiceTest {
                 (candidate, scope) -> handlerCompletion, CLOCK);
 
         var execution = service.execute(candidate(tenant)).toCompletableFuture();
-        assertThat(execution).isNotCompleted();
+        assertThat(execution.isDone()).isFalse();
         assertThat(closed).isFalse();
 
         handlerCompletion.complete(null);
