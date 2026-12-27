@@ -17,12 +17,15 @@ import io.vertx.pgclient.PgConnectOptions;
 import io.vertx.sqlclient.PoolOptions;
 import io.vertx.mutiny.sqlclient.Tuple;
 import tech.kayys.numou.event.domain.EventEnvelope;
+import tech.kayys.numou.event.domain.identifier.EventId;
+import tech.kayys.numou.event.domain.valueobject.EventVersion;
 import tech.kayys.numou.event.domain.identifier.CorrelationId;
 import tech.kayys.numou.event.domain.valueobject.EventMetadata;
 import tech.kayys.numou.reliability.adapter.json.EventTypeRegistry;
 import tech.kayys.numou.reliability.adapter.json.JsonDomainEvent;
 import tech.kayys.numou.reliability.adapter.json.JsonEventSerializer;
 import tech.kayys.numou.reliability.outbox.OutboxClaim;
+import tech.kayys.numou.reliability.outbox.OutboxEntry;
 
 import javax.sql.DataSource;
 import java.io.InputStream;
@@ -32,6 +35,7 @@ import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -154,6 +158,57 @@ class PgOutboxStorePoisonRowPostgresTest {
                 assertThat(rows.getTimestamp("locked_until")).isNull();
             }
         }
+    }
+
+
+    @Test
+    void jdbcAppenderUsesCallerTransactionAndSharedRelayCanClaimCommittedEvent() throws Exception {
+        UUID tenantId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        UUID entryId = UUID.randomUUID();
+        Instant occurredAt = Instant.now();
+        String eventType = "events.booking.held";
+        var data = JsonMapper.builder().build().createObjectNode();
+        data.put("bookingId", UUID.randomUUID().toString());
+        data.put("status", "HELD");
+        var payload = new JsonDomainEvent(eventId, occurredAt.toString(), eventType, data);
+        var metadata = new tech.kayys.numou.event.domain.valueobject.EventMetadata(
+                EventId.of(eventId), CorrelationId.of("events-jdbc-outbox-test"), null,
+                tenantId, null, "events-service", occurredAt.toString(), null);
+        var envelope = EventEnvelope.of(metadata, payload);
+        var entry = new OutboxEntry(entryId, envelope, occurredAt, occurredAt, 0, false, null);
+        var appender = new PostgresJdbcOutboxAppender(serializer);
+
+        try (Connection connection = dataSource().getConnection()) {
+            connection.setAutoCommit(false);
+            appender.append(connection, List.of(entry));
+            assertThat(connection.isClosed()).isFalse();
+            assertThat(connection.getAutoCommit()).isFalse();
+            try (var statement = connection.prepareStatement(
+                    "SELECT count(*) FROM platform_outbox WHERE event_id = ?")) {
+                statement.setObject(1, eventId);
+                try (var rows = statement.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getLong(1)).isEqualTo(1L);
+                }
+            }
+            connection.rollback();
+        }
+        assertThat(store.nextDue(tenantId, 10).await().indefinitely()).isEmpty();
+
+        try (Connection connection = dataSource().getConnection()) {
+            connection.setAutoCommit(false);
+            appender.append(connection, List.of(entry, entry));
+            assertThat(connection.getAutoCommit()).isFalse();
+            connection.commit();
+        }
+
+        var claims = store.nextDue(tenantId, 10).await().indefinitely();
+        assertThat(claims).hasSize(1);
+        assertThat(claims.get(0).entry().entryId()).isEqualTo(entryId);
+        assertThat(claims.get(0).entry().envelope().metadata().eventId().value()).isEqualTo(eventId);
+        assertThat(claims.get(0).entry().envelope().eventType()).isEqualTo(eventType);
+        assertThat(claims.get(0).entry().envelope().metadata().actorId()).isEqualTo("events-service");
     }
 
     private static String storedPayload(UUID entryId) throws Exception {
