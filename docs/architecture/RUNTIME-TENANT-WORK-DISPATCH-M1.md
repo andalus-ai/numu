@@ -21,9 +21,9 @@ TenantRepository remains a tenant aggregate CRUD port. It must not be repurposed
 3. The trusted provider revalidates the candidate and opens a TenantExecutionContext.
 4. The service verifies that the context tenant matches the candidate and that the context has not expired.
 5. The handler executes asynchronously only with the supplied context.
-6. The service closes the context after completion, including handler failure and validation failure. Cleanup failures are attached as suppressed failures when another failure already exists.
+6. The service awaits asynchronous context cleanup after completion, including handler failure and validation failure. Cleanup failures are attached as suppressed failures when another failure already exists.
 
-The context implementation owns transaction/session/RLS propagation. It must not use a pooled-thread ThreadLocal as its sole tenant boundary. The scope must remain valid through the asynchronous handler completion and must be isolated from unrelated work.
+The context implementation owns transaction/session/RLS propagation. It must not use a pooled-thread ThreadLocal as its sole tenant boundary. The scope must remain valid through asynchronous handler completion and asynchronous cleanup; it must be isolated from unrelated work.
 
 ## Explicit non-goals
 
