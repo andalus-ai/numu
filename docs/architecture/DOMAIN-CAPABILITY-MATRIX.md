@@ -1,5 +1,7 @@
 # Numou Domain Capability Matrix
 
+**Capability discovery:** see the [Numou Capability Catalog](../catalog/README.md) and its [machine-readable registry](../catalog/capabilities.json). This matrix remains authoritative for domain ownership, non-ownership, dependencies and migration decisions.
+
 **Status:** Normative ownership and repository-boundary contract  
 **Source repository:** `andalus-ai/numu`  
 **Initial extraction wave:** Nine capability repositories plus the Core Platform in `andalus-ai/numu`  
