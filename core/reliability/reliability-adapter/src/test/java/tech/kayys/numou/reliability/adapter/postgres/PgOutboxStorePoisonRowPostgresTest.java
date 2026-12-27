@@ -211,6 +211,29 @@ class PgOutboxStorePoisonRowPostgresTest {
         assertThat(claims.get(0).entry().envelope().metadata().actorId()).isEqualTo("events-service");
     }
 
+
+    @Test
+    void jdbcAppenderRejectsAutoCommitConnections() throws Exception {
+        UUID tenantId = UUID.randomUUID();
+        UUID eventId = UUID.randomUUID();
+        Instant occurredAt = Instant.now();
+        var payload = new JsonDomainEvent(eventId, occurredAt.toString(), "events.booking.held",
+                JsonMapper.builder().build().createObjectNode());
+        var metadata = new EventMetadata(EventId.of(eventId), CorrelationId.of("autocommit-rejected"),
+                null, tenantId, null, "events-service", occurredAt.toString(), null);
+        var entry = new OutboxEntry(UUID.randomUUID(), EventEnvelope.of(metadata, payload),
+                occurredAt, occurredAt, 0, false, null);
+
+        try (Connection connection = dataSource().getConnection()) {
+            assertThat(connection.getAutoCommit()).isTrue();
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                    () -> new PostgresJdbcOutboxAppender(serializer).append(connection, List.of(entry)))
+                    .isInstanceOf(java.sql.SQLException.class)
+                    .hasMessageContaining("auto-commit must be disabled");
+        }
+        assertThat(store.nextDue(tenantId, 10).await().indefinitely()).isEmpty();
+    }
+
     private static String storedPayload(UUID entryId) throws Exception {
         try (Connection connection = dataSource().getConnection();
              var statement = connection.prepareStatement(
