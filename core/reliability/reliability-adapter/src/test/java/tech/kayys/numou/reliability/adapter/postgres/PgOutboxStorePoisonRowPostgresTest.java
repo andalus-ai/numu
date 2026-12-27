@@ -18,7 +18,6 @@ import io.vertx.sqlclient.PoolOptions;
 import io.vertx.mutiny.sqlclient.Tuple;
 import tech.kayys.numou.event.domain.EventEnvelope;
 import tech.kayys.numou.event.domain.identifier.EventId;
-import tech.kayys.numou.event.domain.valueobject.EventVersion;
 import tech.kayys.numou.event.domain.identifier.CorrelationId;
 import tech.kayys.numou.event.domain.valueobject.EventMetadata;
 import tech.kayys.numou.reliability.adapter.json.EventTypeRegistry;
@@ -198,7 +197,8 @@ class PgOutboxStorePoisonRowPostgresTest {
 
         try (Connection connection = dataSource().getConnection()) {
             connection.setAutoCommit(false);
-            appender.append(connection, List.of(entry, entry));
+            var duplicateDelivery = new OutboxEntry(UUID.randomUUID(), envelope, occurredAt, occurredAt, 0, false, null);
+            appender.append(connection, List.of(entry, duplicateDelivery));
             assertThat(connection.getAutoCommit()).isFalse();
             connection.commit();
         }
