@@ -24,6 +24,7 @@ import tech.kayys.numou.reliability.adapter.json.EventTypeRegistry;
 import tech.kayys.numou.reliability.adapter.json.JsonDomainEvent;
 import tech.kayys.numou.reliability.adapter.json.JsonEventSerializer;
 import tech.kayys.numou.reliability.outbox.OutboxClaim;
+import tech.kayys.numou.reliability.jdbc.postgres.PostgresJdbcOutboxAppender;
 import tech.kayys.numou.reliability.outbox.OutboxEntry;
 
 import javax.sql.DataSource;
