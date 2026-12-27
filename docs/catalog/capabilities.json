@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.27.1",
+  "catalogVersion": "2026.12.27.2",
   "catalogScope": "Selected platform and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -92,14 +92,27 @@
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "code-present-unverified",
+      "implementationStatus": "domain-foundation-verified",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core",
         "numou-asset",
         "numou-document"
       ],
-      "notes": "Maven reactor, domain module and typed parcel/building/unit identifiers are committed; builds and tests remain unverified."
+      "notes": "Maven reactor validation and Real Estate domain identifier tests passed in CI run 2; broader capability behavior and production adapters remain unimplemented.",
+      "verification": {
+        "workflow": "https://github.com/andalus-ai/numou-real-estate/actions/workflows/real-estate-maven-model.yml",
+        "runId": 52110960673,
+        "commit": "be0fc7cd21c55785da3f4ab509793286d4e31496",
+        "verifiedAt": "2026-12-27T12:49:39Z",
+        "checks": [
+          "shared parent installation",
+          "Foundation contract installation",
+          "Maven reactor validation",
+          "root/module/BOM coordinate assertions",
+          "real-estate-domain tests"
+        ]
+      }
     },
     {
       "id": "numou-development",
@@ -179,7 +192,8 @@
       "documentation-only": "Repository currently contains architecture documentation only.",
       "code-present-unverified": "Source code is present, but this catalog does not assert that it builds or passes tests.",
       "present-unverified": "Platform source is present; build and runtime evidence must be checked for the relevant change.",
-      "not-assessed": "Implementation was not audited for this catalog revision."
+      "not-assessed": "Implementation was not audited for this catalog revision.",
+      "domain-foundation-verified": "The Maven reactor and initial domain foundation tests passed in the recorded CI run; this does not imply full capability or production readiness."
     },
     "migrationStatus": {
       "not-assessed": "Source transfer, publication and consumer migration have not been accepted by this catalog entry.",
