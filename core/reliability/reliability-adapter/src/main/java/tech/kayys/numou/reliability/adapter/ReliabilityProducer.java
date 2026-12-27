@@ -39,8 +39,12 @@ public class ReliabilityProducer {
     EventTypeRegistry registry() {
         // Every bounded context can publish the stable generic JSON event contract.
         // Contexts may additionally register strongly typed payloads at startup.
+        return buildRegistry(businessEventRegistrations);
+    }
+
+    static EventTypeRegistry buildRegistry(Iterable<BusinessEventTypeRegistration> registrations) {
         final EventTypeRegistry registry = new EventTypeRegistry().registerFallback(JsonDomainEvent.class);
-        businessEventRegistrations.forEach(registration -> registration.registerBusinessEventTypes(registry::register));
+        registrations.forEach(registration -> registration.registerBusinessEventTypes(registry::register));
         return registry;
     }
 
