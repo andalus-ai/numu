@@ -55,6 +55,9 @@ public final class TenantWorkExecutionService {
             if (context.tenantId() == null || !candidate.tenantId().equals(context.tenantId())) {
                 throw new SecurityException("Tenant execution context does not match the work candidate");
             }
+            if (!candidate.expiresAt().isAfter(clock.instant())) {
+                throw new SecurityException("Tenant work candidate expired before its scope was opened");
+            }
             if (context.expiresAt() == null || !context.expiresAt().isAfter(clock.instant())) {
                 throw new SecurityException("Tenant execution context is expired");
             }
