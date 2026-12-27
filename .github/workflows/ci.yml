@@ -21,6 +21,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install capability catalog validator
+        run: python3 -m pip install "jsonschema>=4.23,<5"
+      - name: Validate capability catalog and schema
+        run: python3 tools/verify-capability-catalog.py
       - name: Validate top-level Maven parent resolution
         run: python3 tools/verify-module-topology.py
       - name: Validate supported Maven reactor module and parent paths
