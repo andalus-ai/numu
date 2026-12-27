@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.2",
+  "catalogVersion": "2026.12.28.3",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -155,7 +155,7 @@
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Initial framework-neutral partnership-domain module is committed with a tenant-scoped multi-party aggregate, contextual roles, lifecycle transitions and canonical Ecosystem PartyRef reuse. Build/test evidence is pending; qualification, council governance, arrangements, persistence, APIs and production adapters remain unimplemented."
+      "notes": "Initial framework-neutral partnership-domain module includes a tenant-scoped multi-party aggregate, contextual roles and lifecycle, plus qualification claims with opaque Document evidence references, validity windows, independent assessment, rejection and revocation provenance. Canonical Ecosystem PartyRef is reused. Qualification code and tests are committed; latest validation is pending. Council governance, arrangements, persistence, APIs and production adapters remain unimplemented."
     },
     {
       "id": "numou-marketplace",
