@@ -15,9 +15,11 @@ public final class DeactivateTenantUseCase {
 
     public void execute(DeactivateTenantCommand command) {
         Tenant tenant = repository.findById(command.tenantId())
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Tenant not found: " + command.tenantId()));
+                .orElseThrow(() -> new IllegalArgumentException("Tenant not found: " + command.tenantId()));
+        int expectedVersion = tenant.getVersion();
         tenant.deactivate();
-        repository.save(tenant);
+        if (tenant.getVersion() != expectedVersion) {
+            repository.save(tenant, expectedVersion);
+        }
     }
 }
