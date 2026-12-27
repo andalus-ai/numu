@@ -36,6 +36,9 @@ public final class PostgresJdbcOutboxAppender implements JdbcOutboxAppendPort {
         Objects.requireNonNull(connection, "connection cannot be null");
         Objects.requireNonNull(entries, "entries cannot be null");
         if (entries.isEmpty()) return;
+        if (connection.getAutoCommit()) {
+            throw new SQLException("A caller-owned transaction is required; auto-commit must be disabled");
+        }
 
         try (PreparedStatement statement = connection.prepareStatement(INSERT)) {
             for (OutboxEntry entry : entries) {
