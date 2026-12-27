@@ -55,6 +55,7 @@ Current property-development and delivery capability group:
 | Development | [numou-development](https://github.com/andalus-ai/numou-development) | Feasibility, development plans, gates and delivery handoffs |
 | Partnership | [numou-partnership](https://github.com/andalus-ai/numou-partnership) | Multi-party collaboration and partnership lifecycle |
 | Marketplace | [numou-marketplace](https://github.com/andalus-ai/numou-marketplace) | Listings, discovery, matching and offer orchestration |
+| Analytics | [numou-analytic](https://github.com/andalus-ai/numou-analytic) | Tenant-governed analytical ingestion, metrics, queries, reporting and derived insights |
 
 Do not infer capability maturity from a README or repository name. Follow the status fields in the catalog and the evidence gates in [AGENTS.md](AGENTS.md).
 
