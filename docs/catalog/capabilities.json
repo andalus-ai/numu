@@ -1,0 +1,189 @@
+{
+  "schemaVersion": "1.0.0",
+  "catalogVersion": "2026.12.27",
+  "catalogScope": "Selected platform and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
+  "sourceOfTruth": {
+    "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
+    "contributorPolicy": "AGENTS.md"
+  },
+  "entries": [
+    {
+      "id": "numou-core",
+      "name": "Numou Core",
+      "repository": "https://github.com/andalus-ai/numu",
+      "capabilityGroup": "platform",
+      "ownership": [
+        "shared framework and Foundation",
+        "canonical Tenancy",
+        "runtime composition and optional Application Platform"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "defined",
+      "implementationStatus": "present-unverified",
+      "migrationStatus": "not-applicable",
+      "dependencies": [],
+      "notes": "Core is not the owner of every business capability."
+    },
+    {
+      "id": "numou-asset",
+      "name": "Asset",
+      "repository": "https://github.com/andalus-ai/numou-asset",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "generic asset identity and lifecycle",
+        "asset custody, classification and generic asset operations"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "requires-boundary-review",
+      "implementationStatus": "code-present-unverified",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core"
+      ],
+      "notes": "Real Estate must consume or reference generic asset capabilities without duplicating their identity or lifecycle."
+    },
+    {
+      "id": "numou-project",
+      "name": "Project",
+      "repository": "https://github.com/andalus-ai/numou-project",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "generic project and portfolio lifecycle",
+        "generic work breakdown, tasks, phases, milestones, dependencies and scheduling"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "defined",
+      "implementationStatus": "code-present-unverified",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core"
+      ],
+      "notes": "Construction-specific execution and development-stage business lifecycle remain outside Project."
+    },
+    {
+      "id": "numou-construction",
+      "name": "Construction",
+      "repository": "https://github.com/andalus-ai/numou-construction",
+      "capabilityGroup": "industry-extension",
+      "ownership": [
+        "construction delivery",
+        "construction BOQ and quantity surveying",
+        "site execution, variations, claims, certification, HSE, QA/QC and handover"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "defined",
+      "implementationStatus": "code-present-unverified",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-project"
+      ],
+      "notes": "Council review guidance is configurable; Sharia review is optional and distinct from statutory, technical or safety approval."
+    },
+    {
+      "id": "numou-real-estate",
+      "name": "Real Estate",
+      "repository": "https://github.com/andalus-ai/numou-real-estate",
+      "capabilityGroup": "industry-extension",
+      "ownership": [
+        "property-specific identity and semantics",
+        "land parcels, buildings, units, property composition and property interests",
+        "property-specific lifecycle and authoritative property facts"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-asset",
+        "numou-document"
+      ],
+      "notes": "Initial implementation must reconcile property-specific semantics with Asset before creating duplicate lifecycle or ledger behavior."
+    },
+    {
+      "id": "numou-development",
+      "name": "Development",
+      "repository": "https://github.com/andalus-ai/numou-development",
+      "capabilityGroup": "industry-extension",
+      "ownership": [
+        "development opportunities and feasibility",
+        "development briefs and plans",
+        "development gates and readiness",
+        "durable delivery and commercialization handoffs"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-real-estate",
+        "numou-project",
+        "numou-construction"
+      ],
+      "notes": "Development owns the business lifecycle of developing an opportunity, not property registry, generic project scheduling or construction execution."
+    },
+    {
+      "id": "numou-partnership",
+      "name": "Partnership",
+      "repository": "https://github.com/andalus-ai/numou-partnership",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "multi-party collaboration relationships",
+        "participation and collaboration roles",
+        "contextual partner qualification",
+        "partnership arrangements and lifecycle"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-identity",
+        "numou-document"
+      ],
+      "notes": "Does not replace canonical Party identity, CRM, Marketplace, Procurement, Contract or Finance."
+    },
+    {
+      "id": "numou-marketplace",
+      "name": "Marketplace",
+      "repository": "https://github.com/andalus-ai/numou-marketplace",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "marketplace storefront and listing lifecycle",
+        "discovery, demand, matching and offer orchestration"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "requires-boundary-review",
+      "implementationStatus": "not-assessed",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-commerce"
+      ],
+      "notes": "Commerce remains authoritative for product, offer/pricing, order and other commercial invariants according to its approved contract."
+    }
+  ],
+  "statusDefinitions": {
+    "repositoryStatus": {
+      "exists": "Repository exists; this says nothing about code completeness or release readiness."
+    },
+    "architectureStatus": {
+      "baseline": "Initial boundary and roadmap documentation exists.",
+      "defined": "Architecture and ownership documentation exists; implementation conformance still requires verification.",
+      "requires-boundary-review": "Current repository contracts and ecosystem ownership need further reconciliation."
+    },
+    "implementationStatus": {
+      "documentation-only": "Repository currently contains architecture documentation only.",
+      "code-present-unverified": "Source code is present, but this catalog does not assert that it builds or passes tests.",
+      "present-unverified": "Platform source is present; build and runtime evidence must be checked for the relevant change.",
+      "not-assessed": "Implementation was not audited for this catalog revision."
+    },
+    "migrationStatus": {
+      "not-assessed": "Source transfer, publication and consumer migration have not been accepted by this catalog entry.",
+      "not-applicable": "The entry is the canonical platform repository, not an extracted capability migration."
+    }
+  }
+}
