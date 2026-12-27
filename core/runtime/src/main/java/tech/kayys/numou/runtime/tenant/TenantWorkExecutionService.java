@@ -73,27 +73,32 @@ public final class TenantWorkExecutionService {
         } catch (Throwable failure) {
             return closeAndFail(context, failure);
         }
-        return execution.handle((ignored, executionFailure) -> {
-            Throwable primary = unwrap(executionFailure);
-            Throwable closeFailure = close(context);
-            if (primary != null) {
-                if (closeFailure != null) primary.addSuppressed(closeFailure);
-                throw new CompletionException(primary);
-            }
-            if (closeFailure != null) throw new CompletionException(closeFailure);
-            return null;
-        });
+        return execution.handle((ignored, executionFailure) -> unwrap(executionFailure))
+                .thenCompose(primary -> close(context).handle((ignored, closeFailure) -> {
+                    Throwable cleanup = unwrap(closeFailure);
+                    if (primary != null) {
+                        if (cleanup != null) primary.addSuppressed(cleanup);
+                        throw new CompletionException(primary);
+                    }
+                    if (cleanup != null) throw new CompletionException(cleanup);
+                    return null;
+                }));
     }
 
     private CompletionStage<Void> closeAndFail(TenantExecutionContext context, Throwable primary) {
-        Throwable closeFailure = close(context);
-        if (closeFailure != null) primary.addSuppressed(closeFailure);
-        return CompletableFuture.failedFuture(primary);
+        return close(context).handle((ignored, closeFailure) -> {
+            Throwable cleanup = unwrap(closeFailure);
+            if (cleanup != null) primary.addSuppressed(cleanup);
+            throw new CompletionException(primary);
+        });
     }
 
-    private static Throwable close(TenantExecutionContext context) {
-        try { context.close(); return null; }
-        catch (Throwable failure) { return failure; }
+    private static CompletionStage<Void> close(TenantExecutionContext context) {
+        try {
+            return Objects.requireNonNull(context.close(), "Tenant execution context returned a null close stage");
+        } catch (Throwable failure) {
+            return CompletableFuture.failedFuture(failure);
+        }
     }
 
     private static Throwable unwrap(Throwable failure) {
