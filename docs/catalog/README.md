@@ -6,6 +6,7 @@ This directory contains the canonical discovery registry for selected Numou plat
 
 - [capabilities.json](capabilities.json) — machine-readable capability registrations, repository links, ownership summaries, dependencies and maturity evidence.
 - [capabilities.schema.json](capabilities.schema.json) — JSON Schema for validating the registry.
+- [Finance and Syirkah Ownership Audit](../architecture/FINANCE-SYIRKAH-OWNERSHIP-AUDIT.md) — verified repository structure, ownership decision and open boundary findings.
 
 ## Authority and scope
 
