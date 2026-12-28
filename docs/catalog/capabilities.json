@@ -286,8 +286,7 @@
       "dependencies": [
         "numou-core",
         "numou-finance",
-        "numou-partnership",
-        "numou-sharia"
+        "numou-partnership"
       ],
       "notes": "The repository exists but is currently empty (repository size 0 at audit time). It is the canonical target for consolidating the two transitional Syirkah source models currently inside numou-finance: accounting/accounting-capabilities/numou-accounting-islamic and syirkah/. Do not copy both implementations unchanged. Reconcile agreement/calculation ownership, preserve partner ledger history and contract/evidence provenance, then migrate with consumer, schema, tenant-isolation and rollback gates. Finance retains general-ledger posting and payment execution; Partnership retains generic multi-party participation; Sharia provides optional versioned policy/review contracts. No implementation, build, tests or migration acceptance is claimed."
     }
