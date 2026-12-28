@@ -340,26 +340,42 @@ The existence of these repositories and their initial architecture documents doe
 
 ## 14. Finance and Syirkah repository audit — 2026-12-28
 
-The current `andalus-ai/numou-finance` repository was inspected after extraction. Its root Maven reactor includes Accounting, Billing, Payment, Syirkah, Tax, and Wallet modules, and its Finance BOM includes the Syirkah artifacts. The Syirkah Maven family consists of:
+The Finance source audit is recorded in [numou-finance: Syirkah and Islamic Finance Ownership Audit](https://github.com/andalus-ai/numou-finance/blob/fix/syirkah-islamic-adapter-dependency/docs/architecture/SYIRKAH-ISLAMIC-FINANCE-OWNERSHIP-AUDIT.md). The repository's Syirkah family already exists inside Finance; do not create a duplicate standalone repository solely to relocate it.
 
-- `numou-syirkah-domain`: Syirkah aggregate, versioned akad, profit/loss allocation, append-only partner movements, close snapshots, correction and liquidation.
-- `numou-syirkah-application`: use cases and ports.
-- `numou-syirkah-adapter`: reference adapters, JDBC persistence and Accounting journal bridge.
-- `numou-syirkah-rest`: REST API and deployment composition.
+### 14.1 Corrected source-level ownership and dependency evidence
 
-**Ownership decision:** retain Syirkah financial ledger and allocation behavior in `numou-finance`. Do not create a second `numou-syirkah` repository solely to relocate this implementation. `numou-partnership` remains the owner of generic multi-party participation and collaboration arrangements; Finance consumes stable party/partnership/contract references and owns only financial consequences and Syirkah-specific financial invariants.
+- `numou-accounting-islamic` owns versioned Syirkah agreement terms, policy references and immutable calculation domain artifacts. Its POM depends on Foundation and Accounting Domain.
+- `numou-syirkah-domain` currently owns a second Syirkah contract/akad model, partner capital and movement ledger, close snapshots, allocation, correction and liquidation.
+- `numou-syirkah-adapter` bridges Islamic Finance business results into the ledger and maps ledger movements to Accounting journal contracts.
+- Accounting owns journal posting and financial statements. The Accounting Domain POM does **not** declare a dependency on Islamic Finance in the inspected repository head.
+- The concrete dependency defect is the opposite edge: `BusinessResultBridge` imports `SyirkahBusinessResult` from Islamic Finance while the Syirkah adapter POM lacked a direct dependency on `numou-accounting-islamic`. A correction is present on the Finance branch linked above; it is not yet build/test verified.
+- The older Accounting integration also contains `SyirkahCloseOperations`, `SyirkahCloseOrchestrator` and V10–V13 Syirkah schema migrations. Their active adapters and consumers still need inventory.
 
-The Syirkah README documents meaningful safeguards and implementation elements, including tenant-scoped PostgreSQL persistence/RLS, hash-chain integrity, immutable close evidence, deterministic apportionment, idempotent journal integration, outbox delivery and maker-checker governance. These are repository-documented claims, not independently verified test or production evidence in this audit.
+### 14.2 Canonical ownership decision
 
-### Findings requiring follow-up
+1. Islamic Finance owns approved agreement terms, policy-version references, deterministic profit/loss calculation and immutable calculation snapshots.
+2. Syirkah ledger owns capital/partner movements, applying approved calculations to the ledger, distribution/liability movements, correction and liquidation history. Its stored contract terms may remain as immutable historical evidence during migration, but must not become a second independently mutable agreement authority.
+3. Accounting owns journals, ledger posting, fiscal periods and financial statements.
+4. Partnership owns generic participation and collaboration arrangements; it does not own the financial ledger.
+5. Generic Business Closing owns close orchestration; Finance owns the accounting close and Syirkah-specific financial consequences.
 
-1. **Stale persistence statement in Syirkah documentation.** The README's earlier “Known limits” paragraph says there is no JDBC repository and only a schema plus in-memory adapter, while later sections describe `JdbcSyirkahRepository`, `JdbcUnitOfWork`, `JdbcApprovalPort` and `JdbcOutboxEventPublisher`. Reconcile the contradictory statement and confirm the current adapter/test coverage.
-2. **Sharia policy ownership remains too embedded in the Syirkah module.** The README describes direct rule enforcement tied to named chapters and a specific Hanafi rule for mufawadhah, while the Finance boundary decision requires configurable/versioned interpretations and forbids universal hard-coded policy. Audit each rule's policy/version/configuration seam before changing behavior. Do not silently reinterpret or remove existing rules.
-3. **Accounting Islamic dependency violation remains open.** `accounting/numou-accounting-domain` declares a production dependency on `numou-accounting-islamic`; the Finance boundary document itself records this as a reverse dependency to remove after source/import/consumer inventory. Do not move the Islamic capability or delete the dependency until that inventory is complete.
-4. **Two Syirkah surfaces need a canonical ownership map.** `numou-syirkah` describes itself as the ledger behind an accounting-facing Syirkah front end. Map contract versions, business-result/close snapshots, API endpoints, database tables, and adapters between the Islamic Accounting capability and the dedicated Syirkah ledger. Avoid duplicate authoritative contract, approval or close state.
-5. **Staff/partner treatment needs policy review.** The Syirkah README currently states a blanket rule that a partner who manages or works in the Syirkah cannot be salaried. Preserve the existing source behavior for now, but review the rule against the approved domain reference and configurable Sharia policy model before generalizing it. Separate partner profit entitlements from any independently valid employment/service relationship.
-6. **Verification is not established by this inspection.** Finance documentation explicitly says Maven verification was not executed in its M1 review. This audit did not run Maven or CI. Do not mark Finance or Syirkah production-ready or migration-accepted based on repository structure or README statements.
+### 14.3 Material integration risk
 
-### Next Finance audit slice
+The current bridge maps `SyirkahBusinessResult` into the ledger's own `FinancialResult` and `ClosePeriod`, but does not pass the Islamic Finance `SyirkahCalculationSnapshot`. The bridge also drops the source result's contract version and evidence reference. The ledger therefore appears to run its own contract/allocation path instead of applying the approved immutable calculation. A deterministic ID does not establish semantic equivalence between two policy calculations.
 
-Continue with a source-level inventory of the Accounting Islamic and Syirkah modules: aggregate ownership, public application contracts, dependency direction, persistence tables/migrations, REST/API ownership, and consumers. Then reconcile the stale Syirkah README and Finance architecture documents in a focused repository change with tests. Do not create new repositories or move persisted data in this audit slice.
+Before deprecating either model, define a versioned bridge contract that preserves tenant/company, agreement reference/version, policy ID/version, calculation ID/content hash, period, currency/scale, party allocation lines and evidence references. The ledger must reject review-required calculations and must never silently recalculate under a different policy version.
+
+### 14.4 Persistence and verification status
+
+Two separate schema families are present: Syirkah ledger tables under `syirkah_ledger_*` and earlier Accounting tables such as `syirkah_contract`, `syirkah_contract_version`, `syirkah_business_result`, `syirkah_calculation_snapshot` and `syirkah_distribution_obligation`. They have different keys and semantics; no table merge or deletion is authorized by this audit.
+
+The Finance branch corrects stale README statements about JDBC persistence, approvals and historical close correction, and corrects the Finance boundary document's inaccurate claim that Accounting Domain depends on Islamic Finance. Maven, PostgreSQL integration tests, CI, artifact publication and runtime authorization have not yet been verified for that branch.
+
+### 14.5 Next steps
+
+1. Verify the Finance branch with reactor/domain-boundary scripts, focused Maven tests and full Maven verify.
+2. Trace generic Accounting repository/DAO classes and active consumers of V10–V13 tables.
+3. Add bridge tests preserving contract version, policy version, calculation hash and evidence references.
+4. Produce tenant/company-aware reconciliation between the two persistence families.
+5. Only then propose compatibility migration and staged deprecation of duplicate agreement/calculation state.
+6. Keep Sharia interpretations versioned, effective-dated and reviewer-approved; the current rule catalog is an implementation trace, not a universal ruling.
