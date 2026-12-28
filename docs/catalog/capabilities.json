@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.7",
+  "catalogVersion": "2026.12.28.8",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -243,6 +243,25 @@
         "numou-security"
       ],
       "notes": "Architecture foundation established 2026-12-28. Numou Backup coordinates backup and recovery but does not own business data, source-specific export/import invariants, identity, authorization, or provider implementations. Repository is documentation-only; no executable backup/restore implementation or production readiness is claimed."
+    },
+    {
+      "id": "numou-venture",
+      "name": "Venture",
+      "repository": "https://github.com/andalus-ai/numou-venture",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "neutral business undertaking identity, purpose, scope, structure and lifecycle",
+        "venture-level relationships and references to authoritative business capabilities",
+        "venture completion, suspension, reactivation, transition and dissolution history"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core"
+      ],
+      "notes": "Initial architecture baseline committed. Venture is distinct from Organization, Partnership, Deal, Contract, Project, Syirkah arrangement and BOS workspace. Source/consumer audit and implementation remain pending; portfolio ownership and integration contracts require verification."
     }
   ],
   "statusDefinitions": {
