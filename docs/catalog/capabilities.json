@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.9",
+  "catalogVersion": "2026.12.28.10",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -264,7 +264,32 @@
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Source audit confirms the Finance Maven reactor contains Accounting, Billing, Payment, Wallet, Tax and Syirkah. Islamic Finance owns versioned Syirkah contract/calculation domain types; the Syirkah ledger owns partner movements, financial close effects and settlement history; Accounting owns journals/posting. A missing direct dependency from numou-syirkah-adapter to numou-accounting-islamic is being corrected on branch fix/syirkah-islamic-adapter-dependency. The two Syirkah models and legacy Accounting V10–V13 tables still require compatibility and persistence reconciliation. Source changes are not yet build/test verified; do not infer production readiness or migration acceptance. Generic partnership, venture, deal, social and opportunity lifecycles remain outside Finance."
+      "notes": "Finance owns general-ledger accounting, journal posting, payment execution, wallet, billing, receivables/payables, treasury and tax. The current Finance repository contains transitional Syirkah source modules (Accounting Islamic and syirkah/) that are being reconciled for extraction into the existing numou-syirkah repository. Finance remains the canonical owner of general-ledger and payment execution contracts; do not add new Syirkah agreement/allocation behavior here. Build/test and migration acceptance remain unverified."
+    },
+    {
+      "id": "numou-syirkah",
+      "name": "Syirkah",
+      "repository": "https://github.com/andalus-ai/numou-syirkah",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "Sharia-specific Syirkah agreement and akad lifecycle",
+        "versioned agreement terms and policy references",
+        "profit/loss calculation and immutable calculation snapshots",
+        "partner capital subledger and append-only partner movements",
+        "distribution entitlements, liability decisions, correction and liquidation history",
+        "integration with Finance for general-ledger posting and payment execution"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "not-assessed",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-finance",
+        "numou-partnership",
+        "numou-sharia"
+      ],
+      "notes": "The repository exists but is currently empty (repository size 0 at audit time). It is the canonical target for consolidating the two transitional Syirkah source models currently inside numou-finance: accounting/accounting-capabilities/numou-accounting-islamic and syirkah/. Do not copy both implementations unchanged. Reconcile agreement/calculation ownership, preserve partner ledger history and contract/evidence provenance, then migrate with consumer, schema, tenant-isolation and rollback gates. Finance retains general-ledger posting and payment execution; Partnership retains generic multi-party participation; Sharia provides optional versioned policy/review contracts. No implementation, build, tests or migration acceptance is claimed."
     }
   ],
   "statusDefinitions": {
