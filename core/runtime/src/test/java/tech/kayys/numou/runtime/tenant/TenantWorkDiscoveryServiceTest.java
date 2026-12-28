@@ -76,6 +76,34 @@ class TenantWorkDiscoveryServiceTest {
     }
 
     @Test
+    void rejectsSnapshotRevisionChangesAcrossContinuationPages() {
+        var service = new TenantWorkDiscoveryService(query -> CompletableFuture.completedFuture(
+                new TenantWorkPage(List.of(candidate("artifact-reconciliation", "item-2")),
+                        "snapshot-43", null)));
+        var continuation = query(10, "cursor-1", "snapshot-42");
+
+        assertThatThrownBy(() -> service.fetchNext(continuation).toCompletableFuture().join())
+                .hasRootCauseInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void nextPagePreservesOriginalQueryScopeAndSnapshotRevision() {
+        var initial = query(25, null);
+        var firstPage = new TenantWorkPage(List.of(candidate("artifact-reconciliation", "item-1")),
+                "snapshot-42", "opaque-cursor");
+
+        var next = initial.nextPage(firstPage);
+
+        assertThat(next.asOf()).isEqualTo(initial.asOf());
+        assertThat(next.pageSize()).isEqualTo(initial.pageSize());
+        assertThat(next.workloadTypes()).isEqualTo(initial.workloadTypes());
+        assertThat(next.cursor()).isEqualTo("opaque-cursor");
+        assertThat(next.snapshotRevision()).isEqualTo("snapshot-42");
+        assertThatThrownBy(() -> next.nextPage(new TenantWorkPage(List.of(), "snapshot-43", null)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void queryEnforcesPageAndWorkloadBoundsAndNormalizesWorkloadNames() {
         var query = new TenantWorkQuery(NOW, 10, Set.of(" artifact-reconciliation "), null);
         assertThat(query.workloadTypes()).containsExactly("artifact-reconciliation");
@@ -83,10 +111,17 @@ class TenantWorkDiscoveryServiceTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new TenantWorkQuery(NOW, 10, Set.of(), null))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new TenantWorkQuery(NOW, 10,
+                Set.of("artifact-reconciliation"), "cursor-without-snapshot"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     private static TenantWorkQuery query(int pageSize, String cursor) {
-        return new TenantWorkQuery(NOW, pageSize, Set.of("artifact-reconciliation"), cursor);
+        return query(pageSize, cursor, cursor == null ? null : "snapshot-42");
+    }
+
+    private static TenantWorkQuery query(int pageSize, String cursor, String snapshotRevision) {
+        return new TenantWorkQuery(NOW, pageSize, Set.of("artifact-reconciliation"), cursor, snapshotRevision);
     }
 
     private static TenantWorkCandidate candidate(String workloadType, String itemId) {
