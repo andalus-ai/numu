@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.7",
+  "catalogVersion": "2026.12.28.8",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -243,6 +243,28 @@
         "numou-security"
       ],
       "notes": "Architecture foundation established 2026-12-28. Numou Backup coordinates backup and recovery but does not own business data, source-specific export/import invariants, identity, authorization, or provider implementations. Repository is documentation-only; no executable backup/restore implementation or production readiness is claimed."
+    },
+    {
+      "id": "numou-finance",
+      "name": "Finance",
+      "repository": "https://github.com/andalus-ai/numou-finance",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "Money-related financial invariants",
+        "accounting, ledger and journal posting",
+        "payment execution and wallet",
+        "billing, receivables, payables and settlement",
+        "treasury and tax capabilities",
+        "Syirkah financial agreements, profit/loss allocation, partner movements and accounting integration"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "code-present-unverified",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core"
+      ],
+      "notes": "Repository audit confirms a Finance Maven reactor and BOM with Accounting, Billing, Payment, Wallet, Tax and Syirkah modules. Syirkah is already implemented as a Finance-owned financial ledger capability; do not create a duplicate numou-syirkah repository by default. The Syirkah README documents domain/application/adapter/REST modules, PostgreSQL JDBC persistence, tenant RLS, hash-chained movements and closes, accounting journal integration and maker-checker flows. Build, tests, publication, runtime authorization and production readiness were not independently verified in this audit. Generic partnership, venture, deal, social and opportunity lifecycles remain outside Finance."
     }
   ],
   "statusDefinitions": {
