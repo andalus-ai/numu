@@ -37,7 +37,12 @@ public final class TenantWorkDiscoveryService {
         if (query.cursor() != null && query.cursor().equals(page.nextCursor())) {
             throw new IllegalStateException("Work source returned a non-advancing cursor");
         }
-        record CandidateIdentity(tech.kayys.numou.foundation.domain.tenant.TenantId tenantId, String workloadType, String workItemId) { }
+        if (query.snapshotRevision() != null
+                && !query.snapshotRevision().equals(page.snapshotRevision())) {
+            throw new IllegalStateException("Work source changed the discovery snapshot between pages");
+        }
+        record CandidateIdentity(tech.kayys.numou.foundation.domain.tenant.TenantId tenantId,
+                                  String workloadType, String workItemId) { }
         var identities = new HashSet<CandidateIdentity>();
         for (TenantWorkCandidate candidate : page.candidates()) {
             if (!query.workloadTypes().contains(candidate.workloadType())) {
