@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.8",
+  "catalogVersion": "2026.12.28.9",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -264,7 +264,7 @@
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Repository audit confirms a Finance Maven reactor and BOM with Accounting, Billing, Payment, Wallet, Tax and Syirkah modules. Syirkah is already implemented as a Finance-owned financial ledger capability; do not create a duplicate numou-syirkah repository by default. The Syirkah README documents domain/application/adapter/REST modules, PostgreSQL JDBC persistence, tenant RLS, hash-chained movements and closes, accounting journal integration and maker-checker flows. Build, tests, publication, runtime authorization and production readiness were not independently verified in this audit. Generic partnership, venture, deal, social and opportunity lifecycles remain outside Finance."
+      "notes": "Source audit confirms the Finance Maven reactor contains Accounting, Billing, Payment, Wallet, Tax and Syirkah. Islamic Finance owns versioned Syirkah contract/calculation domain types; the Syirkah ledger owns partner movements, financial close effects and settlement history; Accounting owns journals/posting. A missing direct dependency from numou-syirkah-adapter to numou-accounting-islamic is being corrected on branch fix/syirkah-islamic-adapter-dependency. The two Syirkah models and legacy Accounting V10–V13 tables still require compatibility and persistence reconciliation. Source changes are not yet build/test verified; do not infer production readiness or migration acceptance. Generic partnership, venture, deal, social and opportunity lifecycles remain outside Finance."
     }
   ],
   "statusDefinitions": {
