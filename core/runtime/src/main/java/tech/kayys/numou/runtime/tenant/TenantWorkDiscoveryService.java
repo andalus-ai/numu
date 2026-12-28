@@ -37,7 +37,8 @@ public final class TenantWorkDiscoveryService {
         if (query.cursor() != null && query.cursor().equals(page.nextCursor())) {
             throw new IllegalStateException("Work source returned a non-advancing cursor");
         }
-        var identities = new HashSet<String>();
+        record CandidateIdentity(tech.kayys.numou.foundation.domain.tenant.TenantId tenantId, String workloadType, String workItemId) { }
+        var identities = new HashSet<CandidateIdentity>();
         for (TenantWorkCandidate candidate : page.candidates()) {
             if (!query.workloadTypes().contains(candidate.workloadType())) {
                 throw new SecurityException("Work source returned a workload outside the requested scope");
@@ -45,7 +46,7 @@ public final class TenantWorkDiscoveryService {
             if (candidate.dueAt().isAfter(query.asOf()) || !candidate.expiresAt().isAfter(query.asOf())) {
                 throw new IllegalStateException("Work source returned work outside the requested time window");
             }
-            String identity = candidate.tenantId() + "|" + candidate.workloadType() + "|" + candidate.workItemId();
+            var identity = new CandidateIdentity(candidate.tenantId(), candidate.workloadType(), candidate.workItemId());
             if (!identities.add(identity)) {
                 throw new IllegalStateException("Work source returned a duplicate candidate");
             }
