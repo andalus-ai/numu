@@ -351,7 +351,7 @@ The Finance source audit is recorded in [numou-finance: Syirkah and Islamic Fina
 - `numou-syirkah-adapter` bridges Islamic Finance business results into the ledger and maps ledger movements to Accounting journal contracts.
 - Accounting owns journal posting and financial statements. The Accounting Domain POM does **not** declare a dependency on Islamic Finance in the inspected repository head.
 - The concrete dependency defect is the opposite edge: `BusinessResultBridge` imports `SyirkahBusinessResult` from Islamic Finance while the Syirkah adapter POM lacked a direct dependency on `numou-accounting-islamic`. A correction is present on the Finance branch linked above; it is not yet build/test verified.
-- The older Accounting integration also contains `SyirkahCloseOperations`, `SyirkahCloseOrchestrator` and V10–V13 Syirkah schema migrations. Their active adapters and consumers still need inventory.
+- The older Accounting integration also contains `SyirkahCloseOperations`, `SyirkahCloseOrchestrator` and V10–V13 Syirkah schema migrations. The inspected `IslamicFinanceResource` serves Sukuk and Zakat only; no dedicated Syirkah REST resource or concrete `SyirkahCloseOperations` adapter was found. `FinancialCloseService` stores close cycles in memory. V10–V13 therefore prove schema presence, not a verified durable Accounting-side Syirkah application. Generic repository/DAO names and runtime wiring still need inspection.
 
 ### 14.2 Canonical ownership decision
 
@@ -363,7 +363,7 @@ The Finance source audit is recorded in [numou-finance: Syirkah and Islamic Fina
 
 ### 14.3 Material integration risk
 
-The current bridge maps `SyirkahBusinessResult` into the ledger's own `FinancialResult` and `ClosePeriod`, but does not pass the Islamic Finance `SyirkahCalculationSnapshot`. The bridge also drops the source result's contract version and evidence reference. The ledger therefore appears to run its own contract/allocation path instead of applying the approved immutable calculation. A deterministic ID does not establish semantic equivalence between two policy calculations.
+The current bridge maps `SyirkahBusinessResult` into the ledger's own `FinancialResult` and `ClosePeriod`, but does not pass the Islamic Finance `SyirkahCalculationSnapshot`. The bridge also drops the source result's contract version and evidence reference. The ledger therefore appears to run its own contract/allocation path instead of applying the approved immutable calculation. A deterministic ID does not establish semantic equivalence between two policy calculations. The older Accounting `SyirkahCloseOperations` is only a port in the inspected tree; no concrete implementation was found, and its generic `FinancialCloseService` is in-memory. The older Accounting REST resource named `IslamicFinanceResource` exposes Sukuk and Zakat, not Syirkah.
 
 Before deprecating either model, define a versioned bridge contract that preserves tenant/company, agreement reference/version, policy ID/version, calculation ID/content hash, period, currency/scale, party allocation lines and evidence references. The ledger must reject review-required calculations and must never silently recalculate under a different policy version.
 
@@ -371,7 +371,7 @@ Before deprecating either model, define a versioned bridge contract that preserv
 
 Two separate schema families are present: Syirkah ledger tables under `syirkah_ledger_*` and earlier Accounting tables such as `syirkah_contract`, `syirkah_contract_version`, `syirkah_business_result`, `syirkah_calculation_snapshot` and `syirkah_distribution_obligation`. They have different keys and semantics; no table merge or deletion is authorized by this audit.
 
-The Finance branch corrects stale README statements about JDBC persistence, approvals and historical close correction, and corrects the Finance boundary document's inaccurate claim that Accounting Domain depends on Islamic Finance. Maven, PostgreSQL integration tests, CI, artifact publication and runtime authorization have not yet been verified for that branch.
+The Finance branch corrects stale README statements about JDBC persistence, approvals, historical close correction and the legacy Accounting Syirkah integration; it also corrects the Finance boundary document's inaccurate claim that Accounting Domain depends on Islamic Finance. Maven, PostgreSQL integration tests, CI, artifact publication and runtime authorization have not yet been verified for that branch.
 
 ### 14.5 Next steps
 
