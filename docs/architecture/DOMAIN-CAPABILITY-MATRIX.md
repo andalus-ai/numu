@@ -355,7 +355,9 @@ The Finance source audit is recorded in [numou-finance: Syirkah and Islamic Fina
 
 ### 14.2 Canonical ownership decision
 
-1. Islamic Finance owns approved agreement terms, policy-version references, deterministic profit/loss calculation and immutable calculation snapshots.
+The existing `numou-syirkah` repository has been bootstrapped with a [capability architecture](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/SYIRKAH-CAPABILITY-ARCHITECTURE.md) and [Finance source migration inventory](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/FINANCE-SOURCE-MIGRATION-INVENTORY.md). This is documentation-only; no source migration or executable implementation is claimed.
+
+1. The target `numou-syirkah` owns approved agreement terms, policy-version references, deterministic profit/loss calculation and immutable calculation snapshots.
 2. Syirkah ledger owns capital/partner movements, applying approved calculations to the ledger, distribution/liability movements, correction and liquidation history. Its stored contract terms may remain as immutable historical evidence during migration, but must not become a second independently mutable agreement authority.
 3. Accounting owns journals, ledger posting, fiscal periods and financial statements.
 4. Partnership owns generic participation and collaboration arrangements; it does not own the financial ledger.
