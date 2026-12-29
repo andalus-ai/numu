@@ -420,3 +420,25 @@ The Finance branch corrects stale README statements about JDBC persistence, appr
 | Analytics | [numou-analytic](https://github.com/andalus-ai/numou-analytic) | Tenant-governed ingestion, analytical transformations/projections, metric execution infrastructure, governed queries, reports, dashboards, data quality, lineage and derived insights | Operational source records and transactions, source-domain metric meaning/formulas, event transport, audit/history retention, tenant lifecycle, authorization policy, accounting/financial postings, AI agent/model orchestration and chart/UI rendering |
 
 Source capabilities remain authoritative for their business facts and metric semantics. Analytics consumes approved public contracts/events/exports and must not read private persistence models or mutate source operational state. Numou Events owns event delivery; Numou History owns historical/audit records; Core owns canonical Tenancy; Security owns authorization policy. Alhambra and Tenun provide presentation and chart rendering, not analytical computation. Catalog status records the repository's current maturity and must not be interpreted as implementation readiness.
+
+## Approved capability expansion — Preneur
+
+**Status:** Initial ownership baseline approved; the first professional-profile domain slice is present on an open draft PR, while build/CI and consumer integration remain unverified.
+
+| Repository | Capability group | Primary ownership | Explicit non-ownership |
+|---|---|---|---|
+| [numou-preneur](https://github.com/andalus-ai/numou-preneur) | Preneur | Professional and entrepreneurial profile lifecycle; career/experience claims; skills and expertise; entrepreneur, investor and advisor profile extensions; professional portfolio references; collaboration preferences; provenance and evidence-backed professional assertions | Canonical person/organization identity; authentication and authorization; tenant lifecycle; social graph/feed/messaging; opportunity listings; deal negotiation; partnership contracts; venture lifecycle; employment/payroll; financial commitments; credential proofing and document storage |
+
+### Preneur boundary rules
+
+1. Identity remains authoritative for canonical person and organization subjects. Preneur stores references and owns only professional-domain profile data.
+2. Professional roles are descriptive profile classifications. They do not grant access, establish employment, confer legal capacity, appoint a partner, qualify an investor or create a contractual commitment.
+3. Investor interest and declared capacity are claims, not investment offers, proof of funds, suitability determinations, regulatory eligibility or commitments.
+4. Partnership owns actual partner relationships and participation; Workforce owns employment; Deal owns negotiation; Venture owns the undertaking lifecycle; Opportunity owns opportunity listings and applications.
+5. Security and qualified issuers own authentication and proofing. Preneur may retain typed verification outcomes and references to evidence, but must not implement identity proofing or duplicate credentials.
+6. Social owns connections, feeds and messaging. Preneur publishes privacy-aware professional projections; it does not own the social graph.
+7. Profile visibility is a presentation preference, never an authorization check. Discovery projections must honor consent, tenant scope, source permissions and retention/deletion policy.
+8. Entrepreneur, investor and advisor are composable professional profile extensions, not mutually exclusive account types.
+9. Religious, jurisdictional, regulatory and industry policies remain optional and versioned. Preneur is neutral by default.
+10. Repository existence and an open draft PR do not establish successful builds, publication, production readiness, source migration or consumer adoption.
+
