@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.29.06",
+  "catalogVersion": "2026.12.29.07",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -371,21 +371,21 @@
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "domain-foundation-verified",
+      "implementationStatus": "application-contracts-verified",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Java 21 Maven reactor includes framework-free tenant-scoped Opportunity and participation domain plus application orchestration ports. Eligibility evaluation is pinned to the application's original requirements snapshot and records criterion assessments, opaque external evidence references, reviewer conflict disclosure/recusal, auditable reviewer votes and configurable quorum/approval thresholds. Evaluation initiation, reviewer actions and conflict disclosure/clearance are guarded by authorization ports. CI run 52464605485 passed 26 tests. Persistence, evidence authorization, idempotency, event publishing, APIs and Deal handoff remain unimplemented.",
+      "notes": "Java 21 Maven reactor includes framework-free tenant-scoped Opportunity/participation domain and application orchestration. Eligibility evaluation is pinned to the application's original requirements snapshot, with criterion assessments, opaque evidence references, reviewer conflict recusal, auditable votes, quorum/approval thresholds and authorization ports. Evaluation commands now have a command facade with tenant-scoped idempotency envelope, payload fingerprint, replay result, audit record and versioned outbox message contracts. Executor contract requires aggregate writes, receipt, audit and outbox to commit atomically; persistence adapters must enlist in the same transaction. CI run 52466495440 passed 32 tests. No production transactional executor/database adapter, outbox relay/broker publisher, participation-wide idempotency, evidence authorization, APIs or Deal handoff yet.",
       "verification": {
         "workflow": "https://github.com/andalus-ai/numou-opportunity/actions/workflows/maven.yml",
-        "runId": 52464605485,
-        "commit": "210505056a4a9f068cd818ac2d39331c1f843e74",
-        "verifiedAt": "2026-12-29T06:28:43Z",
+        "runId": 52466495440,
+        "commit": "7ffb4eea575ec0673c00c40f6ecd65d3d7409465",
+        "verifiedAt": "2026-12-29T06:42:23Z",
         "checks": [
           "Java 21 Maven reactor validation",
-          "21 domain tests including eligibility assessment, conflict recusal, quorum and threshold behavior",
-          "5 application tests including original requirements-version pinning and authorization ports",
+          "21 domain tests",
+          "8 application tests, including idempotency replay, payload conflict and failed-work rollback semantics",
           "domain and application modules compile and package successfully"
         ]
       }
