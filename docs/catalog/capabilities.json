@@ -356,6 +356,26 @@
         "numou-identity"
       ],
       "notes": "Initial framework-free professional profile domain foundation and JUnit test sources are present on an open draft PR. Maven build, CI, publication, application authorization, persistence, adapters, consumer migration and production readiness are not yet verified. Profile roles are descriptive and do not grant authority; canonical person/organization identity remains with Identity."
+    },
+    {
+      "id": "numou-opportunity",
+      "name": "Opportunity",
+      "repository": "https://github.com/andalus-ai/numou-opportunity",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "business-formation opportunity identity, publication and lifecycle",
+        "opportunity requirements, eligibility and participation conditions",
+        "expressions of interest, applications, invitations, evaluation and selection",
+        "explicit handoff to Deal and other downstream capabilities"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core"
+      ],
+      "notes": "Owns business-formation opportunities for investor/founder/operator/advisor and other participant discovery. Explicitly excludes Customer/CRM sales opportunities and Commerce/Marketplace commercial listings, storefronts, carts and checkout. Initial architecture boundary is recorded in ADR-001; no implementation or consumer integration is verified."
     }
   ],
   "statusDefinitions": {
