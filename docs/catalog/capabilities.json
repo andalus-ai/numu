@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.8",
+  "catalogVersion": "2026.12.29.01",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -245,6 +245,21 @@
       "notes": "Architecture foundation established 2026-12-28. Numou Backup coordinates backup and recovery but does not own business data, source-specific export/import invariants, identity, authorization, or provider implementations. Repository is documentation-only; no executable backup/restore implementation or production readiness is claimed."
     },
     {
+      "id": "numou-finance",
+      "name": "Finance",
+      "repository": "https://github.com/andalus-ai/numou-finance",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "Money-related financial invariants",
+        "accounting, ledger and journal posting",
+        "payment execution and wallet",
+        "billing, receivables, payables and settlement",
+        "treasury and tax capabilities",
+        "Syirkah financial agreements, profit/loss allocation, partner movements and accounting integration"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "code-present-unverified",
       "id": "numou-venture",
       "name": "Venture",
       "repository": "https://github.com/andalus-ai/numou-venture",
@@ -261,6 +276,44 @@
       "dependencies": [
         "numou-core"
       ],
+      "notes": "Finance owns general-ledger accounting, journal posting, payment execution, wallet, billing, receivables/payables, treasury and tax. The current Finance repository contains transitional Syirkah source modules (Accounting Islamic and syirkah/) that are being reconciled for extraction into the existing numou-syirkah repository. Finance remains the canonical owner of general-ledger and payment execution contracts; do not add new Syirkah agreement/allocation behavior here. Build/test and migration acceptance remain unverified."
+    },
+    {
+      "id": "numou-syirkah",
+      "name": "Syirkah",
+      "repository": "https://github.com/andalus-ai/numou-syirkah",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "Sharia-specific Syirkah agreement and akad lifecycle",
+        "versioned agreement terms and policy references",
+        "profit/loss calculation and immutable calculation snapshots",
+        "partner capital subledger and append-only partner movements",
+        "distribution entitlements, liability decisions, correction and liquidation history",
+        "integration with Finance for general-ledger posting and payment execution"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "domain-foundation-verified",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-finance",
+        "numou-partnership"
+      ],
+      "notes": "Initial executable domain/application foundation is committed on branch docs/syirkah-extraction-baseline: framework-neutral CalculationSnapshot with tenant/company-scoped canonical SHA-256 provenance, exact allocation and currency-scale invariants, approved-snapshot application envelope and CalculationApplicationPort. Maven reactor validation and JUnit domain/application tests passed in CI run 52457268001. Durable persistence, agreement lifecycle, partner subledger implementation, Finance adapters, migrations, consumer migration and production readiness remain unimplemented/unverified. Finance source modules remain transitional pending compatibility-preserving extraction.",
+      "applicationStatus": "present-unverified",
+      "verification": {
+        "workflow": "https://github.com/andalus-ai/numou-syirkah/actions/workflows/maven-verify.yml",
+        "runId": 52457268001,
+        "commit": "c90a9bc44595c22734e23ce951899863d829d6a7",
+        "verifiedAt": "2026-12-29T05:33:39Z",
+        "checks": [
+          "shared numou-parent installation from Numou Core",
+          "Maven reactor validation",
+          "domain calculation snapshot invariant tests",
+          "application approval, hash and tenant/company scope tests"
+        ]
+      }
       "notes": "Initial architecture baseline committed. Venture is distinct from Organization, Partnership, Deal, Contract, Project, Syirkah arrangement and BOS workspace. Source/consumer audit and implementation remain pending; portfolio ownership and integration contracts require verification."
     }
   ],
@@ -276,7 +329,7 @@
     "implementationStatus": {
       "documentation-only": "Repository currently contains architecture documentation only.",
       "code-present-unverified": "Source code is present, but this catalog does not assert that it builds or passes tests.",
-      "present-unverified": "Platform source is present; build and runtime evidence must be checked for the relevant change.",
+      "present-unverified": "Source or application contracts are present, but Maven build, tests, runtime behavior and production readiness have not been verified.",
       "not-assessed": "Implementation was not audited for this catalog revision.",
       "domain-foundation-verified": "The Maven reactor and initial domain foundation tests passed in the recorded CI run; this does not imply full capability or production readiness."
     },
