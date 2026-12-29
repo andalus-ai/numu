@@ -377,6 +377,29 @@
         "numou-core"
       ],
       "notes": "Owns business-formation opportunities for investor/founder/operator/advisor and other participant discovery. Explicitly excludes Customer/CRM sales opportunities and Commerce/Marketplace commercial listings, storefronts, carts and checkout. Initial architecture boundary is recorded in ADR-001; no implementation or consumer integration is verified."
+    },
+    {
+      "id": "numou-governance",
+      "name": "Governance",
+      "repository": "https://github.com/andalus-ai/numou-governance",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "governance frameworks and governance bodies",
+        "mandates, appointments, authority assignments and delegation",
+        "governance cases, deliberation, conflicts of interest and recusals",
+        "quorum, voting, decisions, resolutions and oversight"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "domain-foundation-in-progress",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core",
+        "numou-identity",
+        "numou-organization",
+        "numou-security"
+      ],
+      "notes": "Initial framework-neutral domain and tenant-scoped application authority-evaluation contracts are committed on an implementation branch. No persistence, API, event/outbox adapter, workflow integration, council specialization, publication or production readiness is claimed. Security owns access authorization; Gamelan owns workflow execution; Sharia owns Sharia methodology."
     }
   ],
   "statusDefinitions": {
