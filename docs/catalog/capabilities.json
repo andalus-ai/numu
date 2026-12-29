@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.29.01",
+  "catalogVersion": "2026.12.29.02",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -175,8 +175,9 @@
       "repository": "https://github.com/andalus-ai/numou-marketplace",
       "capabilityGroup": "shared-business",
       "ownership": [
-        "marketplace storefront and listing lifecycle",
-        "discovery, demand, matching and offer orchestration"
+        "commercial seller storefront and listing lifecycle",
+        "commercial product/service discovery projections and filters",
+        "buyer carts and checkout coordination"
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "requires-boundary-review",
@@ -186,7 +187,7 @@
         "numou-core",
         "numou-commerce"
       ],
-      "notes": "Commerce remains authoritative for product, offer/pricing, order and other commercial invariants according to its approved contract."
+      "notes": "Owns transactional marketplace presentation and coordination. Canonical offerings, pricing, inventory, identity and finance remain with their respective owners. Business-formation opportunities, applications and participant qualification belong to numou-opportunity."
     },
     {
       "id": "numou-manufacture",
