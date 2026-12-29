@@ -260,6 +260,18 @@
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
       "implementationStatus": "code-present-unverified",
+      "id": "numou-venture",
+      "name": "Venture",
+      "repository": "https://github.com/andalus-ai/numou-venture",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "neutral business undertaking identity, purpose, scope, structure and lifecycle",
+        "venture-level relationships and references to authoritative business capabilities",
+        "venture completion, suspension, reactivation, transition and dissolution history"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core"
@@ -302,6 +314,7 @@
           "application approval, hash and tenant/company scope tests"
         ]
       }
+      "notes": "Initial architecture baseline committed. Venture is distinct from Organization, Partnership, Deal, Contract, Project, Syirkah arrangement and BOS workspace. Source/consumer audit and implementation remain pending; portfolio ownership and integration contracts require verification."
     }
   ],
   "statusDefinitions": {

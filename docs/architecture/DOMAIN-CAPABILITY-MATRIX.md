@@ -384,3 +384,32 @@ The Finance branch corrects stale README statements about JDBC persistence, appr
 5. Produce tenant/company-aware reconciliation between the two persistence families.
 6. Only then propose compatibility migration and staged deprecation of duplicate agreement/calculation state.
 7. Keep Sharia interpretations versioned, effective-dated and reviewer-approved; the current rule catalog is an implementation trace, not a universal ruling.
+## 14. Approved capability expansion — Venture
+
+**Status:** Initial ownership baseline approved for architecture planning; implementation and source migration are not yet verified.
+
+| Repository | Capability group | Primary ownership | Explicit non-ownership |
+|---|---|---|---|
+| [numou-venture](https://github.com/andalus-ai/numou-venture) | Venture | Neutral business-undertaking identity, purpose, scope, structure, lifecycle, venture relationships, and durable completion/dissolution history | Canonical party identity; partnership relationships/roles; opportunity and deal negotiation; contract execution; project delivery; asset lifecycle; Finance/Money/accounting/settlement; Sharia-specific Syirkah rules; tenant lifecycle; BOS workspace provisioning; workflow engine; shared audit/history |
+
+### 14.1 Venture boundary rules
+
+1. **Venture vs Organization:** Organization/Party owns canonical identity. Venture represents an undertaking and does not imply incorporation or a separate legal entity.
+2. **Venture vs Partnership:** Partnership owns collaboration relationships, participation, qualifications and collaboration arrangements. A venture may reference multiple partnerships; a partnership may participate in multiple ventures.
+3. **Venture vs Deal:** Deal owns opportunity-to-agreement negotiation and due diligence. Venture accepts an idempotent, revision-pinned formation handoff and owns the resulting undertaking lifecycle.
+4. **Venture vs Contract:** Contract owns binding agreements and obligations. A venture may be governed by multiple contracts over time.
+5. **Venture vs Project:** Venture owns the business undertaking; Project owns delivery execution, WBS, tasks, milestones and scheduling.
+6. **Venture vs Syirkah:** Syirkah owns Sharia-specific contractual/economic arrangements and profit/loss allocation. Venture remains neutral and may reference Syirkah arrangements without requiring them.
+7. **Venture vs BOS:** BOS owns workspace composition, module activation and provisioning. A venture may have zero or more workspaces; workspace creation alone does not activate a venture.
+8. **Venture vs Finance/Business Closing:** Finance owns financial records and settlement execution; Business Closing owns generic financial-period closing where established. Venture records lifecycle decisions and references to closing outcomes, not balances or allocations.
+9. Portfolio ownership must be audited against Project and Investment capabilities before adding a Venture-owned portfolio aggregate.
+10. Completed or dissolved ventures remain historically addressable subject to privacy, retention, legal-hold and shared-record policies. Archival is not deletion.
+
+### 14.2 Integration and neutrality
+
+- Deal formation handoff must be tenant-scoped, actor-authorized, idempotent and pinned to the accepted source revision.
+- Sibling aggregates are referenced through stable public contracts; no shared persistence entities or tables.
+- Religious, jurisdictional, regulatory and industry policies remain optional, versioned and explicitly applicable.
+- Venture status does not certify profitability, investment suitability, solvency, legal validity, regulatory compliance or Sharia compliance.
+- The repository's initial architecture baseline does not establish implementation, source migration, Maven publication, adapter integration or production readiness.
+
