@@ -442,3 +442,21 @@ Source capabilities remain authoritative for their business facts and metric sem
 9. Religious, jurisdictional, regulatory and industry policies remain optional and versioned. Preneur is neutral by default.
 10. Repository existence and an open draft PR do not establish successful builds, publication, production readiness, source migration or consumer adoption.
 
+
+## Approved capability expansion — Opportunity
+
+**Status:** Initial ownership baseline accepted; documentation-only repository foundation. Implementation, source migration, builds and consumer integration remain unverified.
+
+| Repository | Capability group | Primary ownership | Explicit non-ownership |
+|---|---|---|---|
+| [numou-opportunity](https://github.com/andalus-ai/numou-opportunity) | Opportunity | Neutral business-formation opportunity identity and lifecycle; opportunity briefs, requirements, eligibility, publication, expressions of interest, applications, invitations, evaluation, selection and explicit downstream handoffs | Customer/CRM leads and sales opportunities; commercial offerings, seller listings, storefronts, carts and checkout; professional profiles; deal negotiation; partnership relationships; venture lifecycle; contracts, financial commitments and project execution |
+
+### Opportunity boundary rules
+
+1. **Opportunity vs Customer/CRM:** Customer/CRM owns customer lifecycle, leads, sales pipeline and sales opportunities. Opportunity owns openings to form or expand a business undertaking by finding investors, founders, operating partners, advisors, specialists, suppliers, customers or other contributors. A CRM-to-Opportunity referral requires an explicit provenance-preserving handoff; aggregates are not shared.
+2. **Opportunity vs Marketplace:** Marketplace owns commercial seller listings, storefront presentation, discovery projections, carts and checkout coordination. Opportunity owns business-formation briefs, eligibility, applications and participant selection. A product/service listing may be referenced, but checkout is never an Opportunity application.
+3. **Opportunity vs Preneur:** Preneur owns professional, entrepreneurial, investor and advisor profiles and evidence-backed profile claims. Opportunity references authorized profile projections; a profile classification does not create an application, commitment or authority.
+4. **Opportunity vs Deal:** Opportunity owns discovery and qualification before deal formation. Deal owns proposals, negotiation, due diligence and formation. Conversion is explicit, idempotent and pinned to an Opportunity revision.
+5. Opportunity search semantics remain domain-owned. Do not reuse Marketplace's commercial listing aggregate or make Marketplace a runtime dependency merely to reuse its current search adapter. Shared search infrastructure requires a separately approved neutral owner.
+6. Religious, jurisdictional, regulatory and industry policies remain optional, versioned and explicitly applicable. Opportunity is neutral by default and does not decide Sharia validity or investment suitability.
+7. Opportunity records and decisions remain historically addressable subject to privacy, retention, legal-hold and deletion/anonymization policies. Archival is not deletion.
