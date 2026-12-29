@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.29.02",
+  "catalogVersion": "2026.12.29.03",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -371,12 +371,12 @@
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "documentation-only",
+      "implementationStatus": "present-unverified",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Owns business-formation opportunities for investor/founder/operator/advisor and other participant discovery. Explicitly excludes Customer/CRM sales opportunities and Commerce/Marketplace commercial listings, storefronts, carts and checkout. Initial architecture boundary is recorded in ADR-001; no implementation or consumer integration is verified."
+      "notes": "Java 21 Maven reactor includes a framework-free tenant-scoped opportunity domain and application participation ports. Domain sources include versioned requirements, EOI/application/invitation lifecycles and eligibility evaluation pinned to the application's requirement snapshot, criterion assessments with external evidence references, reviewer conflict recusal and configurable quorum/approval thresholds. CI for the latest evaluation increment is pending; persistence, API, evidence authorization, idempotency, event publishing and Deal handoff remain unimplemented."
     }
   ],
   "statusDefinitions": {
