@@ -355,9 +355,9 @@ The Finance source audit is recorded in [numou-finance: Syirkah and Islamic Fina
 
 ### 14.2 Canonical ownership decision
 
-The existing `numou-syirkah` repository has been bootstrapped with a [capability architecture](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/SYIRKAH-CAPABILITY-ARCHITECTURE.md) and [Finance source migration inventory](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/FINANCE-SOURCE-MIGRATION-INVENTORY.md). This is documentation-only; no source migration or executable implementation is claimed.
+The existing `numou-syirkah` repository has been bootstrapped with a [capability architecture](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/SYIRKAH-CAPABILITY-ARCHITECTURE.md) and [Finance source migration inventory](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/FINANCE-SOURCE-MIGRATION-INVENTORY.md). This is no longer documentation-only: the target repository now has an initial framework-neutral domain module and application contract/port for approved calculation snapshot application. The first implementation includes tenant/company-scoped deterministic snapshot hashing, exact allocation and currency-scale invariants, approval/policy/hash/scope checks, and JUnit test sources. The Maven build and tests have not been run, and no durable persistence, partner subledger adapter, Finance integration, migration or production readiness is claimed.
 
-1. The target `numou-syirkah` owns approved agreement terms, policy-version references, deterministic profit/loss calculation and immutable calculation snapshots.
+1. The target `numou-syirkah` owns approved agreement terms, policy-version references, deterministic profit/loss calculation and immutable calculation snapshots. Its initial `numou-syirkah-domain` and `numou-syirkah-application` modules now define a tenant/company-bound snapshot artifact and application port; the port has no durable implementation yet.
 2. Syirkah ledger owns capital/partner movements, applying approved calculations to the ledger, distribution/liability movements, correction and liquidation history. Its stored contract terms may remain as immutable historical evidence during migration, but must not become a second independently mutable agreement authority.
 3. Accounting owns journals, ledger posting, fiscal periods and financial statements.
 4. Partnership owns generic participation and collaboration arrangements; it does not own the financial ledger.
@@ -377,7 +377,7 @@ The Finance branch corrects stale README statements about JDBC persistence, appr
 
 ### 14.5 Next steps
 
-1. Verify the Finance branch with reactor/domain-boundary scripts, focused Maven tests and full Maven verify.
+1. Run the target Syirkah Maven reactor and focused domain/application tests in CI; verify the shared parent and dependency resolution.\n2. Verify the Finance branch with reactor/domain-boundary scripts, focused Maven tests and full Maven verify.
 2. Trace generic Accounting repository/DAO classes and active consumers of V10–V13 tables.
 3. Add bridge tests preserving contract version, policy version, calculation hash and evidence references.
 4. Produce tenant/company-aware reconciliation between the two persistence families.
