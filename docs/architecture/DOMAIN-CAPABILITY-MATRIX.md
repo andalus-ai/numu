@@ -377,9 +377,10 @@ The Finance branch corrects stale README statements about JDBC persistence, appr
 
 ### 14.5 Next steps
 
-1. Run the target Syirkah Maven reactor and focused domain/application tests in CI; verify the shared parent and dependency resolution.\n2. Verify the Finance branch with reactor/domain-boundary scripts, focused Maven tests and full Maven verify.
-2. Trace generic Accounting repository/DAO classes and active consumers of V10–V13 tables.
-3. Add bridge tests preserving contract version, policy version, calculation hash and evidence references.
-4. Produce tenant/company-aware reconciliation between the two persistence families.
-5. Only then propose compatibility migration and staged deprecation of duplicate agreement/calculation state.
-6. Keep Sharia interpretations versioned, effective-dated and reviewer-approved; the current rule catalog is an implementation trace, not a universal ruling.
+1. Run the target Syirkah Maven reactor and focused domain/application tests in CI; verify the shared parent and dependency resolution.
+2. Verify the Finance branch with reactor/domain-boundary scripts, focused Maven tests and full Maven verify.
+3. Trace generic Accounting repository/DAO classes and active consumers of V10–V13 tables.
+4. Add bridge tests preserving contract version, policy version, calculation hash and evidence references.
+5. Produce tenant/company-aware reconciliation between the two persistence families.
+6. Only then propose compatibility migration and staged deprecation of duplicate agreement/calculation state.
+7. Keep Sharia interpretations versioned, effective-dated and reviewer-approved; the current rule catalog is an implementation trace, not a universal ruling.
