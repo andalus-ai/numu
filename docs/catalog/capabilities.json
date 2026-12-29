@@ -255,11 +255,16 @@
         "payment execution and wallet",
         "billing, receivables, payables and settlement",
         "treasury and tax capabilities",
-        "Syirkah financial agreements, profit/loss allocation, partner movements and accounting integration"
+        "general-ledger integration for specialized financial domains"
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
       "implementationStatus": "code-present-unverified",
+      "migrationStatus": "not-assessed",
+      "dependencies": ["numou-core"],
+      "notes": "Finance remains the canonical owner of general-ledger, payment execution, billing and financial settlement contracts. Syirkah-specific agreement and allocation behavior is owned by numou-syirkah."
+    },
+    {
       "id": "numou-venture",
       "name": "Venture",
       "repository": "https://github.com/andalus-ai/numou-venture",
@@ -268,23 +273,13 @@
         "neutral business undertaking identity, purpose, scope, structure and lifecycle",
         "venture-level relationships and references to authoritative business capabilities",
         "venture completion, suspension, reactivation, transition and dissolution history"
-      "id": "numou-analytic",
-      "name": "Analytics",
-      "repository": "https://github.com/andalus-ai/numou-analytic",
-      "capabilityGroup": "platform",
-      "ownership": [
-        "tenant-governed analytical ingestion and transformation infrastructure",
-        "analytical datasets, projections, metric execution and query governance",
-        "reports, dashboards, data quality, lineage and derived insight capabilities"
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
       "implementationStatus": "documentation-only",
       "migrationStatus": "not-assessed",
-      "dependencies": [
-        "numou-core"
-      ],
-      "notes": "Finance owns general-ledger accounting, journal posting, payment execution, wallet, billing, receivables/payables, treasury and tax. The current Finance repository contains transitional Syirkah source modules (Accounting Islamic and syirkah/) that are being reconciled for extraction into the existing numou-syirkah repository. Finance remains the canonical owner of general-ledger and payment execution contracts; do not add new Syirkah agreement/allocation behavior here. Build/test and migration acceptance remain unverified."
+      "dependencies": ["numou-core", "numou-partnership", "numou-contract"],
+      "notes": "Venture is distinct from Organization, Partnership, Deal, Contract, Project, Syirkah arrangement and BOS workspace. Source/consumer audit and implementation remain pending."
     },
     {
       "id": "numou-syirkah",
@@ -303,33 +298,45 @@
       "architectureStatus": "baseline",
       "implementationStatus": "domain-foundation-verified",
       "migrationStatus": "not-assessed",
-      "dependencies": [
-        "numou-core",
-        "numou-finance",
-        "numou-partnership"
-      ],
-      "notes": "Initial executable domain/application foundation is committed on branch docs/syirkah-extraction-baseline: framework-neutral CalculationSnapshot with tenant/company-scoped canonical SHA-256 provenance, exact allocation and currency-scale invariants, approved-snapshot application envelope and CalculationApplicationPort. Maven reactor validation and JUnit domain/application tests passed in CI run 52457268001. Durable persistence, agreement lifecycle, partner subledger implementation, Finance adapters, migrations, consumer migration and production readiness remain unimplemented/unverified. Finance source modules remain transitional pending compatibility-preserving extraction.",
+      "dependencies": ["numou-core", "numou-finance", "numou-partnership"],
       "applicationStatus": "present-unverified",
-      "verification": {
-        "workflow": "https://github.com/andalus-ai/numou-syirkah/actions/workflows/maven-verify.yml",
-        "runId": 52457268001,
-        "commit": "c90a9bc44595c22734e23ce951899863d829d6a7",
-        "verifiedAt": "2026-12-29T05:33:39Z",
-        "checks": [
-          "shared numou-parent installation from Numou Core",
-          "Maven reactor validation",
-          "domain calculation snapshot invariant tests",
-          "application approval, hash and tenant/company scope tests"
-        ]
-      }
-      "notes": "Initial architecture baseline committed. Venture is distinct from Organization, Partnership, Deal, Contract, Project, Syirkah arrangement and BOS workspace. Source/consumer audit and implementation remain pending; portfolio ownership and integration contracts require verification."
-      "migrationStatus": "not-applicable",
-      "dependencies": [
-        "numou-core",
-        "numou-security",
-        "numou-events"
+      "notes": "Initial framework-neutral domain/application foundation and focused tests passed in CI run 52457268001. Durable persistence, agreement lifecycle, partner subledger implementation, Finance adapters, migrations, consumer migration and production readiness remain unverified."
+    },
+    {
+      "id": "numou-analytic",
+      "name": "Analytics",
+      "repository": "https://github.com/andalus-ai/numou-analytic",
+      "capabilityGroup": "platform",
+      "ownership": [
+        "tenant-governed analytical ingestion and transformation infrastructure",
+        "analytical datasets, projections, metric execution and query governance",
+        "reports, dashboards, data quality, lineage and derived insight capabilities"
       ],
-      "notes": "Domain-neutral analytics platform. Source capabilities remain authoritative for operational records and business metric semantics; Analytics owns shared analytical execution and governance. Repository architecture baseline established 2026-12-28; executable implementation and build verification are not yet claimed."
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "documentation-only",
+      "migrationStatus": "not-assessed",
+      "dependencies": ["numou-core"],
+      "notes": "Domain-neutral analytics platform. Source capabilities remain authoritative for operational records and business metric semantics; executable implementation and build verification are not yet claimed."
+    },
+    {
+      "id": "numou-preneur",
+      "name": "Preneur",
+      "repository": "https://github.com/andalus-ai/numou-preneur",
+      "capabilityGroup": "shared-business",
+      "ownership": [
+        "professional and entrepreneurial profile lifecycle",
+        "career and experience claims, skills and expertise",
+        "entrepreneur, investor and advisor profile extensions",
+        "professional portfolio references and collaboration preferences",
+        "provenance and evidence-backed professional assertions"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "present-unverified",
+      "migrationStatus": "not-assessed",
+      "dependencies": ["numou-core", "numou-identity"],
+      "notes": "Initial framework-free professional profile domain foundation and JUnit test sources are present on an open draft PR. Maven build, CI, publication, application authorization, persistence, adapters, consumer migration and production readiness are not yet verified. Profile roles are descriptive and do not grant authority; canonical person/organization identity remains with Identity."
     }
   ],
   "statusDefinitions": {
