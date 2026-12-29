@@ -376,7 +376,7 @@
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Java 21 Maven reactor includes framework-free tenant-scoped Opportunity/participation domain and application orchestration. Eligibility evaluation is pinned to the application's original requirements snapshot, with criterion assessments, opaque evidence references, reviewer conflict recusal, auditable votes, quorum/approval thresholds and authorization ports. Evaluation commands now have a command facade with tenant-scoped idempotency envelope, payload fingerprint, replay result, audit record and versioned outbox message contracts. Executor contract requires aggregate writes, receipt, audit and outbox to commit atomically; persistence adapters must enlist in the same transaction. CI run 52466495440 passed 32 tests. No production transactional executor/database adapter, outbox relay/broker publisher, participation-wide idempotency, evidence authorization, APIs or Deal handoff yet.",
+      "notes": "Java 21 Maven reactor includes framework-free tenant-scoped Opportunity/participation domain and application orchestration. Eligibility evaluation is pinned to the application's original requirements snapshot, with criterion assessments, opaque evidence references, reviewer conflict recusal, auditable votes, quorum/approval thresholds and authorization ports. Evaluation commands now have a command facade with tenant-scoped idempotency envelope, payload fingerprint, replay result, audit record and versioned outbox message contracts. Executor contract requires aggregate writes, receipt, audit and outbox to commit atomically; persistence adapters must enlist in the same transaction. CI run 52466495440 passed 29 tests (21 domain, 8 application). No production transactional executor/database adapter, outbox relay/broker publisher, participation-wide idempotency, evidence authorization, APIs or Deal handoff yet.",
       "verification": {
         "workflow": "https://github.com/andalus-ai/numou-opportunity/actions/workflows/maven.yml",
         "runId": 52466495440,
@@ -385,7 +385,7 @@
         "checks": [
           "Java 21 Maven reactor validation",
           "21 domain tests",
-          "8 application tests, including idempotency replay, payload conflict and failed-work rollback semantics",
+          "8 application tests, including idempotency replay, changed-payload conflict and failed-work rollback semantics",
           "domain and application modules compile and package successfully"
         ]
       }
