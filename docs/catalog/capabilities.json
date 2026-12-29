@@ -268,6 +268,14 @@
         "neutral business undertaking identity, purpose, scope, structure and lifecycle",
         "venture-level relationships and references to authoritative business capabilities",
         "venture completion, suspension, reactivation, transition and dissolution history"
+      "id": "numou-analytic",
+      "name": "Analytics",
+      "repository": "https://github.com/andalus-ai/numou-analytic",
+      "capabilityGroup": "platform",
+      "ownership": [
+        "tenant-governed analytical ingestion and transformation infrastructure",
+        "analytical datasets, projections, metric execution and query governance",
+        "reports, dashboards, data quality, lineage and derived insight capabilities"
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
@@ -315,6 +323,13 @@
         ]
       }
       "notes": "Initial architecture baseline committed. Venture is distinct from Organization, Partnership, Deal, Contract, Project, Syirkah arrangement and BOS workspace. Source/consumer audit and implementation remain pending; portfolio ownership and integration contracts require verification."
+      "migrationStatus": "not-applicable",
+      "dependencies": [
+        "numou-core",
+        "numou-security",
+        "numou-events"
+      ],
+      "notes": "Domain-neutral analytics platform. Source capabilities remain authoritative for operational records and business metric semantics; Analytics owns shared analytical execution and governance. Repository architecture baseline established 2026-12-28; executable implementation and build verification are not yet claimed."
     }
   ],
   "statusDefinitions": {

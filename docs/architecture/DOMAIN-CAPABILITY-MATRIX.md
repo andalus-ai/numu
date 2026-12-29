@@ -413,3 +413,10 @@ The Finance branch corrects stale README statements about JDBC persistence, appr
 - Venture status does not certify profitability, investment suitability, solvency, legal validity, regulatory compliance or Sharia compliance.
 - The repository's initial architecture baseline does not establish implementation, source migration, Maven publication, adapter integration or production readiness.
 
+## Analytics capability ownership
+
+| Capability | Canonical repository | Ownership | Explicit non-ownership |
+|---|---|---|---|
+| Analytics | [numou-analytic](https://github.com/andalus-ai/numou-analytic) | Tenant-governed ingestion, analytical transformations/projections, metric execution infrastructure, governed queries, reports, dashboards, data quality, lineage and derived insights | Operational source records and transactions, source-domain metric meaning/formulas, event transport, audit/history retention, tenant lifecycle, authorization policy, accounting/financial postings, AI agent/model orchestration and chart/UI rendering |
+
+Source capabilities remain authoritative for their business facts and metric semantics. Analytics consumes approved public contracts/events/exports and must not read private persistence models or mutate source operational state. Numou Events owns event delivery; Numou History owns historical/audit records; Core owns canonical Tenancy; Security owns authorization policy. Alhambra and Tenun provide presentation and chart rendering, not analytical computation. Catalog status records the repository's current maturity and must not be interpreted as implementation readiness.
