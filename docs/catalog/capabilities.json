@@ -281,15 +281,27 @@
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "present-unverified",
+      "implementationStatus": "domain-foundation-verified",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core",
         "numou-finance",
         "numou-partnership"
       ],
-      "notes": "Initial executable domain/application foundation is committed on branch docs/syirkah-extraction-baseline: framework-neutral CalculationSnapshot with tenant/company-scoped canonical SHA-256 provenance, exact allocation and currency-scale invariants, approved-snapshot application envelope and CalculationApplicationPort. JUnit test sources cover hash stability/tampering, allocation, review-required rejection, currency precision, approval binding and tenant/company scope. Maven build and tests have not been run; durable persistence, agreement lifecycle, partner subledger implementation, Finance adapters, migrations, consumer migration and production readiness remain unverified. Finance source modules remain transitional pending compatibility-preserving extraction.",
-      "applicationStatus": "present-unverified"
+      "notes": "Initial executable domain/application foundation is committed on branch docs/syirkah-extraction-baseline: framework-neutral CalculationSnapshot with tenant/company-scoped canonical SHA-256 provenance, exact allocation and currency-scale invariants, approved-snapshot application envelope and CalculationApplicationPort. Maven reactor validation and JUnit domain/application tests passed in CI run 52457268001. Durable persistence, agreement lifecycle, partner subledger implementation, Finance adapters, migrations, consumer migration and production readiness remain unimplemented/unverified. Finance source modules remain transitional pending compatibility-preserving extraction.",
+      "applicationStatus": "present-unverified",
+      "verification": {
+        "workflow": "https://github.com/andalus-ai/numou-syirkah/actions/workflows/maven-verify.yml",
+        "runId": 52457268001,
+        "commit": "c90a9bc44595c22734e23ce951899863d829d6a7",
+        "verifiedAt": "2026-12-29T05:33:39Z",
+        "checks": [
+          "shared numou-parent installation from Numou Core",
+          "Maven reactor validation",
+          "domain calculation snapshot invariant tests",
+          "application approval, hash and tenant/company scope tests"
+        ]
+      }
     }
   ],
   "statusDefinitions": {
