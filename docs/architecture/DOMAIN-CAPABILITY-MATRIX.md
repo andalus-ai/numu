@@ -460,3 +460,25 @@ Source capabilities remain authoritative for their business facts and metric sem
 5. Opportunity search semantics remain domain-owned. Do not reuse Marketplace's commercial listing aggregate or make Marketplace a runtime dependency merely to reuse its current search adapter. Shared search infrastructure requires a separately approved neutral owner.
 6. Religious, jurisdictional, regulatory and industry policies remain optional, versioned and explicitly applicable. Opportunity is neutral by default and does not decide Sharia validity or investment suitability.
 7. Opportunity records and decisions remain historically addressable subject to privacy, retention, legal-hold and deletion/anonymization policies. Archival is not deletion.
+
+## Approved capability expansion — Governance
+
+**Status:** Initial ownership baseline and M1 domain/application foundation in progress. Persistence, API, event delivery, production authorization integration and consumer migration remain unverified.
+
+| Repository | Capability group | Primary ownership | Explicit non-ownership |
+|---|---|---|---|
+| [numou-governance](https://github.com/andalus-ai/numou-governance) | Shared business | Governance frameworks and bodies; mandates, appointments and authority assignments; governance cases and deliberation; conflicts/recusals; quorum/voting; decisions, resolutions, oversight and remediation | Canonical identity and organization structure; authentication and access authorization; workflow execution; contract engine; document storage; generic audit/history platform; Sharia methodology; ledger, payment execution and operational command execution |
+
+### Governance boundary rules
+
+1. Governance business authority is distinct from Security access authorization. A permitted application action does not prove the actor holds a mandate to make the business decision.
+2. Gamelan owns workflow definitions and execution, retries, deadlines and recovery. Governance defines the decision authority and records/evaluates governance outcomes.
+3. Identity and Organization remain canonical for people, organizations, units and membership. Governance stores references and effective-dated appointments.
+4. Document owns document identity, immutable versions and storage. Governance stores evidence references pinned to the reviewed version.
+5. History owns historical knowledge/provenance and Security owns security audit. Governance records decision provenance but does not create a generic audit platform.
+6. Sharia owns methodology and policy. A Sharia Council is an optional governance-body profile; council opinions, recommendations, approvals and binding resolutions remain distinct outcomes.
+7. A resolution does not execute a payment, journal posting, contract obligation or operational command. The downstream capability remains authoritative for execution and outcome.
+8. Delegated authority must never exceed the delegator's effective scope, outcomes, limits or validity. Delegation remains unavailable until the complete chain can be validated.
+9. Tenant and actor context must be trusted; tenant scope is mandatory on repository queries and persistence constraints.
+10. Repository existence and initial domain/application contracts do not establish persistence, API, publication, consumer migration or production readiness.
+
