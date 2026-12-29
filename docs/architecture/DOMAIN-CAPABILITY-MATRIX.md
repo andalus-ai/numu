@@ -305,6 +305,7 @@ See [Maven Parent and Cross-Repository Extraction Strategy](MAVEN-REPOSITORY-EXT
 | [numou-real-estate](https://github.com/andalus-ai/numou-real-estate) | Real Estate | Property, land parcels, buildings, units, property composition, property-specific lifecycle, interests and authoritative property facts | Generic asset ledger, project lifecycle, construction execution, marketplace, rental agreements, finance, identity and document storage |
 | [numou-development](https://github.com/andalus-ai/numou-development) | Development | Development opportunities, feasibility cases/scenarios, development briefs/plans, land assembly coordination, development gates, readiness and delivery/commercialization handoffs | Property registry, generic project scheduling, construction execution, authoritative budgets/ledger, marketplace listings and CRM sales pipeline |
 | [numou-partnership](https://github.com/andalus-ai/numou-partnership) | Partnership | Multi-party collaboration relationships, participation/roles, collaboration-specific qualification, arrangements and partnership lifecycle | Canonical Party identity, CRM sales pipeline, marketplace seller/storefront, procurement supplier execution, contract engine, finance ledger and generic workflow engine |
+| [numou-syirkah](https://github.com/andalus-ai/numou-syirkah) | Syirkah | Sharia-specific partnership agreement/akad lifecycle, versioned terms and policy references, profit/loss calculation, immutable calculation snapshots, partner capital subledger, distribution entitlements, liability decisions, correction and liquidation | Generic partnership/identity, general-ledger journals, accounting periods, payment execution and external cash rails; these remain with Partnership, Identity and Finance respectively |
 | [numou-marketplace](https://github.com/andalus-ai/numou-marketplace) | Marketplace | Marketplace-specific storefront/listing/discovery, demand and matching, offer and checkout coordination as defined by its repository contract | Canonical product/offering, pricing, inventory, payment/accounting and identity authority; reconcile order ownership with Commerce through explicit contracts |
 
 ### 13.1 Cross-capability ownership rules
@@ -314,8 +315,9 @@ See [Maven Parent and Cross-Repository Extraction Strategy](MAVEN-REPOSITORY-EXT
 3. **Development vs Real Estate:** Development may coordinate land assembly and feasibility using versioned references to Real Estate subjects. It does not become the land/property registry or decide legal title validity.
 4. **Development vs Project/Construction:** Development creates a durable, revision-pinned handoff to Project and Construction. Project and Construction own their own aggregates and transitions; no shared tables or assumed cross-service ACID transaction.
 5. **Partnership vs CRM/Marketplace/Procurement:** Partnership owns durable collaboration arrangements and participation. CRM owns sales relationships; Marketplace owns marketplace seller/listing and buyer transaction processes; Procurement owns sourcing and purchasing execution. Partner qualification must not duplicate KYC or canonical identity proofing.
-6. **Marketplace vs Commerce:** Marketplace's repository-specific contract must be reconciled with the broader Commerce ownership matrix. Offering/product, pricing, inventory, payment and accounting authority remain with their canonical owners. Do not create parallel commercial ledgers or silently move order ownership.
-7. **Documents and finance:** Document remains the owner of document identity, immutable versions and storage. Finance remains the owner of Money-related financial records, payment execution, accounting and settlement. New industry capabilities store references and source facts, not duplicate documents or financial state.
+6. **Partnership vs Syirkah vs Finance:** Partnership owns generic multi-party participation and collaboration arrangements. Syirkah owns Sharia-specific akad, profit/loss allocation, partner subledger and distribution/liability decisions. Finance owns the general ledger, journal posting and payment execution. Syirkah must use Finance's public contracts and must not create a second general ledger or payment rail.
+7. **Marketplace vs Commerce:** Marketplace's repository-specific contract must be reconciled with the broader Commerce ownership matrix. Offering/product, pricing, inventory, payment and accounting authority remain with their canonical owners. Do not create parallel commercial ledgers or silently move order ownership.
+8. **Documents and finance:** Document remains the owner of document identity, immutable versions and storage. Finance remains the owner of Money-related financial records, payment execution, accounting and settlement. New industry capabilities store references and source facts, not duplicate documents or financial state.
 
 ### 13.2 Neutral governance and Council integration
 
@@ -337,6 +339,79 @@ Do not create a standalone Council repository until the cross-capability governa
 
 The existence of these repositories and their initial architecture documents does not establish that source migration, Maven publication, independent builds, adapter integration, database migrations, or production readiness are complete. Apply the migration inventory and acceptance criteria in Sections 6 and 8 to each capability. Do not move or delete source code from Core or sibling repositories without a source-to-target inventory, consumer analysis, migration plan and explicit authorization.
 
+
+## 14. Finance and Syirkah repository audit — 2026-12-28
+
+The Finance source audit is recorded in [numou-finance: Syirkah and Islamic Finance Ownership Audit](https://github.com/andalus-ai/numou-finance/blob/fix/syirkah-islamic-adapter-dependency/docs/architecture/SYIRKAH-ISLAMIC-FINANCE-OWNERSHIP-AUDIT.md). The repository's Syirkah family already exists inside Finance; do not create a duplicate standalone repository solely to relocate it.
+
+### 14.1 Corrected source-level ownership and dependency evidence
+
+- `numou-accounting-islamic` owns versioned Syirkah agreement terms, policy references and immutable calculation domain artifacts. Its POM depends on Foundation and Accounting Domain.
+- `numou-syirkah-domain` currently owns a second Syirkah contract/akad model, partner capital and movement ledger, close snapshots, allocation, correction and liquidation.
+- `numou-syirkah-adapter` bridges Islamic Finance business results into the ledger and maps ledger movements to Accounting journal contracts.
+- Accounting owns journal posting and financial statements. The Accounting Domain POM does **not** declare a dependency on Islamic Finance in the inspected repository head.
+- The concrete dependency defect is the opposite edge: `BusinessResultBridge` imports `SyirkahBusinessResult` from Islamic Finance while the Syirkah adapter POM lacked a direct dependency on `numou-accounting-islamic`. A correction is present on the Finance branch linked above; it is not yet build/test verified.
+- The older Accounting integration also contains `SyirkahCloseOperations`, `SyirkahCloseOrchestrator` and V10–V13 Syirkah schema migrations. The inspected `IslamicFinanceResource` serves Sukuk and Zakat only; no dedicated Syirkah REST resource or concrete `SyirkahCloseOperations` adapter was found. `FinancialCloseService` stores close cycles in memory. V10–V13 therefore prove schema presence, not a verified durable Accounting-side Syirkah application. Generic repository/DAO names and runtime wiring still need inspection.
+
+### 14.2 Canonical ownership decision
+
+The existing `numou-syirkah` repository has been bootstrapped with a [capability architecture](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/SYIRKAH-CAPABILITY-ARCHITECTURE.md) and [Finance source migration inventory](https://github.com/andalus-ai/numou-syirkah/blob/docs/syirkah-extraction-baseline/docs/architecture/FINANCE-SOURCE-MIGRATION-INVENTORY.md). This is no longer documentation-only: the target repository now has an initial framework-neutral domain module and application contract/port for approved calculation snapshot application. The first implementation includes tenant/company-scoped deterministic snapshot hashing, exact allocation and currency-scale invariants, approval/policy/hash/scope checks, and JUnit test sources. The Maven reactor and initial domain/application JUnit tests passed in [CI run 52457268001](https://github.com/andalus-ai/numou-syirkah/actions/runs/52457268001). No durable persistence, partner subledger adapter, Finance integration, migration or production readiness is claimed.
+
+1. The target `numou-syirkah` owns approved agreement terms, policy-version references, deterministic profit/loss calculation and immutable calculation snapshots. Its initial `numou-syirkah-domain` and `numou-syirkah-application` modules now define a tenant/company-bound snapshot artifact and application port; the port has no durable implementation yet.
+2. Syirkah ledger owns capital/partner movements, applying approved calculations to the ledger, distribution/liability movements, correction and liquidation history. Its stored contract terms may remain as immutable historical evidence during migration, but must not become a second independently mutable agreement authority.
+3. Accounting owns journals, ledger posting, fiscal periods and financial statements.
+4. Partnership owns generic participation and collaboration arrangements; it does not own the financial ledger.
+5. Generic Business Closing owns close orchestration; Finance owns the accounting close and Syirkah-specific financial consequences.
+
+### 14.3 Material integration risk
+
+The current bridge maps `SyirkahBusinessResult` into the ledger's own `FinancialResult` and `ClosePeriod`, but does not pass the Islamic Finance `SyirkahCalculationSnapshot`. The bridge also drops the source result's contract version and evidence reference. The ledger therefore appears to run its own contract/allocation path instead of applying the approved immutable calculation. A deterministic ID does not establish semantic equivalence between two policy calculations. The older Accounting `SyirkahCloseOperations` is only a port in the inspected tree; no concrete implementation was found, and its generic `FinancialCloseService` is in-memory. The older Accounting REST resource named `IslamicFinanceResource` exposes Sukuk and Zakat, not Syirkah.
+
+Before deprecating either model, define a versioned bridge contract that preserves tenant/company, agreement reference/version, policy ID/version, calculation ID/content hash, period, currency/scale, party allocation lines and evidence references. The ledger must reject review-required calculations and must never silently recalculate under a different policy version.
+
+### 14.4 Persistence and verification status
+
+Two separate schema families are present: Syirkah ledger tables under `syirkah_ledger_*` and earlier Accounting tables such as `syirkah_contract`, `syirkah_contract_version`, `syirkah_business_result`, `syirkah_calculation_snapshot` and `syirkah_distribution_obligation`. They have different keys and semantics; no table merge or deletion is authorized by this audit.
+
+The Finance branch corrects stale README statements about JDBC persistence, approvals, historical close correction and the legacy Accounting Syirkah integration; it also corrects the Finance boundary document's inaccurate claim that Accounting Domain depends on Islamic Finance. Maven, PostgreSQL integration tests, CI, artifact publication and runtime authorization have not yet been verified for that branch.
+
+### 14.5 Next steps
+
+1. Keep the target Syirkah Maven reactor and focused domain/application tests enforced in CI for every change; the initial shared-parent install and verification passed in run 52457268001.
+2. Verify the Finance branch with reactor/domain-boundary scripts, focused Maven tests and full Maven verify.
+3. Trace generic Accounting repository/DAO classes and active consumers of V10–V13 tables.
+4. Add bridge tests preserving contract version, policy version, calculation hash and evidence references.
+5. Produce tenant/company-aware reconciliation between the two persistence families.
+6. Only then propose compatibility migration and staged deprecation of duplicate agreement/calculation state.
+7. Keep Sharia interpretations versioned, effective-dated and reviewer-approved; the current rule catalog is an implementation trace, not a universal ruling.
+## 14. Approved capability expansion — Venture
+
+**Status:** Initial ownership baseline approved for architecture planning; implementation and source migration are not yet verified.
+
+| Repository | Capability group | Primary ownership | Explicit non-ownership |
+|---|---|---|---|
+| [numou-venture](https://github.com/andalus-ai/numou-venture) | Venture | Neutral business-undertaking identity, purpose, scope, structure, lifecycle, venture relationships, and durable completion/dissolution history | Canonical party identity; partnership relationships/roles; opportunity and deal negotiation; contract execution; project delivery; asset lifecycle; Finance/Money/accounting/settlement; Sharia-specific Syirkah rules; tenant lifecycle; BOS workspace provisioning; workflow engine; shared audit/history |
+
+### 14.1 Venture boundary rules
+
+1. **Venture vs Organization:** Organization/Party owns canonical identity. Venture represents an undertaking and does not imply incorporation or a separate legal entity.
+2. **Venture vs Partnership:** Partnership owns collaboration relationships, participation, qualifications and collaboration arrangements. A venture may reference multiple partnerships; a partnership may participate in multiple ventures.
+3. **Venture vs Deal:** Deal owns opportunity-to-agreement negotiation and due diligence. Venture accepts an idempotent, revision-pinned formation handoff and owns the resulting undertaking lifecycle.
+4. **Venture vs Contract:** Contract owns binding agreements and obligations. A venture may be governed by multiple contracts over time.
+5. **Venture vs Project:** Venture owns the business undertaking; Project owns delivery execution, WBS, tasks, milestones and scheduling.
+6. **Venture vs Syirkah:** Syirkah owns Sharia-specific contractual/economic arrangements and profit/loss allocation. Venture remains neutral and may reference Syirkah arrangements without requiring them.
+7. **Venture vs BOS:** BOS owns workspace composition, module activation and provisioning. A venture may have zero or more workspaces; workspace creation alone does not activate a venture.
+8. **Venture vs Finance/Business Closing:** Finance owns financial records and settlement execution; Business Closing owns generic financial-period closing where established. Venture records lifecycle decisions and references to closing outcomes, not balances or allocations.
+9. Portfolio ownership must be audited against Project and Investment capabilities before adding a Venture-owned portfolio aggregate.
+10. Completed or dissolved ventures remain historically addressable subject to privacy, retention, legal-hold and shared-record policies. Archival is not deletion.
+
+### 14.2 Integration and neutrality
+
+- Deal formation handoff must be tenant-scoped, actor-authorized, idempotent and pinned to the accepted source revision.
+- Sibling aggregates are referenced through stable public contracts; no shared persistence entities or tables.
+- Religious, jurisdictional, regulatory and industry policies remain optional, versioned and explicitly applicable.
+- Venture status does not certify profitability, investment suitability, solvency, legal validity, regulatory compliance or Sharia compliance.
+- The repository's initial architecture baseline does not establish implementation, source migration, Maven publication, adapter integration or production readiness.
 
 ## Analytics capability ownership
 

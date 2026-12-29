@@ -1,6 +1,6 @@
 # Runtime Tenant Work Dispatch — M1 Execution Boundary
 
-- Status: implementation proposal in review.
+- Status: merged.
 - Owner: numou-runtime-host (framework-neutral execution boundary).
 - Consumers: optional capabilities and product composition roots.
 - Runtime baseline: Java 21, Quarkus 4.0.2 platform BOM.
@@ -12,7 +12,7 @@ The runtime host owns lifecycle and execution composition. It does not own tenan
 
 The control-plane/host adapter supplies candidates and implements TenantExecutionContextProvider. A candidate is a discovery hint, not an authorization grant. The provider must revalidate current tenant status, workload eligibility, authorization and expiry immediately before opening the execution scope.
 
-TenantRepository remains a tenant aggregate CRUD port. It must not be repurposed as an unrestricted global work-discovery API. A future tenant work source must be a dedicated, explicitly privileged and bounded control-plane contract.
+TenantRepository remains a tenant aggregate CRUD port. It must not be repurposed as an unrestricted global work-discovery API. The M2 bounded source contract is documented in [Runtime Tenant Work Discovery — M2 Bounded Source Contract](RUNTIME-TENANT-WORK-DISCOVERY-M2.md).
 
 ## Execution contract
 
@@ -36,7 +36,7 @@ The context implementation owns transaction/session/RLS propagation. It must not
 
 ## Next integration gates
 
-1. Define a dedicated, privileged, bounded source for eligible tenant work in the owning control-plane capability.
+1. Implement the Developer API Catalog's capability-owned bounded due-work source using its existing durable records and lease/fencing rules.
 2. Implement and test a concrete execution-context provider that binds the tenant to the database transaction/session and reactive execution context.
 3. Adapt Developer API Catalog's one-page worker to TenantWorkHandler; preserve its existing database lease/fencing as the durable run-ownership authority.
 4. Add host-owned fair dispatch, per-tenant quotas/backpressure and distributed admission only after the source and context contracts are proven.
@@ -44,4 +44,4 @@ The context implementation owns transaction/session/RLS propagation. It must not
 
 ## Verification
 
-Runtime-host unit tests cover due/expiry checks, tenant mismatch rejection, asynchronous handler failure and context cleanup. The complete Core Java 21 Maven reactor and architecture/CI workflows remain the acceptance gate.
+M1 Runtime Platform Verification passed on the merged change. The M1 tests cover due/expiry checks, tenant mismatch rejection, asynchronous handler failure and context cleanup.

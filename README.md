@@ -15,6 +15,7 @@ These principles describe the intended architecture. Existing modules may still 
 ## Start here
 
 - [Contributor and AI agent instructions](AGENTS.md)
+- [Syirkah Ecosystem Capability Baseline](docs/architecture/SYIRKAH-ECOSYSTEM-CAPABILITY-BASELINE.md)
 - [Numou vs HashMicro — Competitive Audit M0 baseline](docs/architecture/NUMOU-HASHMICRO-COMPETITIVE-AUDIT-M0.md)
 - [ADR-003: Reusable capability modules across deployment topologies](docs/architecture/ADR-003-reusable-capability-modules.md)
 - [Domain capability ownership matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md)
@@ -42,7 +43,7 @@ The [Capability Catalog](docs/catalog/README.md) is the canonical discovery inde
 
 The [Domain Capability Matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md) remains normative for domain ownership, boundaries, dependencies and migration decisions. The catalog registers capabilities and reports their observed documentation/implementation status; repository existence is not evidence of source migration, successful builds, publication or production readiness.
 
-**Core ownership:** `andalus-ai/numu` owns shared framework/Foundation, canonical Tenancy and platform composition. It does not absorb every business capability. New capabilities must be registered in the catalog and assigned one canonical owner before implementation or extraction.
+**Core ownership:** andalus-ai/numu owns shared framework/Foundation, canonical Tenancy and platform composition. It does not absorb every business capability. New capabilities must be registered in the catalog and assigned one canonical owner before implementation or extraction.
 
 Current property-development and delivery capability group:
 
@@ -57,8 +58,8 @@ Current property-development and delivery capability group:
 | Marketplace | [numou-marketplace](https://github.com/andalus-ai/numou-marketplace) | Listings, discovery, matching and offer orchestration |
 | Analytics | [numou-analytic](https://github.com/andalus-ai/numou-analytic) | Tenant-governed analytical ingestion, metrics, queries, reporting and derived insights |
 
-Do not infer capability maturity from a README or repository name. Follow the status fields in the catalog and the evidence gates in [AGENTS.md](AGENTS.md).
+Do not infer capability maturity from a README or repository name. Follow the status fields in the catalog and the evidence gates in AGENTS.md.
 
 ## Contributing
 
-Before changing code, inspect the owning capability's existing contract, implementation, tests, migrations, build metadata and consumers. Follow [AGENTS.md](AGENTS.md) for dependency boundaries, test expectations and AI-agent safeguards. For architectural changes, explain the ownership decision and update the relevant architecture documentation.
+Before changing code, inspect the owning capability's existing contract, implementation, tests, migrations, build metadata and consumers. Follow AGENTS.md for dependency boundaries, test expectations and AI-agent safeguards. For architectural changes, explain the ownership decision and update the relevant architecture documentation.
