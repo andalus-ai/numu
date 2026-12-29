@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.28.10",
+  "catalogVersion": "2026.12.29.01",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -281,14 +281,15 @@
       ],
       "repositoryStatus": "exists",
       "architectureStatus": "baseline",
-      "implementationStatus": "documentation-only",
+      "implementationStatus": "present-unverified",
       "migrationStatus": "not-assessed",
       "dependencies": [
         "numou-core",
         "numou-finance",
         "numou-partnership"
       ],
-      "notes": "Repository bootstrap completed on branch docs/syirkah-extraction-baseline with README, AGENTS, domain architecture and Finance source-migration inventory. No executable code, Maven modules, migrations or production adapters have been added. The canonical source implementation remains in numou-finance pending consolidation of its Islamic Finance and Syirkah ledger models, durable data reconciliation, consumer migration and rollback gates. Finance retains general-ledger posting and payment execution; Partnership retains generic multi-party participation. No build, tests or migration acceptance is claimed."
+      "notes": "Initial executable domain/application foundation is committed on branch docs/syirkah-extraction-baseline: framework-neutral CalculationSnapshot with tenant/company-scoped canonical SHA-256 provenance, exact allocation and currency-scale invariants, approved-snapshot application envelope and CalculationApplicationPort. JUnit test sources cover hash stability/tampering, allocation, review-required rejection, currency precision, approval binding and tenant/company scope. Maven build and tests have not been run; durable persistence, agreement lifecycle, partner subledger implementation, Finance adapters, migrations, consumer migration and production readiness remain unverified. Finance source modules remain transitional pending compatibility-preserving extraction.",
+      "applicationStatus": "present-unverified"
     }
   ],
   "statusDefinitions": {
@@ -303,7 +304,7 @@
     "implementationStatus": {
       "documentation-only": "Repository currently contains architecture documentation only.",
       "code-present-unverified": "Source code is present, but this catalog does not assert that it builds or passes tests.",
-      "present-unverified": "Platform source is present; build and runtime evidence must be checked for the relevant change.",
+      "present-unverified": "Source or application contracts are present, but Maven build, tests, runtime behavior and production readiness have not been verified.",
       "not-assessed": "Implementation was not audited for this catalog revision.",
       "domain-foundation-verified": "The Maven reactor and initial domain foundation tests passed in the recorded CI run; this does not imply full capability or production readiness."
     },
