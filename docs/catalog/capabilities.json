@@ -155,7 +155,7 @@
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Framework-neutral partnership-domain module includes a tenant-scoped multi-party aggregate, contextual roles, separate participant withdrawal history and partnership lifecycle; qualification claims with opaque Document evidence references, validity windows and independent assessment; and versioned collaboration arrangements with descriptive commitments and explicit participant approval rules. Canonical Ecosystem PartyRef is reused. Domain tests passed in CI run 52185240128. A separate partnership-application module now provides proposal, approval and amendment use cases, trusted actor context, authorization and tenant-scoped repository ports, optimistic concurrency, tenant-scoped idempotency, unit-of-work and transactional outbox contracts. Application and quorum-regression CI is pending in run 52186750014; no production persistence, authorization or outbox adapter is claimed.",
+      "notes": "Framework-neutral partnership-domain module includes a tenant-scoped multi-party aggregate, contextual roles, separate participant withdrawal history and partnership lifecycle; qualification claims with opaque Document evidence references, validity windows and independent assessment; and versioned collaboration arrangements with descriptive commitments and explicit participant approval rules. Canonical Ecosystem PartyRef is reused. Domain tests passed in CI run 52185240128. A separate partnership-application module now provides proposal, approval and amendment use cases, trusted actor context, authorization and tenant-scoped repository ports, optimistic concurrency, tenant-scoped idempotency, unit-of-work and transactional outbox contracts. Application and quorum-regression CI is pending in run 52186750014; no production persistence, authorization or outbox adapter is claimed. Application module verification is pending in CI run 52186750014; no production persistence, authorization or outbox adapter is claimed.",
       "verification": {
         "workflow": "https://github.com/andalus-ai/numou-partnership/actions/workflows/partnership-maven-model.yml",
         "runId": 52185240128,
@@ -167,13 +167,6 @@
           "Maven reactor validation",
           "Partnership domain tests including collaboration arrangement approval and amendment behavior"
         ]
-      },
-      "applicationStatus": "present-unverified",
-      "applicationVerification": {
-        "runId": 52186750014,
-        "commit": "6a20a65471208e8305a6ed82838c29ea7a83dc2a",
-        "status": "pending",
-        "workflow": "https://github.com/andalus-ai/numou-partnership/actions/workflows/partnership-maven-model.yml"
       }
     },
     {
