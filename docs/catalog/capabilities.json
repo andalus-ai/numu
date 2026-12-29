@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.29.05",
+  "catalogVersion": "2026.12.29.06",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -376,12 +376,12 @@
       "dependencies": [
         "numou-core"
       ],
-      "notes": "Java 21 Maven reactor includes framework-free tenant-scoped Opportunity and participation domain plus application orchestration ports. Eligibility evaluation is pinned to the application's original requirements snapshot and records criterion assessments, opaque external evidence references, reviewer conflict disclosure/recusal, auditable reviewer votes and configurable quorum/approval thresholds. Evaluation initiation and reviewer actions are guarded by authorization ports. CI run 52464472285 passed 26 tests. Persistence, evidence authorization, idempotency, event publishing, APIs and Deal handoff remain unimplemented.",
+      "notes": "Java 21 Maven reactor includes framework-free tenant-scoped Opportunity and participation domain plus application orchestration ports. Eligibility evaluation is pinned to the application's original requirements snapshot and records criterion assessments, opaque external evidence references, reviewer conflict disclosure/recusal, auditable reviewer votes and configurable quorum/approval thresholds. Evaluation initiation, reviewer actions and conflict disclosure/clearance are guarded by authorization ports. CI run 52464605485 passed 26 tests. Persistence, evidence authorization, idempotency, event publishing, APIs and Deal handoff remain unimplemented.",
       "verification": {
         "workflow": "https://github.com/andalus-ai/numou-opportunity/actions/workflows/maven.yml",
-        "runId": 52464472285,
-        "commit": "3aeb744c2edd9069ee83298a10719fe00eb09452",
-        "verifiedAt": "2026-12-29T06:27:58Z",
+        "runId": 52464605485,
+        "commit": "210505056a4a9f068cd818ac2d39331c1f843e74",
+        "verifiedAt": "2026-12-29T06:28:43Z",
         "checks": [
           "Java 21 Maven reactor validation",
           "21 domain tests including eligibility assessment, conflict recusal, quorum and threshold behavior",
