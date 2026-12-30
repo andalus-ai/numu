@@ -7,7 +7,9 @@ import java.io.Serializable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Base implementation for aggregate roots.
@@ -94,6 +96,34 @@ public abstract class AbstractAggregateRoot<ID extends DomainId<?>>
 
     protected void registerEvent(DomainEvent event) {
         raise(event);
+    }
+
+    /**
+     * Returns an immutable snapshot of pending events without consuming them.
+     * The snapshot is suitable for appending to a transactional outbox.
+     */
+    public final List<DomainEvent> pendingDomainEvents() {
+        return List.copyOf(domainEvents);
+    }
+
+    /**
+     * Acknowledges only the exact event instances in a previously captured
+     * snapshot. Events raised after that snapshot remain pending. Identity
+     * matching is deliberate: event value equality must not acknowledge a
+     * distinct event instance.
+     *
+     * <p>Call this only after the transaction that durably records the
+     * snapshot has committed. Aggregate instances are not thread-safe and
+     * must not be mutated concurrently while this method is executing.</p>
+     */
+    public final void acknowledgeDomainEvents(List<? extends DomainEvent> acknowledged) {
+        if (acknowledged == null || acknowledged.isEmpty() || domainEvents.isEmpty()) {
+            return;
+        }
+        Set<DomainEvent> identities = java.util.Collections.newSetFromMap(
+                new IdentityHashMap<>());
+        identities.addAll(acknowledged);
+        domainEvents.removeIf(identities::contains);
     }
 
     /**
