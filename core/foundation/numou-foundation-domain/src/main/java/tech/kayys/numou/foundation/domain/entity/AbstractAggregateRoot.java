@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Base implementation for aggregate roots.
@@ -120,10 +119,22 @@ public abstract class AbstractAggregateRoot<ID extends DomainId<?>>
         if (acknowledged == null || acknowledged.isEmpty() || domainEvents.isEmpty()) {
             return;
         }
-        Set<DomainEvent> identities = java.util.Collections.newSetFromMap(
-                new IdentityHashMap<>());
-        identities.addAll(acknowledged);
-        domainEvents.removeIf(identities::contains);
+        IdentityHashMap<DomainEvent, Integer> remaining = new IdentityHashMap<>();
+        for (DomainEvent event : acknowledged) {
+            remaining.merge(event, 1, Integer::sum);
+        }
+        domainEvents.removeIf(event -> {
+            Integer count = remaining.get(event);
+            if (count == null || count == 0) {
+                return false;
+            }
+            if (count == 1) {
+                remaining.remove(event);
+            } else {
+                remaining.put(event, count - 1);
+            }
+            return true;
+        });
     }
 
     /**
