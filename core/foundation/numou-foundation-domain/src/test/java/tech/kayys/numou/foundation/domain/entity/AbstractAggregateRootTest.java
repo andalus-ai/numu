@@ -36,12 +36,11 @@ class AbstractAggregateRootTest {
         }
 
         void doSomething() {
-            raise(
-                    new SomethingHappened(
-                            UUID.randomUUID(),
-                            Instant.now()
-                    )
-            );
+            raise(new SomethingHappened(UUID.randomUUID(), Instant.now()));
+        }
+
+        void raiseEvent(DomainEvent event) {
+            raise(event);
         }
 
         @Override
@@ -60,6 +59,53 @@ class AbstractAggregateRootTest {
 
         assertEquals(1, events.size());
         assertTrue(aggregate.pullDomainEvents().isEmpty());
+    }
+
+    @Test
+    void snapshotsPendingEventsWithoutConsumingThem() {
+        var aggregate = new TestAggregate(new TestId(UUID.randomUUID()));
+        aggregate.doSomething();
+
+        var snapshot = aggregate.pendingDomainEvents();
+
+        assertEquals(1, snapshot.size());
+        assertEquals(snapshot, aggregate.pendingDomainEvents());
+    }
+
+    @Test
+    void acknowledgesOnlyEventsPresentInSnapshot() {
+        var aggregate = new TestAggregate(new TestId(UUID.randomUUID()));
+        aggregate.doSomething();
+        var snapshot = aggregate.pendingDomainEvents();
+        aggregate.doSomething();
+
+        aggregate.acknowledgeDomainEvents(snapshot);
+
+        assertEquals(1, aggregate.pendingDomainEvents().size());
+    }
+
+    @Test
+    void acknowledgementUsesEventIdentityAndOccurrenceCount() {
+        var aggregate = new TestAggregate(new TestId(UUID.randomUUID()));
+        DomainEvent event = new SomethingHappened(UUID.randomUUID(), Instant.now());
+        aggregate.raiseEvent(event);
+        var snapshot = aggregate.pendingDomainEvents();
+        aggregate.raiseEvent(event);
+
+        aggregate.acknowledgeDomainEvents(snapshot);
+
+        assertEquals(1, aggregate.pendingDomainEvents().size());
+        assertSame(event, aggregate.pendingDomainEvents().get(0));
+    }
+
+    @Test
+    void eventsRemainPendingWhenTransactionDoesNotAcknowledgeSnapshot() {
+        var aggregate = new TestAggregate(new TestId(UUID.randomUUID()));
+        aggregate.doSomething();
+        var snapshot = aggregate.pendingDomainEvents();
+
+        // A rollback intentionally performs no acknowledgement.
+        assertEquals(snapshot, aggregate.pendingDomainEvents());
     }
 
 }
