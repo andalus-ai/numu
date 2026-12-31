@@ -24,6 +24,7 @@ The authoritative module ownership and classification are maintained in:
 - [Domain capability ownership matrix](../docs/architecture/DOMAIN-CAPABILITY-MATRIX.md)
 - [Maven BOM ownership](../docs/architecture/MAVEN-BOM-OWNERSHIP.md)
 - [Capability packaging and composition](../docs/architecture/CAPABILITY-PACKAGING-AND-COMPOSITION.md)
+- [M37 durable scope lease contract and PostgreSQL adapter](../docs/architecture/NUMOU-DURABLE-SCOPE-LEASES-M37.md)
 
 ## Dependency direction
 
