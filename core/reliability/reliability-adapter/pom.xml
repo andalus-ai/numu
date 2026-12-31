@@ -11,7 +11,7 @@
     </parent>
     <artifactId>numou-reliability-adapter</artifactId>
     <name>Numou Reliability - Postgres/Kafka Reliability Adapter</name>
-    <description>Postgres outbox/inbox/idempotency stores, JSON event serializer, relay scheduler, Kafka publisher, Flyway migrations V100-V102.</description>
+    <description>Postgres outbox/inbox/idempotency stores, JSON event serializer, relay scheduler, Kafka publisher, Flyway migrations V100-V103, including durable scope leases.</description>
     <dependencies>
         <dependency>
             <groupId>tech.kayys.numou</groupId>
