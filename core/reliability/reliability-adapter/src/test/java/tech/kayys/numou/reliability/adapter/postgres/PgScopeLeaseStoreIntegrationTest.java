@@ -112,7 +112,9 @@ class PgScopeLeaseStoreIntegrationTest {
         try (Connection connection = connection();
              PreparedStatement statement = prepare(connection, PgScopeLeaseStore.RENEW,
                      scope, owner, lease, token, ttl.toMillis())) {
-            return statement.executeUpdate();
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next() ? 1 : 0;
+            }
         }
     }
 
