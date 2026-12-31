@@ -1,6 +1,7 @@
 package tech.kayys.numou.reliability.adapter.postgres;
 
 import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -11,6 +12,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.Statement;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.UUID;
@@ -34,6 +36,20 @@ class PgScopeLeaseStoreIntegrationTest {
     void migrateLatestSchema() {
         flyway().clean();
         flyway().migrate();
+    }
+
+    @Test
+    void upgradesAnExistingV102InstallationToTheScopeLeaseSchema() throws Exception {
+        flyway(MigrationVersion.fromVersion("102")).clean();
+        flyway(MigrationVersion.fromVersion("102")).migrate();
+        try (Connection connection = connection()) {
+            assertThat(hasTable(connection, "platform_scope_lease")).isFalse();
+        }
+
+        flyway().migrate();
+        try (Connection connection = connection()) {
+            assertThat(hasTable(connection, "platform_scope_lease")).isTrue();
+        }
     }
 
     @Test
@@ -126,11 +142,23 @@ class PgScopeLeaseStoreIntegrationTest {
     }
 
     private Flyway flyway() {
-        return Flyway.configure()
+        return flyway(null);
+    }
+
+    private Flyway flyway(MigrationVersion target) {
+        var configuration = Flyway.configure()
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations("classpath:db/migration")
-                .cleanDisabled(false)
-                .load();
+                .cleanDisabled(false);
+        if (target != null) configuration.target(target);
+        return configuration.load();
+    }
+
+    private static boolean hasTable(Connection connection, String table) throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet rows = statement.executeQuery("SELECT to_regclass('public." + table + "')")) {
+            return rows.next() && rows.getString(1) != null;
+        }
     }
 
     private Connection connection() throws SQLException {
