@@ -108,7 +108,7 @@ class InMemoryRealtimeEventStreamStoreTest {
 
         RealtimeEventStreamReplayRequest mismatchedSequence =
                 request(new RealtimeEventStreamPosition(
-                        initial.nextPosition().sequence() + 1,
+                        0,
                         initial.nextPosition().cursor()), initial.replayHighWaterSequence(), 10);
         assertThat(replay(mismatchedSequence).status())
                 .isEqualTo(RealtimeEventStreamReplayBatch.Status.CURSOR_INVALID);
@@ -140,7 +140,7 @@ class InMemoryRealtimeEventStreamStoreTest {
         EventEnvelope<TestEvent> foreign = eventFor(UUID.randomUUID(), "foreign");
         assertThatThrownBy(() -> store.append(stream, foreign)
                 .await().atMost(Duration.ofSeconds(2)))
-                .hasRootCauseInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
