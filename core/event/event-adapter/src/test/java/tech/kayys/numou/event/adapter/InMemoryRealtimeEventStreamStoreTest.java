@@ -14,9 +14,8 @@ import tech.kayys.numou.event.domain.valueobject.EventVersion;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.UUID;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.UUID;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
