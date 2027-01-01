@@ -1,6 +1,5 @@
 package tech.kayys.numou.event.adapter;
 
-import io.smallrye.mutiny.Uni;
 import org.junit.jupiter.api.Test;
 import tech.kayys.numou.event.adapter.inmemory.InMemoryRealtimeEventStreamStore;
 import tech.kayys.numou.event.domain.BusinessEvent;
@@ -16,6 +15,12 @@ import tech.kayys.numou.event.domain.valueobject.EventVersion;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -70,6 +75,31 @@ class InMemoryRealtimeEventStreamStoreTest {
                 new RealtimeEventStreamKey(tenant, "other.stream");
         assertThat(store.append(otherStream, eventFor(tenant, "other"))
                 .await().atMost(Duration.ofSeconds(2))).isEqualTo(1);
+    }
+
+    @Test
+    void concurrentAppendsProduceOneContiguousSequenceSpace() {
+        ExecutorService executor = Executors.newFixedThreadPool(8);
+        try {
+            List<CompletableFuture<Long>> writes = new ArrayList<>();
+            for (int i = 0; i < 64; i++) {
+                final int index = i;
+                writes.add(CompletableFuture.supplyAsync(
+                        () -> store.append(stream, event("parallel-" + index))
+                                .await().atMost(Duration.ofSeconds(5)),
+                        executor));
+            }
+            List<Long> sequences = writes.stream()
+                    .map(CompletableFuture::join)
+                    .sorted()
+                    .toList();
+            assertThat(sequences).containsExactlyElementsOf(
+                    java.util.stream.LongStream.rangeClosed(1, 64).boxed().toList());
+            assertThat(store.streamHead(stream).await().atMost(Duration.ofSeconds(2)))
+                    .isEqualTo(64);
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test
