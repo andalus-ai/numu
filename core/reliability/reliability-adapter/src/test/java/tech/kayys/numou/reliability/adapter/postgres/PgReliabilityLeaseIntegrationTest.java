@@ -48,6 +48,11 @@ class PgReliabilityLeaseIntegrationTest {
     void upgradesAnExistingV100InstallationThroughV102() throws Exception {
         flyway().clean();
         flyway(MigrationVersion.fromVersion("100")).migrate();
+        final String legacyEventId = "legacy-" + UUID.randomUUID();
+        try (Connection connection = connection(); Statement statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO platform_inbox(entry_id,event_id,event_type,received_at) VALUES ('"
+                    + UUID.randomUUID() + "','" + legacyEventId + "','legacy.event',clock_timestamp())");
+        }
 
         try (Connection connection = connection()) {
             assertThat(hasColumn(connection, "platform_inbox", "processing_token")).isFalse();
@@ -60,6 +65,14 @@ class PgReliabilityLeaseIntegrationTest {
             assertThat(hasColumn(connection, "platform_inbox", "processing_token")).isTrue();
             assertThat(hasColumn(connection, "platform_inbox", "locked_until")).isTrue();
             assertThat(hasColumn(connection, "platform_outbox", "lease_token")).isTrue();
+            try (PreparedStatement query = connection.prepareStatement(
+                    "SELECT consumer_name FROM platform_inbox WHERE event_id = ?")) {
+                query.setString(1, legacyEventId);
+                try (ResultSet rows = query.executeQuery()) {
+                    assertThat(rows.next()).isTrue();
+                    assertThat(rows.getString(1)).isEqualTo("default");
+                }
+            }
         }
     }
 
@@ -176,7 +189,7 @@ class PgReliabilityLeaseIntegrationTest {
 
     private boolean claimInbox(String eventId, UUID token, Instant now, Instant leaseUntil) throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = prepare(connection, PgInboxStore.CLAIM, eventId, token,
+             PreparedStatement statement = prepare(connection, PgInboxStore.CLAIM, "default", eventId, token,
                      OffsetDateTime.ofInstant(now, ZoneOffset.UTC),
                      OffsetDateTime.ofInstant(leaseUntil, ZoneOffset.UTC))) {
             try (ResultSet rs = statement.executeQuery()) {
