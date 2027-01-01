@@ -340,3 +340,37 @@ The Application Platform module explicitly depends on `numou-plugin`, while the 
 **Disposition:** retain both interfaces. The Application Platform factory owns installation/tenant context assembly; the Plugin factory owns runtime plugin context provisioning and shared host services. A future integration should make delegation explicit where required, but should not force the installation-specific signature into the lower-level Plugin SPI. The Application Platform default currently creates `DefaultPluginContext` directly; assess whether it should delegate to a configured Plugin factory when host services/properties must be shared, while preserving installation metadata and tenant isolation. That change requires tests proving that service sharing does not cross tenant or application boundaries.
 
 The Application Platform default implementation also has an unused `java.util.Map` import. This is a minor cleanup candidate, not a reason to alter the factory boundary.
+
+
+## 12. Quantity model overlap — semantic review and ownership decision
+
+The Core Foundation and standalone Common Quantity sources were compared, including their Maven descriptors and visible unit tests.
+
+### 12.1 The two quantity value objects are not behaviorally identical
+
+- Foundation `Quantity` uses Foundation `Unit`, implements the shared `ValueObject` contract, and supports non-negative construction, same-unit addition, subtraction with underflow rejection, and multiplication by a non-negative factor.
+- Common `Quantity` uses its own `UnitOfMeasure`, supports construction, same-unit addition and multiplication, but does not implement the Foundation `ValueObject` contract or subtraction.
+- Foundation `Unit` trims surrounding whitespace and preserves the unit code's case.
+- Common `UnitOfMeasure` trims and lowercases every unit code.
+
+That last difference is material: unit symbols and codes can be case-sensitive (for example, SI symbols such as `mW` and `MW` are not interchangeable). Unconditionally lowercasing codes can silently conflate distinct units. Do not copy this normalization behavior into Foundation.
+
+### 12.2 Quantity Schedule is a separate capability concern
+
+Common also contains `QuantitySchedule` and `QuantityScheduleLine`: immutable ordered schedule rows, line identity/code/position uniqueness, breakdown-node references, and exact-unit totals. These are not Foundation kernel/domain primitives and should not be moved into the Foundation module merely to eliminate the duplicate `Quantity` class.
+
+Commercial rates, currency, revisions and approvals are already deliberately excluded from the schedule model and should remain in their owning business capabilities.
+
+### 12.3 Recommended canonical boundary
+
+1. Keep the generic `Quantity` and `Unit` value-object contract in Foundation as the shared primitive.
+2. Keep `QuantitySchedule` and `QuantityScheduleLine` in the dedicated Quantity capability (not Foundation).
+3. Migrate the Quantity capability to consume Foundation's `Quantity` and `Unit` rather than maintaining a second public value model. This requires a compatibility adapter/deprecation window for `UnitOfMeasure` and the old `Quantity` API if external consumers exist.
+4. Preserve unit-code case. Normalize only whitespace unless a separately versioned unit registry defines canonical aliases and their case semantics.
+5. Add tests for case-sensitive codes, whitespace handling, arithmetic parity, schedule aggregation, and migration compatibility before removing legacy types.
+
+### 12.4 Current evidence and limitations
+
+The standalone Common Quantity reactor contains its own BOM and domain artifact and is not included as a module of the Common root reactor. Foundation Domain has no runtime dependency on the Common Quantity artifact. The visible tests cover basic arithmetic, lowercasing, and schedule-line construction, but do not establish downstream usage or published artifact compatibility.
+
+GitHub code search returned no usable reference results for a complete consumer scan. Therefore this review does not authorize deleting either public type yet. Before implementation, enumerate imports and artifact consumers across all accessible repositories, inspect the published versions and compatibility policy, then perform the adapter migration in a dedicated PR. Build both reactors and downstream consumers before removing deprecated types.
