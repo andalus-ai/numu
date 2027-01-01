@@ -129,3 +129,13 @@ Read [Unified Error Contract and Capability Catalog Architecture](docs/architect
 ## Runtime tenant work execution
 
 For background work that crosses tenant boundaries, read [Runtime Tenant Work Dispatch — M1 Execution Boundary](docs/architecture/RUNTIME-TENANT-WORK-DISPATCH-M1.md) and [Runtime Tenant Work Discovery — M2 Bounded Source Contract](docs/architecture/RUNTIME-TENANT-WORK-DISCOVERY-M2.md). A discovered tenant work candidate is not authorization. Only trusted, explicitly registered workload-owned sources may return bounded pages; never scan TenantRepository or enumerate tenants to discover capability work. The trusted host must revalidate eligibility and authorization, open an isolated tenant execution scope, and keep it valid through asynchronous completion. Do not use a tenant UUID alone or a pooled-thread ThreadLocal as the execution security boundary. Capability-owned leases, idempotency and retry policies remain authoritative.
+
+
+## Event delivery and topology
+
+- Read [Event Delivery Topology](docs/architecture/EVENT-DELIVERY-TOPOLOGY.md) and [Event Foundation README](core/event/README.md) before changing event contracts, adapters, or deployment composition.
+- Domain and application code must depend on transport-neutral Event domain/SPI contracts. Do not introduce Kafka, broker, HTTP, CDI messaging, or vendor SDK dependencies into Event domain or capability domain modules.
+- Standalone and modular-monolith hosts use one shared `InMemoryEventBusAdapter` instance for both `EventPublisherPort` and `EventSubscriberPort`; use `DualModeEventFactory.createInMemoryPorts()` or explicitly compose the same adapter instance. Never create separate local publisher and subscriber instances.
+- In-memory delivery is process-local and non-durable. Do not claim outbox durability, replay, crash recovery, cross-process delivery, or exactly-once effects. Handler failures must propagate; do not swallow them as successful publication.
+- Microservices require explicitly configured publisher and subscriber transport adapters, a versioned serializer/registry, tenant-aware routing, bounded retry/dead-letter policy, and observability. Missing distributed adapters must fail closed; never silently fall back to local delivery.
+- If a business mutation and event must be atomic, use the durable outbox with the same transaction/connection. Consumers must use inbox/idempotency boundaries appropriate to at-least-once delivery. Do not change persisted event wire formats without a compatibility reader and migration plan.
