@@ -20,6 +20,7 @@ These principles describe the intended architecture. Existing modules may still 
 - [ADR-003: Reusable capability modules across deployment topologies](docs/architecture/ADR-003-reusable-capability-modules.md)
 - [Domain capability ownership matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md)
 - [Core ownership and repository structure](docs/architecture/CORE-OWNERSHIP-AND-STRUCTURE.md)
+- [Core and Common consolidation audit — 2027-01-01](docs/architecture/CORE-COMMON-CONSOLIDATION-AUDIT-2027-01-01.md)
 - [Core module inventory — M0](docs/architecture/CORE-MODULE-INVENTORY.md)
 - [Core dependency matrix — M0](docs/architecture/CORE-DEPENDENCY-MATRIX.md)
 - [Core Maven reactor topology and dependency audit](docs/architecture/CORE-MAVEN-DEPENDENCY-GRAPH.md)
