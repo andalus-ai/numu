@@ -1,6 +1,5 @@
 package tech.kayys.numou.event.adapter;
 
-import tech.kayys.numou.event.adapter.distributed.DistributedKafkaEventPublisherAdapter;
 import tech.kayys.numou.event.adapter.inmemory.InMemoryEventBusAdapter;
 import tech.kayys.numou.event.spi.port.EventPublisherPort;
 import tech.kayys.numou.event.spi.port.EventSubscriberPort;
@@ -78,11 +77,11 @@ public final class DualModeEventFactory {
     public static EventPublisherPort createPublisher(
             EventDeliveryMode mode, EventPublisherPort distributedPublisher) {
         Objects.requireNonNull(mode, "Event delivery mode is required");
-        return switch (mode) {
-            case IN_MEMORY -> createInMemoryBus();
-            case DISTRIBUTED_KAFKA -> Objects.requireNonNull(
-                    distributedPublisher, "A configured distributed EventPublisherPort is required");
-        };
+        if (mode == EventDeliveryMode.IN_MEMORY) {
+            throw localPairRequired();
+        }
+        return Objects.requireNonNull(
+                distributedPublisher, "A configured distributed EventPublisherPort is required");
     }
 
     /**
@@ -93,11 +92,11 @@ public final class DualModeEventFactory {
     public static EventSubscriberPort createSubscriber(
             EventDeliveryMode mode, EventSubscriberPort distributedSubscriber) {
         Objects.requireNonNull(mode, "Event delivery mode is required");
-        return switch (mode) {
-            case IN_MEMORY -> createInMemoryBus();
-            case DISTRIBUTED_KAFKA -> Objects.requireNonNull(
-                    distributedSubscriber, "A configured distributed EventSubscriberPort is required");
-        };
+        if (mode == EventDeliveryMode.IN_MEMORY) {
+            throw localPairRequired();
+        }
+        return Objects.requireNonNull(
+                distributedSubscriber, "A configured distributed EventSubscriberPort is required");
     }
 
     /**
@@ -106,10 +105,8 @@ public final class DualModeEventFactory {
     @Deprecated(forRemoval = true)
     public static EventPublisherPort createPublisher(EventDeliveryMode mode) {
         Objects.requireNonNull(mode, "Event delivery mode is required");
-        if (mode == EventDeliveryMode.DISTRIBUTED_KAFKA) {
-            throw distributedTransportRequired();
-        }
-        return createInMemoryBus();
+        throw new IllegalStateException(
+                "Single-port event composition is unsupported; use createPorts(...) or createInMemoryPorts()");
     }
 
     /**
@@ -122,6 +119,11 @@ public final class DualModeEventFactory {
             throw distributedTransportRequired();
         }
         return createInMemoryBus();
+    }
+
+    private static IllegalStateException localPairRequired() {
+        return new IllegalStateException(
+                "In-memory publisher and subscriber must share one bus; use createInMemoryPorts()");
     }
 
     private static IllegalStateException distributedTransportRequired() {
