@@ -1,6 +1,6 @@
 # Numou Kafka event adapter
 
-This is an optional infrastructure adapter for the shared event publisher and subscriber ports.
+This is an optional infrastructure adapter for the shared event publisher and subscriber ports. Read the [Event Foundation composition guide](../README.md) and [Event Delivery Topology](../../../docs/architecture/EVENT-DELIVERY-TOPOLOGY.md) before selecting it. Kafka is for explicitly configured distributed deployments; standalone and modular-monolith deployments default to the in-memory adapter and must not acquire this module as a dependency.
 It is deliberately a separate Maven module so in-memory and non-Kafka deployments do not
 acquire a Kafka runtime dependency.
 
