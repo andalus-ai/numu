@@ -64,6 +64,54 @@ class InMemoryEventBusAdapterTest {
     }
 
     @Test
+    void shouldDispatchHandlersSequentiallyAndStopAfterFailure() {
+        InMemoryEventBusAdapter bus = new InMemoryEventBusAdapter();
+        List<String> calls = new ArrayList<>();
+        bus.subscribe("order.created", envelope -> {
+            calls.add("first");
+            return Uni.createFrom().voidItem();
+        });
+        bus.subscribe("order.created", envelope -> {
+            calls.add("second");
+            return Uni.createFrom().failure(new IllegalStateException("handler failed"));
+        });
+        bus.subscribe("order.created", envelope -> {
+            calls.add("third");
+            return Uni.createFrom().voidItem();
+        });
+
+        EventEnvelope<TestBusinessEvent> envelope = EventEnvelope.of(
+                EventMetadata.of(UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate()),
+                new TestBusinessEvent(UUID.randomUUID(), "ORD-102", 10.0, Instant.now()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> bus.publish(envelope).await().atMost(Duration.ofSeconds(5)))
+                .hasRootCauseMessage("handler failed");
+        assertThat(calls).containsExactly("first", "second");
+    }
+
+    @Test
+    void shouldPublishBatchInOrder() {
+        InMemoryEventBusAdapter bus = new InMemoryEventBusAdapter();
+        List<String> received = new ArrayList<>();
+        bus.subscribe("order.created", envelope -> {
+            received.add(((TestBusinessEvent) envelope.payload()).orderId());
+            return Uni.createFrom().voidItem();
+        });
+        EventMetadata metadata = EventMetadata.of(
+                UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate());
+        List<EventEnvelope<? extends BusinessEvent>> batch = List.of(
+                EventEnvelope.of(metadata,
+                        new TestBusinessEvent(UUID.randomUUID(), "ORD-201", 1.0, Instant.now())),
+                EventEnvelope.of(metadata,
+                        new TestBusinessEvent(UUID.randomUUID(), "ORD-202", 2.0, Instant.now())));
+
+        bus.publishAll(batch).await().atMost(Duration.ofSeconds(5));
+
+        assertThat(received).containsExactly("ORD-201", "ORD-202");
+    }
+
+    @Test
     void shouldResolveDualModeFactoryCorrectly() {
         assertThat(DualModeEventFactory.resolveMode(DeploymentTopology.STANDALONE))
                 .isEqualTo(DualModeEventFactory.EventDeliveryMode.IN_MEMORY);
