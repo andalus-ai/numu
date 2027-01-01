@@ -71,7 +71,7 @@ Decision:
 
 **Status:** destination exists with real source and CI, but source parity and consumer migration are not yet established by this audit. Do not call the legacy source migrated or delete it yet.
 
-### 3.2 `common/numou-communication` — legacy outbound communication domain; destination decision required
+### 3.2 `common/numou-communication` — legacy overlap with existing `numou-notification`; reconcile and retire after migration
 
 Current source:
 - One domain artifact, `tech.kayys.numou:numou-communication-domain:0.1.0-SNAPSHOT`.
@@ -80,23 +80,20 @@ Current source:
 - The current Message aggregate mixes outbound email-like recipient fields, content/template data, provider-delivery lifecycle, open/click tracking and tenant/user fields. It is not a clean durable conversation/message model.
 
 Destination evidence:
-- `andalus-ai/numou-messaging` exists and has architecture/roadmap/agent documentation, but its live tree currently contains no Maven POM, Java source, tests or CI workflow. It is a design baseline, not an accepted code migration.
-- Messaging's architecture explicitly owns durable conversations, participants, message history, revisions, reactions, read cursors and attachment references.
-- Messaging explicitly does **not** own notification inboxes, preferences, push/email/SMS delivery or provider routing.
-- `andalus-ai/numou-communication` exists but is empty (GitHub reports repository size 0).
+- `andalus-ai/numou-notification` already exists and is the canonical Notification capability. Its live tree contains a Maven reactor with domain, application, JDBC persistence, HTTP provider, Quarkus, Numou Security and optional Social Graph adapters, plus domain/application/persistence/provider/security tests and an integration workflow.
+- Notification owns recipient-facing notification intent, persistent inbox, recipient resolution, channel routing, templates/preferences, device endpoint metadata, delivery attempts and operational replay. Its architecture explicitly excludes conversations/message history, business event ownership, identity, tenant lifecycle, authorization policy and provider credentials.
+- `andalus-ai/numou-messaging` is a separate capability for durable conversations, participants, message history, revisions, reactions, read cursors and attachment references. It explicitly excludes notification inbox/preferences and provider delivery.
+- The `numou-notification` README documents optional Messaging integration through a dedicated public contract. Notification and Messaging must remain separate; no generic `numou-communication` capability should be invented.
 
 Decision:
-- Do not rename the old Communication module to Messaging or move its Message aggregate into Messaging unchanged. Their semantics differ.
-- Separate the concepts:
-  - durable conversations and in-product message history belong to `numou-messaging`;
-  - notification inbox, preferences and channel delivery belong to a Notification/Communication capability;
-  - provider routing, delivery attempts, retries, receipts and template rendering belong behind application ports and provider adapters;
-  - generic event transport/outbox remains in Core Event/Reliability.
-- The legacy Message class is a likely mixed-responsibility model. Split by behavior and lifecycle only after contracts and consumers are inventoried. Do not copy provider delivery state into the Messaging conversation aggregate.
-- Establish the authoritative Notification/Communication repository and its actual Maven source/CI before transfer. The empty `numou-communication` repository is not evidence of migration.
-- Add tests for lifecycle transitions, tenant/recipient authorization, template safety and delivery idempotency before accepting a transfer.
+- Respect the existing catalog and ownership matrix: `numou-notification` is the canonical Notification owner; `numou-messaging` is the separate durable conversation owner.
+- Reconcile the legacy `common/numou-communication` classes against Notification's actual domain/application contracts. Do not create another Communication repository or a second Notification model.
+- The legacy `Message` class must be classified by semantics: if it represents recipient-facing notification content/delivery, migrate the compatible behavior to Notification; if it represents durable conversation history, it belongs to Messaging only after matching Messaging's contracts. Do not transfer the mixed aggregate unchanged.
+- Compare Template, Notification, delivery status, channel and priority types with Notification's implemented contracts. Preserve useful behavior and compatibility only where it is not already implemented; remove duplicates after consumer migration.
+- Keep provider routing, delivery attempts, retries and receipts in Notification adapters/application ports. Generic event transport/outbox remains Core Event/Reliability.
+- Add/retain tests for lifecycle transitions, tenant/recipient authorization, token secrecy, delivery idempotency and retry/lease behavior.
 
-**Status:** retain source temporarily; no accepted destination or parity evidence. Common cannot be removed while this module remains aggregated.
+**Status:** canonical destination exists and contains substantive implementation. Source parity, dependency/consumer migration and build verification against the current target commit remain outstanding. Retain legacy source until migration evidence is complete; then remove its Common reactor/BOM entries.
 
 ### 3.3 `common/quantity` — shared measurement primitive candidate; not a business capability
 
@@ -272,3 +269,16 @@ For each candidate:
 6. Run the narrowest reactor, architecture checks and downstream consumer builds.
 
 Do not delete any candidate based solely on this basename scan.
+
+
+## 10. Catalog correction — existing Notification capability
+
+The initial version of this audit incorrectly treated Notification ownership as undecided and did not account for the existing `numou-notification` repository. That was an audit error. The repository was inspected directly and is an implemented Maven capability, not a proposed future repository.
+
+- Canonical Notification owner: [andalus-ai/numou-notification](https://github.com/andalus-ai/numou-notification).
+- Canonical Messaging owner: [andalus-ai/numou-messaging](https://github.com/andalus-ai/numou-messaging).
+- Notification owns recipient-facing inbox and delivery orchestration; Messaging owns durable conversations and message history.
+- The catalog now registers `numou-notification`; the Domain Capability Matrix now assigns both capabilities explicitly.
+- The catalog's previous JSON syntax defect (missing comma in the Opportunity entry) was corrected as part of the registration change. Catalog validation still needs to be run in the repository's supported Python environment.
+
+This correction supersedes the earlier Section 3.2 destination-unknown wording. Do not create or retain a duplicate generic Communication capability in Core.
