@@ -73,9 +73,11 @@ its replayed-through position and whether the captured high-water mark has been
 reached. The server may emit the RT-09 replay-complete barrier only after the
 last page is complete.
 
-If the requested position falls before retained history, the store returns
-`CURSOR_EXPIRED`; it never silently returns an empty live-only replay. An
-invalid future position returns `POSITION_INVALID`.
+If a supplied, previously issued cursor points into pruned history, the store
+returns `CURSOR_EXPIRED`. If a raw sequence position falls before retained
+history without a cursor, it returns `RETENTION_GAP`. An invalid future
+position returns `POSITION_INVALID`. Neither condition silently degrades to
+live-only replay.
 
 ### Replay-to-live handoff remains a coordinator responsibility
 
