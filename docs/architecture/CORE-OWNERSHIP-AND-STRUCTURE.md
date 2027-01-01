@@ -92,3 +92,17 @@ If a check cannot be completed, mark the item unresolved and do not represent it
 - Canonical Tenancy now lives at `core/tenancy`, is included by the Core reactor as `<module>tenancy</module>`, and inherits the shared parent through `../parent/pom.xml`.
 - Application Platform now lives at `core/application-platform` as an independent optional reactor. It inherits `numou-parent` directly and is intentionally not aggregated by `core/pom.xml`, preventing optional installation/control-plane modules from becoming mandatory Core build dependencies.
 - The 77-file Tenancy source tree was relocated without changing Java packages or Maven artifact IDs. No Tenancy implementation or business behavior was deleted.
+
+
+## 9. Versioned event contract registry ownership
+
+The canonical `EventTypeRegistry` lookup contract belongs in
+`core/event/event-spi`, because the mapping between a stable event type,
+contract version and payload class is independent of any broker. A reusable
+thread-safe implementation belongs in `core/event/event-application`; the
+host application owns which concrete public event contracts it registers.
+
+Registrations are exact on `(eventType, EventVersion)`. Conflicting payload
+classes for one key must be rejected. A serializer must never instantiate or
+load a Java class based on a class name supplied by wire data. Broker adapters
+consume the SPI contract and must not define competing registry semantics.
