@@ -7,8 +7,9 @@ import tech.kayys.numou.event.domain.valueobject.EventVersion;
 import java.time.Instant;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VersionedEventTypeRegistryTest {
 
@@ -28,10 +29,10 @@ class VersionedEventTypeRegistryTest {
         registry.register("order.created", EventVersion.of(1, 0), OrderCreated.class);
         registry.register("order.created", EventVersion.of(2, 0), OrderCreatedV2.class);
 
-        assertThat(registry.find("order.created", EventVersion.of(1, 0))).contains(OrderCreated.class);
-        assertThat(registry.find("order.created", EventVersion.of(2, 0))).contains(OrderCreatedV2.class);
-        assertThat(registry.find("order.created", EventVersion.of(1, 1))).isEmpty();
-        assertThat(registry.find("order.cancelled", EventVersion.of(1, 0))).isEmpty();
+        assertEquals(OrderCreated.class, registry.find("order.created", EventVersion.of(1, 0)).orElseThrow());
+        assertEquals(OrderCreatedV2.class, registry.find("order.created", EventVersion.of(2, 0)).orElseThrow());
+        assertTrue(registry.find("order.created", EventVersion.of(1, 1)).isEmpty());
+        assertTrue(registry.find("order.cancelled", EventVersion.of(1, 0)).isEmpty());
     }
 
     @Test
@@ -40,20 +41,19 @@ class VersionedEventTypeRegistryTest {
         registry.register("order.created", EventVersion.of(1, 0), OrderCreated.class);
         registry.register("order.created", EventVersion.of(1, 0), OrderCreated.class);
 
-        assertThatThrownBy(() ->
-                registry.register("order.created", EventVersion.of(1, 0), OrderCreatedV2.class))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Conflicting payload type");
+        IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
+                registry.register("order.created", EventVersion.of(1, 0), OrderCreatedV2.class));
+        assertTrue(failure.getMessage().contains("Conflicting payload type"));
     }
 
     @Test
     void rejectsInvalidRegistrations() {
         VersionedEventTypeRegistry registry = new VersionedEventTypeRegistry();
-        assertThatThrownBy(() -> registry.register(" ", EventVersion.V1, OrderCreated.class))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> registry.register("order.created", null, OrderCreated.class))
-                .isInstanceOf(NullPointerException.class);
-        assertThatThrownBy(() -> registry.register("order.created", EventVersion.V1, BusinessEvent.class))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThrows(IllegalArgumentException.class,
+                () -> registry.register(" ", EventVersion.V1, OrderCreated.class));
+        assertThrows(NullPointerException.class,
+                () -> registry.register("order.created", null, OrderCreated.class));
+        assertThrows(IllegalArgumentException.class,
+                () -> registry.register("order.created", EventVersion.V1, BusinessEvent.class));
     }
 }
