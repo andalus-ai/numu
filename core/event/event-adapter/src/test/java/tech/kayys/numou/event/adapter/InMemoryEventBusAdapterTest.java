@@ -91,6 +91,21 @@ class InMemoryEventBusAdapterTest {
     }
 
     @Test
+    void shouldPropagateSynchronousHandlerExceptions() {
+        InMemoryEventBusAdapter bus = new InMemoryEventBusAdapter();
+        bus.subscribe("order.created", envelope -> {
+            throw new IllegalStateException("synchronous failure");
+        });
+        EventEnvelope<TestBusinessEvent> envelope = EventEnvelope.of(
+                EventMetadata.of(UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate()),
+                new TestBusinessEvent(UUID.randomUUID(), "ORD-103", 10.0, Instant.now()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> bus.publish(envelope).await().atMost(Duration.ofSeconds(5)))
+                .hasRootCauseMessage("synchronous failure");
+    }
+
+    @Test
     void shouldPublishBatchInOrder() {
         InMemoryEventBusAdapter bus = new InMemoryEventBusAdapter();
         List<String> received = new ArrayList<>();
