@@ -37,4 +37,26 @@ class QuantityTest {
         );
     }
 
+    @Test
+    void rejectsNegativeMultiplierForPositiveAndZeroQuantities() {
+        var positive = Quantity.of(new BigDecimal("2"), KG);
+        var zero = Quantity.of(BigDecimal.ZERO, KG);
+        var negativeMultiplier = new BigDecimal("-1");
+
+        assertThrows(IllegalArgumentException.class,
+                () -> positive.multiply(negativeMultiplier));
+        assertThrows(IllegalArgumentException.class,
+                () -> zero.multiply(negativeMultiplier));
+    }
+
+    @Test
+    void multipliesByNonNegativeMultiplier() {
+        var quantity = Quantity.of(new BigDecimal("2.5"), KG);
+
+        assertEquals(new BigDecimal("5.0"),
+                quantity.multiply(new BigDecimal("2")).value());
+        assertEquals(BigDecimal.ZERO,
+                quantity.multiply(BigDecimal.ZERO).value());
+    }
+
 }
