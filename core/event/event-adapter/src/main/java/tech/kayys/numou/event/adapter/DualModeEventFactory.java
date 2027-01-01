@@ -105,8 +105,10 @@ public final class DualModeEventFactory {
     @Deprecated(forRemoval = true)
     public static EventPublisherPort createPublisher(EventDeliveryMode mode) {
         Objects.requireNonNull(mode, "Event delivery mode is required");
-        throw new IllegalStateException(
-                "Single-port event composition is unsupported; use createPorts(...) or createInMemoryPorts()");
+        if (mode == EventDeliveryMode.IN_MEMORY) {
+            throw localPairRequired();
+        }
+        throw distributedTransportRequired();
     }
 
     /**
@@ -115,8 +117,10 @@ public final class DualModeEventFactory {
     @Deprecated(forRemoval = true)
     public static EventSubscriberPort createSubscriber(EventDeliveryMode mode) {
         Objects.requireNonNull(mode, "Event delivery mode is required");
-        throw new IllegalStateException(
-                "Single-port event composition is unsupported; use createPorts(...) or createInMemoryPorts()");
+        if (mode == EventDeliveryMode.IN_MEMORY) {
+            throw localPairRequired();
+        }
+        throw distributedTransportRequired();
     }
 
     private static IllegalStateException localPairRequired() {
