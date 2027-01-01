@@ -7,12 +7,15 @@ Numou is a modular business platform organized around reusable business capabili
 - **Capability-first boundaries:** each capability owns a coherent domain and publishes intentional contracts.
 - **Neutral core, domain extensions:** keep reusable concepts industry-agnostic; put specialized semantics in extensions and adapters.
 - **Explicit dependencies:** consume public contracts rather than another capability's persistence model or private implementation.
-- **Deployment-neutral business rules:** the same rules should work in a standalone application, modular monolith, or distributed deployment.
+- **Deployment-neutral business rules:** the same rules should work in a standalone application, modular monolith, or distributed deployment. The Event foundation defaults to a shared in-memory bus for standalone/modular-monolith composition and requires explicitly configured transport adapters for microservices.
 - **Verifiable boundaries:** use tests, architecture checks, and CI to detect accidental coupling.
 
 These principles describe the intended architecture. Existing modules may still be migrating toward it.
 
 ## Start here
+
+- [Event Foundation and deployment composition](core/event/README.md)
+- [Event Delivery Topology](docs/architecture/EVENT-DELIVERY-TOPOLOGY.md)
 
 - [Contributor and AI agent instructions](AGENTS.md)
 - [Syirkah Ecosystem Capability Baseline](docs/architecture/SYIRKAH-ECOSYSTEM-CAPABILITY-BASELINE.md)
