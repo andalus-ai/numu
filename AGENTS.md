@@ -42,6 +42,16 @@ A capability is a business boundary that owns coherent business invariants and p
 - Do not merge pull requests or make destructive repository changes without explicit user authorization.
 - For non-trivial work, state the observed failure or requirement, the chosen boundary, the change, the tests run, and any verification still pending.
 
+## Event transport and deployment topology
+
+- Keep event envelopes, business-event contracts, and publisher/subscriber ports transport-neutral. Domain and application modules must not depend on Kafka, broker clients, topics, or wire-format implementation details.
+- Standalone and modular-monolith compositions use one shared in-memory event bus by default. Reuse one bus instance across publishers and subscribers in the same composed application; separate instances do not share delivery.
+- Microservices must explicitly configure a real distributed adapter. Never silently fall back from distributed mode to in-memory delivery when broker configuration is missing.
+- Treat in-memory delivery as process-local and non-durable. It does not provide persistence, cross-process delivery, crash recovery, or automatic retries. Use an outbox/inbox or equivalent transaction-bound reliability boundary when required by the use case.
+- Keep the version-aware `EventTypeRegistry` contract in `event-spi`, not in a broker adapter. Register explicit `(eventType, EventVersion) -> concrete payload class` mappings; reject conflicting mappings and never resolve Java classes from untrusted wire data.
+- Preserve and test ordering, handler failure propagation, subscription lifecycle, tenant context, idempotency, and versioned event-contract compatibility.
+- Update the [Event adapter documentation](core/event/event-adapter/README.md), [Event SPI documentation](core/event/event-spi/README.md), and affected module guidance whenever event composition or delivery semantics change.
+
 ## Testing and verification
 
 - Add or update unit tests for domain invariants and state transitions.
