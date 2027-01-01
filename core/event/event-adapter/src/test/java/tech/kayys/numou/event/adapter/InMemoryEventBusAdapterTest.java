@@ -64,6 +64,88 @@ class InMemoryEventBusAdapterTest {
     }
 
     @Test
+    void shouldDispatchHandlersSequentiallyAndStopAfterFailure() {
+        InMemoryEventBusAdapter bus = new InMemoryEventBusAdapter();
+        List<String> calls = new ArrayList<>();
+        bus.subscribe("order.created", envelope -> {
+            calls.add("first");
+            return Uni.createFrom().voidItem();
+        });
+        bus.subscribe("order.created", envelope -> {
+            calls.add("second");
+            return Uni.createFrom().failure(new IllegalStateException("handler failed"));
+        });
+        bus.subscribe("order.created", envelope -> {
+            calls.add("third");
+            return Uni.createFrom().voidItem();
+        });
+
+        EventEnvelope<TestBusinessEvent> envelope = EventEnvelope.of(
+                EventMetadata.of(UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate()),
+                new TestBusinessEvent(UUID.randomUUID(), "ORD-102", 10.0, Instant.now()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> bus.publish(envelope).await().atMost(Duration.ofSeconds(5)))
+                .hasRootCauseMessage("handler failed");
+        assertThat(calls).containsExactly("first", "second");
+    }
+
+    @Test
+    void shouldPropagateSynchronousHandlerExceptions() {
+        InMemoryEventBusAdapter bus = new InMemoryEventBusAdapter();
+        bus.subscribe("order.created", envelope -> {
+            throw new IllegalStateException("synchronous failure");
+        });
+        EventEnvelope<TestBusinessEvent> envelope = EventEnvelope.of(
+                EventMetadata.of(UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate()),
+                new TestBusinessEvent(UUID.randomUUID(), "ORD-103", 10.0, Instant.now()));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> bus.publish(envelope).await().atMost(Duration.ofSeconds(5)))
+                .hasRootCauseMessage("synchronous failure");
+    }
+
+    @Test
+    void shouldPublishBatchInOrder() {
+        InMemoryEventBusAdapter bus = new InMemoryEventBusAdapter();
+        List<String> received = new ArrayList<>();
+        bus.subscribe("order.created", envelope -> {
+            received.add(((TestBusinessEvent) envelope.payload()).orderId());
+            return Uni.createFrom().voidItem();
+        });
+        EventMetadata metadata = EventMetadata.of(
+                UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate());
+        List<EventEnvelope<? extends BusinessEvent>> batch = List.of(
+                EventEnvelope.of(metadata,
+                        new TestBusinessEvent(UUID.randomUUID(), "ORD-201", 1.0, Instant.now())),
+                EventEnvelope.of(metadata,
+                        new TestBusinessEvent(UUID.randomUUID(), "ORD-202", 2.0, Instant.now())));
+
+        bus.publishAll(batch).await().atMost(Duration.ofSeconds(5));
+
+        assertThat(received).containsExactly("ORD-201", "ORD-202");
+    }
+
+    @Test
+    void shouldComposeSharedPublisherAndSubscriberForInMemoryMode() {
+        DualModeEventFactory.EventPorts ports = DualModeEventFactory.createPorts(
+                DualModeEventFactory.EventDeliveryMode.IN_MEMORY, null, null);
+        AtomicBoolean received = new AtomicBoolean(false);
+        ports.subscriber().subscribe("order.created", envelope -> {
+            received.set(true);
+            return Uni.createFrom().voidItem();
+        });
+
+        EventEnvelope<TestBusinessEvent> envelope = EventEnvelope.of(
+                EventMetadata.of(UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate()),
+                new TestBusinessEvent(UUID.randomUUID(), "ORD-301", 3.0, Instant.now()));
+        ports.publisher().publish(envelope).await().atMost(Duration.ofSeconds(5));
+
+        assertThat(received).isTrue();
+        assertThat(ports.publisher()).isSameAs(ports.subscriber());
+    }
+
+    @Test
     void shouldResolveDualModeFactoryCorrectly() {
         assertThat(DualModeEventFactory.resolveMode(DeploymentTopology.STANDALONE))
                 .isEqualTo(DualModeEventFactory.EventDeliveryMode.IN_MEMORY);

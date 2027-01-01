@@ -38,6 +38,10 @@ These principles describe the intended architecture. Existing modules may still 
 
 This repository contains multiple Maven reactor roots; do not assume a single root-level pom.xml. Use the relevant module's documented reactor and the repository CI workflow when building or testing changes.
 
+## Event foundation and deployment topologies
+
+The Core Event foundation provides transport-neutral event envelopes and publisher/subscriber contracts. Standalone applications and modular monoliths use the in-memory adapter by default; it requires no broker and dispatches within one process. Microservices select an explicitly configured distributed adapter (Kafka is provided as an optional adapter). Both modes use the same event contracts, while delivery durability and failure semantics remain adapter-specific. The in-memory bus is not durable and must not replace an outbox for side effects that need recovery after process failure. See [Event adapter topology and delivery semantics](core/event/event-adapter/README.md) and [Kafka adapter configuration](core/event/event-adapter-kafka/README.md).
+
 ## Capability catalog and ownership
 
 The [Capability Catalog](docs/catalog/README.md) is the canonical discovery index for registered Numou platform and business capabilities. Its machine-readable registry is [capabilities.json](docs/catalog/capabilities.json), validated against [capabilities.schema.json](docs/catalog/capabilities.schema.json).

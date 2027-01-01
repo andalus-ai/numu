@@ -92,3 +92,22 @@ If a check cannot be completed, mark the item unresolved and do not represent it
 - Canonical Tenancy now lives at `core/tenancy`, is included by the Core reactor as `<module>tenancy</module>`, and inherits the shared parent through `../parent/pom.xml`.
 - Application Platform now lives at `core/application-platform` as an independent optional reactor. It inherits `numou-parent` directly and is intentionally not aggregated by `core/pom.xml`, preventing optional installation/control-plane modules from becoming mandatory Core build dependencies.
 - The 77-file Tenancy source tree was relocated without changing Java packages or Maven artifact IDs. No Tenancy implementation or business behavior was deleted.
+
+
+## 8. Event foundation and deployment topology
+
+Core Event owns the transport-neutral business-event envelope, event identity and
+metadata contracts, publisher/subscriber ports, and reusable delivery adapters.
+Standalone and modular-monolith applications use the in-memory adapter as their
+default local transport. The composition root must share one bus instance between
+publishers and subscribers.
+
+Microservices use the same event contracts and ports with an explicitly configured
+distributed adapter such as Kafka. Distributed transport must fail closed when its
+configuration is missing; it must not silently fall back to local delivery.
+The in-memory adapter is process-local and non-durable, so it is not a replacement
+for transactional outbox/inbox reliability where crash recovery or atomic side
+effects are required.
+
+Detailed composition and delivery semantics are maintained in
+[Event adapter documentation](../../core/event/event-adapter/README.md).

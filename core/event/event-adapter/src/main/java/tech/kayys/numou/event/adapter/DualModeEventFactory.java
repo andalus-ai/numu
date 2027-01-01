@@ -20,6 +20,14 @@ public final class DualModeEventFactory {
     private DualModeEventFactory() {
     }
 
+    /** Publisher/subscriber pair that must be composed together. */
+    public record EventPorts(EventPublisherPort publisher, EventSubscriberPort subscriber) {
+        public EventPorts {
+            Objects.requireNonNull(publisher, "publisher must not be null");
+            Objects.requireNonNull(subscriber, "subscriber must not be null");
+        }
+    }
+
     public enum EventDeliveryMode {
         IN_MEMORY,
         DISTRIBUTED_KAFKA
