@@ -11,7 +11,6 @@ import tech.kayys.numou.event.domain.stream.RealtimeEventStreamReplayRequest;
 import tech.kayys.numou.event.spi.port.RealtimeEventStreamStorePort;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -132,8 +131,8 @@ public final class InMemoryRealtimeEventStreamStore implements RealtimeEventStre
         return new RealtimeEventStreamReplayBatch(
                 status,
                 List.of(),
-                Math.min(highWater, head),
-                after,
+                Math.min(after, Math.min(highWater, head)),
+                Math.min(after, Math.min(highWater, head)),
                 head,
                 state.earliestRetained,
                 false,
