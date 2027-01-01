@@ -9,6 +9,7 @@ These instructions apply to human contributors and AI coding agents working in t
    - [ADR-003: Reusable capability modules](docs/architecture/ADR-003-reusable-capability-modules.md)
    - [Domain capability matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md)
    - The relevant capability-specific architecture and milestone documents.
+   - For Core Event changes, read [Core Event Agent Guide](core/event/AGENTS.md) and [Realtime Subscription Store RT-11](docs/architecture/REALTIME_SUBSCRIPTION_STORE_RT11.md).
 3. Inspect the actual Maven reactor, source packages, tests, and existing APIs. Do not assume a repository-root Maven build exists; this repository contains multiple reactor roots.
 4. Prefer a small, coherent change that preserves compatibility. For cross-cutting work, propose a milestone-sized implementation with explicit acceptance criteria rather than scattering speculative scaffolding across modules.
 
