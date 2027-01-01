@@ -39,8 +39,12 @@ Use a stable, application-specific consumer group. The topic expression must mat
 publisher prefix and event-type suffixes. With `pattern=true`, `topic` is interpreted as
 a regular expression; do not also configure `topics`.
 
-The application must provide exactly one CDI `EventSerializerPort` implementation using
-an explicit, versioned event-type registry. The adapter does not infer payload classes.
+The application must provide exactly one CDI `EventSerializerPort` implementation and
+an explicit, versioned event-type registry. The canonical registry contract lives in
+`event-spi`; `event-application` provides `VersionedEventTypeRegistry` for exact
+`(eventType, EventVersion)` allow-list registration. Register only concrete, reviewed
+payload classes. The adapter does not infer payload classes from wire data. The former
+Kafka-package registry interface is deprecated and remains only as a compatibility alias.
 
 ## Delivery semantics
 
