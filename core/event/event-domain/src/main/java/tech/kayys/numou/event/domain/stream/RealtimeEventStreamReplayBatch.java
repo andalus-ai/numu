@@ -18,6 +18,8 @@ public record RealtimeEventStreamReplayBatch(
         AVAILABLE,
         CURSOR_INVALID,
         CURSOR_EXPIRED,
+        RETENTION_GAP,
+        UNSUPPORTED,
         POSITION_INVALID
     }
 
