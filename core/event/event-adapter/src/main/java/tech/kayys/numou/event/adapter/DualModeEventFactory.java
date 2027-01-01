@@ -115,10 +115,8 @@ public final class DualModeEventFactory {
     @Deprecated(forRemoval = true)
     public static EventSubscriberPort createSubscriber(EventDeliveryMode mode) {
         Objects.requireNonNull(mode, "Event delivery mode is required");
-        if (mode == EventDeliveryMode.DISTRIBUTED_KAFKA) {
-            throw distributedTransportRequired();
-        }
-        return createInMemoryBus();
+        throw new IllegalStateException(
+                "Single-port event composition is unsupported; use createPorts(...) or createInMemoryPorts()");
     }
 
     private static IllegalStateException localPairRequired() {
