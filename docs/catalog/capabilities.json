@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogVersion": "2026.12.29.07",
+  "catalogVersion": "2027.01.01.01",
   "catalogScope": "Selected platform, shared business, industry-extension and property-development delivery capabilities; see the Domain Capability Matrix for the full ecosystem ownership inventory.",
   "sourceOfTruth": {
     "ownership": "docs/architecture/DOMAIN-CAPABILITY-MATRIX.md",
@@ -399,7 +399,6 @@
         "numou-organization",
         "numou-security"
       ],
-      "notes": "Initial framework-neutral domain and tenant-scoped application authority-evaluation contracts are committed on an implementation branch. No persistence, API, event/outbox adapter, workflow integration, council specialization, publication or production readiness is claimed. Security owns access authorization; Gamelan owns workflow execution; Sharia owns Sharia methodology."
       "notes": "Java 21 Maven reactor includes framework-free tenant-scoped Opportunity/participation domain and application orchestration. Eligibility evaluation is pinned to the application's original requirements snapshot, with criterion assessments, opaque evidence references, reviewer conflict recusal, auditable votes, quorum/approval thresholds and authorization ports. Evaluation commands now have a command facade with tenant-scoped idempotency envelope, payload fingerprint, replay result, audit record and versioned outbox message contracts. Executor contract requires aggregate writes, receipt, audit and outbox to commit atomically; persistence adapters must enlist in the same transaction. CI run 52466495440 passed 29 tests (21 domain, 8 application). No production transactional executor/database adapter, outbox relay/broker publisher, participation-wide idempotency, evidence authorization, APIs or Deal handoff yet.",
       "verification": {
         "workflow": "https://github.com/andalus-ai/numou-opportunity/actions/workflows/maven.yml",
@@ -413,6 +412,27 @@
           "domain and application modules compile and package successfully"
         ]
       }
+    },
+    {
+      "id": "numou-notification",
+      "name": "Notification",
+      "repository": "https://github.com/andalus-ai/numou-notification",
+      "capabilityGroup": "platform",
+      "ownership": [
+        "recipient-facing notification intent and persistent inbox",
+        "recipient resolution through platform contracts",
+        "channel selection, routing, fallback, templates and delivery preferences",
+        "device endpoint registration metadata",
+        "delivery attempts, provider outcomes, retries and operational replay"
+      ],
+      "repositoryStatus": "exists",
+      "architectureStatus": "baseline",
+      "implementationStatus": "code-present-unverified",
+      "migrationStatus": "not-assessed",
+      "dependencies": [
+        "numou-core"
+      ],
+      "notes": "Existing Java/Maven capability with framework-neutral domain and application modules, JDBC persistence, HTTP provider implementations, Quarkus/security/social-graph adapters and focused tests. Notification owns inbox and delivery orchestration; it does not own conversations/message history, business events, identity, tenant lifecycle, authorization policy or provider credentials. Optional Messaging integration uses public contracts; build, CI, publication and production readiness require current verification."
     }
   ],
   "statusDefinitions": {
