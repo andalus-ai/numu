@@ -87,15 +87,16 @@ public record Quantity(
                 "Multiplier cannot be null"
         );
 
-        var result = value.multiply(multiplier);
-
-        if (result.signum() < 0) {
+        if (multiplier.signum() < 0) {
             throw new IllegalArgumentException(
-                    "Quantity cannot become negative"
+                    "Quantity multiplier cannot be negative"
             );
         }
 
-        return new Quantity(result, unit);
+        return new Quantity(
+                value.multiply(multiplier),
+                unit
+        );
     }
 
     private void requireSameUnit(Quantity other) {
