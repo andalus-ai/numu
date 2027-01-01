@@ -112,6 +112,25 @@ class InMemoryEventBusAdapterTest {
     }
 
     @Test
+    void shouldComposeSharedPublisherAndSubscriberForInMemoryMode() {
+        DualModeEventFactory.EventPorts ports = DualModeEventFactory.createPorts(
+                DualModeEventFactory.EventDeliveryMode.IN_MEMORY, null, null);
+        AtomicBoolean received = new AtomicBoolean(false);
+        ports.subscriber().subscribe("order.created", envelope -> {
+            received.set(true);
+            return Uni.createFrom().voidItem();
+        });
+
+        EventEnvelope<TestBusinessEvent> envelope = EventEnvelope.of(
+                EventMetadata.of(UUID.randomUUID(), UUID.randomUUID(), "test", CorrelationId.generate()),
+                new TestBusinessEvent(UUID.randomUUID(), "ORD-301", 3.0, Instant.now()));
+        ports.publisher().publish(envelope).await().atMost(Duration.ofSeconds(5));
+
+        assertThat(received).isTrue();
+        assertThat(ports.publisher()).isSameAs(ports.subscriber());
+    }
+
+    @Test
     void shouldResolveDualModeFactoryCorrectly() {
         assertThat(DualModeEventFactory.resolveMode(DeploymentTopology.STANDALONE))
                 .isEqualTo(DualModeEventFactory.EventDeliveryMode.IN_MEMORY);
