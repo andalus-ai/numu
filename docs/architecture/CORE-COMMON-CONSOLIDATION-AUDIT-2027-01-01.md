@@ -326,3 +326,17 @@ No source deletion or API rewrite is justified by this review alone. The next sa
 4. a branch-level migration with focused tests and all affected reactor builds.
 
 The runtime exception and state pairs remain separate pending explicit lifecycle/error-taxonomy documentation and consumer evidence.
+
+
+### 11.6 Plugin context factory ownership — implementation comparison
+
+The complete factory contracts and default implementations were compared:
+
+- Core Plugin factory creates a context for a selected `CapabilityProvider` and `NumouPlugin`. Its default implementation manages runtime properties, typed host services, application-scoped factory instances, and per-plugin context attributes.
+- Application Platform factory creates an installation context using `TenantId`, installation UUID, application ID, provider and correlation ID. Its default implementation injects installation/capability/tenant metadata into a fresh `DefaultPluginContext`.
+
+The Application Platform module explicitly depends on `numou-plugin`, while the Core Plugin module is part of the Core reactor and depends on Foundation Kernel. This is consistent with Application Platform being a higher-level installation adapter over the plugin runtime, not evidence that the two factories are interchangeable.
+
+**Disposition:** retain both interfaces. The Application Platform factory owns installation/tenant context assembly; the Plugin factory owns runtime plugin context provisioning and shared host services. A future integration should make delegation explicit where required, but should not force the installation-specific signature into the lower-level Plugin SPI. The Application Platform default currently creates `DefaultPluginContext` directly; assess whether it should delegate to a configured Plugin factory when host services/properties must be shared, while preserving installation metadata and tenant isolation. That change requires tests proving that service sharing does not cross tenant or application boundaries.
+
+The Application Platform default implementation also has an unused `java.util.Map` import. This is a minor cleanup candidate, not a reason to alter the factory boundary.
