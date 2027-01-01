@@ -30,10 +30,10 @@ public class JsonEventSerializerAdapter implements EventSerializerPort {
     private static final int WIRE_FORMAT_VERSION = 1;
 
     private final ObjectMapper mapper;
-    private final EventTypeRegistry registry;
+    private final tech.kayys.numou.event.spi.port.EventTypeRegistry registry;
 
     @Inject
-    public JsonEventSerializerAdapter(ObjectMapper mapper, EventTypeRegistry registry) {
+    public JsonEventSerializerAdapter(ObjectMapper mapper, tech.kayys.numou.event.spi.port.EventTypeRegistry registry) {
         this.mapper = Objects.requireNonNull(mapper, "ObjectMapper is required");
         this.registry = Objects.requireNonNull(registry, "Event type registry is required");
     }

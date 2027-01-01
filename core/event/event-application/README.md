@@ -34,3 +34,18 @@ A PostgreSQL-backed `DeadLetterReplayStorePort` adapter is provided in
 This module does not supply an authenticated operator endpoint or a trusted
 Kafka DLQ reader/capture adapter. Those composition boundaries must be provided
 by the host application before replay is enabled in production.
+
+
+## Versioned event contract registration
+
+`event-spi` owns the transport-neutral `EventTypeRegistry` lookup contract. The
+application module provides `VersionedEventTypeRegistry`, a thread-safe explicit
+allow-list keyed by the exact pair `(eventType, EventVersion)`. Register concrete,
+reviewed `BusinessEvent` payload classes before the serializer is used. Repeating
+the same mapping is idempotent; registering a different class for an existing key
+fails. The registry does not scan the classpath or instantiate types from wire data.
+
+A host application may expose this registry as its CDI bean or compose it directly.
+The Kafka adapter consumes the same SPI and retains its old adapter-package
+`EventTypeRegistry` only as a deprecated source-compatibility alias. New integrations
+must implement the SPI type.
