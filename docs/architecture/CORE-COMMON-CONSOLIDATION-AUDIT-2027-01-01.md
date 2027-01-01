@@ -374,3 +374,49 @@ Commercial rates, currency, revisions and approvals are already deliberately exc
 The standalone Common Quantity reactor contains its own BOM and domain artifact and is not included as a module of the Common root reactor. Foundation Domain has no runtime dependency on the Common Quantity artifact. The visible tests cover basic arithmetic, lowercasing, and schedule-line construction, but do not establish downstream usage or published artifact compatibility.
 
 GitHub code search returned no usable reference results for a complete consumer scan. Therefore this review does not authorize deleting either public type yet. Before implementation, enumerate imports and artifact consumers across all accessible repositories, inspect the published versions and compatibility policy, then perform the adapter migration in a dedicated PR. Build both reactors and downstream consumers before removing deprecated types.
+
+
+
+## 13. Causation and correlation identifier overlap — layer-boundary review
+
+The Event domain and Foundation Application currently define separate `CausationId` and `CorrelationId` records. The four source files were compared with `DomainId`, `EventId`, `ExecutionContext`, `EventMetadata`, and the Foundation adapter's `CorrelationContext`.
+
+### 13.1 Shared invariant, different convenience behavior
+
+All four records wrap a non-null, non-blank String and expose `of(String)`. The Event records additionally implement `Serializable`. Event `CorrelationId` explicitly preserves externally supplied identifiers (for example, partner or HTTP correlation headers), while both Foundation records offer UUID generation. Event `CausationId` additionally has `ofEvent(EventId)`, which is event-domain convenience behavior rather than a general identifier invariant.
+
+The different helper methods do not justify four independent value types. They do, however, mean that deleting one pair without a compatibility plan would break source and potentially serialized compatibility.
+
+### 13.2 The dependency direction is the decisive constraint
+
+- `numou-event-domain` depends on the Foundation artifact and documents a dependency on Foundation, not on Foundation Application.
+- Foundation Application owns `ExecutionContext`, which uses its own identifier types.
+- Event `EventMetadata` uses the Event-package identifiers, including event-specific `ofEvent(EventId)` behavior.
+- Foundation Adapter's `CorrelationContext` stores a raw String in request/thread context; it is an adapter bridge, not a competing value-object owner.
+
+Moving Event types into Foundation Application would reverse the desired dependency direction and make the transport-neutral Event domain depend on an application orchestration layer. That is not acceptable.
+
+### 13.3 Recommended canonical ownership
+
+Make `CausationId` and `CorrelationId` canonical cross-cutting identifier value objects in Foundation Domain (the same low-level layer that owns `DomainId`). Both Foundation Application and Event Domain can then depend inward on the same types without a cycle.
+
+The migration should:
+1. Add the canonical records under `foundation.domain.identifier`, preserving non-null/non-blank validation and external string values exactly.
+2. Decide and document Java serialization compatibility deliberately; the Event records currently implement `Serializable`, so the canonical records should preserve that capability if event metadata/envelopes are expected to be serializable by supported consumers.
+3. Keep UUID generation as an explicit convenience only where semantically valid. Correlation IDs may be generated at request ingress; a causation ID should normally identify an actual parent command/event, not be fabricated merely because a correlation ID exists.
+4. Move `ofEvent(EventId)` out of Foundation and into Event-owned mapping code, because Foundation must not depend on Event's `EventId`.
+5. Migrate `ExecutionContext` and `EventMetadata` to the canonical Foundation Domain types. Preserve the external API with deprecated compatibility wrappers/adapters for a defined migration window if callers exist.
+6. Add tests for null/blank rejection, exact preservation of external IDs, serialization, EventId-to-causation mapping, and propagation across ExecutionContext/EventMetadata.
+7. Remove the old application/event wrappers only after exhaustive source, generated-code, reflection, serialization and downstream artifact consumer scans.
+
+### 13.4 Additional correctness issue in ExecutionContext
+
+The current `ExecutionContext` constructor defaults a missing `causationId` to the `correlationId` value. These identifiers answer different questions: correlation identifies the business journey, while causation identifies the immediate command/event that produced the current operation. Treating them as interchangeable can create misleading causal chains.
+
+Do not preserve this fallback in the canonical migration. A missing causation identifier should remain absent unless the caller can identify the actual cause. Add an explicit test that a context with correlation but no known cause does not invent a causation link. Review downstream assumptions before changing this behavior because it may alter observable metadata.
+
+### 13.5 Evidence and limitations
+
+The Event Domain POM depends on Foundation, and Foundation Application depends on Foundation plus Mutiny; the inspected dependency descriptors support Foundation Domain as the shared lower-level location. The source comparison also confirms the Event-specific `ofEvent(EventId)` helper and the ExecutionContext correlation-to-causation fallback.
+
+GitHub code search returned no usable reference results. The repository tree and selected source files are therefore not a complete consumer scan. No source type is deleted or rewritten in this documentation-only step. Before implementation, inspect all imports and public artifact consumers, verify the actual Maven reactor/dependency graph, and run the affected Foundation and Event reactor builds plus downstream consumers.
