@@ -64,6 +64,7 @@ public class PgInboxStore implements InboxStorePort {
 
     @Override
     public Uni<Boolean> alreadyHandled(String consumerName, String eventId) {
+        requireConsumer(consumerName);
         return pool.preparedQuery(BY_EVENT).execute(Tuple.of(consumerName, eventId))
                 .map(r -> r.iterator().hasNext() && r.iterator().next().getBoolean("handled"));
     }
@@ -75,6 +76,7 @@ public class PgInboxStore implements InboxStorePort {
 
     @Override
     public Uni<Boolean> claim(String consumerName, String eventId, UUID token, Instant now, Instant leaseUntil) {
+        requireConsumer(consumerName);
         return pool.preparedQuery(CLAIM)
                 .execute(Tuple.of(consumerName, eventId, token, now.atOffset(ZoneOffset.UTC), leaseUntil.atOffset(ZoneOffset.UTC)))
                 .map(rows -> rows.iterator().hasNext());
@@ -87,6 +89,7 @@ public class PgInboxStore implements InboxStorePort {
 
     @Override
     public Uni<Void> releaseClaim(String consumerName, String eventId, UUID token) {
+        requireConsumer(consumerName);
         return pool.preparedQuery(RELEASE).execute(Tuple.of(consumerName, eventId, token)).replaceWithVoid();
     }
 
@@ -97,6 +100,7 @@ public class PgInboxStore implements InboxStorePort {
 
     @Override
     public Uni<Boolean> markHandled(String consumerName, String eventId, UUID token) {
+        requireConsumer(consumerName);
         return pool.preparedQuery(MARK).execute(Tuple.of(consumerName, eventId, token)).map(rows -> rows.rowCount() > 0);
     }
 
