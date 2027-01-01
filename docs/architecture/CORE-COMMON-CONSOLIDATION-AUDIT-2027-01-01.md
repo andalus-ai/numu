@@ -282,3 +282,47 @@ The initial version of this audit incorrectly treated Notification ownership as 
 - The catalog's previous JSON syntax defect (missing comma in the Opportunity entry) was corrected as part of the registration change. Catalog validation still needs to be run in the repository's supported Python environment.
 
 This correction supersedes the earlier Section 3.2 destination-unknown wording. Do not create or retain a duplicate generic Communication capability in Core.
+
+
+## 11. Core runtime and validation contract review
+
+A source-level comparison was performed for the repeated runtime and validation types. This is a semantic review of the current source files, not a repository-wide usage proof; GitHub code search returned no usable reference matches, so no type is declared unused or safe to delete.
+
+### 11.1 Runtime exceptions
+
+| Type | Observed contract | Disposition |
+|---|---|---|
+| `foundation.application.runtime.ApplicationRuntimeException` | General lifecycle/execution exception with message and cause constructors. | Retain as the Foundation application-layer general exception unless a canonical platform error hierarchy is already adopted by its consumers. |
+| `plugin.application.runtime.ApplicationRuntimeException` | Plugin-composition exception with an optional `providerId` and cause. | Keep plugin-specific context. If a common exception base is introduced, preserve provider identity and translate at the plugin boundary rather than flattening it. |
+| `runtime.ApplicationRuntimeException` | Runtime-host composition/start/stop exception with message and cause. | Keep runtime-host ownership. Consider a shared base only if consumers demonstrably need a common catch contract; do not collapse package-level errors by basename. |
+
+**Finding:** these classes share a name but do not currently expose the same contract. The Plugin exception carries provider attribution, and the three types sit in different architectural layers. A blind merge would lose useful context or introduce undesirable dependencies. The right future improvement is a documented error taxonomy and explicit translation rules at layer boundaries, not a same-name deletion.
+
+### 11.2 Runtime lifecycle states
+
+- Foundation application state models a detailed lifecycle: `NEW`, `CONFIGURING`, `VALIDATING`, `STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, `FAILED`.
+- Runtime host state models the externally observable host lifecycle: `NEW`, `STARTING`, `RUNNING`, `STOPPING`, `STOPPED`, `FAILED`.
+
+**Finding:** the Foundation state includes configuration and validation phases absent from the host-level state. These can be distinct state machines, but their relationship is currently not made explicit by the type names or documentation. Retain both for now; document which state machine owns transitions, whether one projects onto the other, and prohibit independent contradictory lifecycle authorities. A future rename such as `ApplicationCompositionState` versus `RuntimeHostState` should be considered only after consumer and serialized-value compatibility checks.
+
+### 11.3 Validation contracts
+
+The Foundation kernel and Foundation application layers each define a `Validatable` interface with the same single `validate()` method. Their comments differ slightly, but the signatures are identical.
+
+**Finding:** this is the strongest exact-contract duplication in this review. The kernel contract is the lower-level candidate for canonical ownership because it can be depended on by the application layer without reversing dependency direction. Recommended target: make the application-layer interface a deprecated compatibility subtype of the kernel interface for one migration window, update consumers to import the kernel contract, then remove the compatibility type only after a full source and downstream usage scan. Before implementing that migration, verify Maven module dependencies and compile all modules that import either interface; the current source-only audit cannot prove that the dependency edge is legal or that external consumers are absent.
+
+### 11.4 Plugin context factories
+
+The Core Plugin `ApplicationPluginContextFactory` is a functional host extension point with `create(CapabilityProvider, NumouPlugin)` and an application-scoping hook `forApplication(String)`. The optional Application Platform has a similarly named factory pair under an installation package.
+
+**Finding:** names alone do not establish duplication. The Core Plugin factory is a runtime SPI; the Application Platform factory may serve installation/composition lifecycle. Keep both until their complete interfaces, implementations, wiring and module dependencies are compared. If the Application Platform delegates to the Plugin SPI, make that adapter relationship explicit rather than maintaining parallel context-construction logic.
+
+### 11.5 Next implementation gate
+
+No source deletion or API rewrite is justified by this review alone. The next safe code batch is the `Validatable` compatibility migration, gated on:
+1. a full checkout and resolved Maven dependency graph;
+2. an exhaustive import/implementation/reference scan, including tests, generated sources, CDI and reflection/configuration;
+3. a compatibility decision for external consumers;
+4. a branch-level migration with focused tests and all affected reactor builds.
+
+The runtime exception and state pairs remain separate pending explicit lifecycle/error-taxonomy documentation and consumer evidence.
