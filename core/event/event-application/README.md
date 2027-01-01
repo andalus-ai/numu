@@ -34,3 +34,14 @@ A PostgreSQL-backed `DeadLetterReplayStorePort` adapter is provided in
 This module does not supply an authenticated operator endpoint or a trusted
 Kafka DLQ reader/capture adapter. Those composition boundaries must be provided
 by the host application before replay is enabled in production.
+
+
+## Deployment-neutral event dispatch
+
+`EventDispatchService` depends only on the event publisher port. The host composition
+selects the adapter: use one shared `InMemoryEventBusAdapter` instance for standalone
+and modular-monolith deployments, or inject a configured distributed publisher for
+microservices. Do not make the application service choose a broker or create transport
+clients. The in-memory adapter is non-durable; use a transactionally coordinated outbox
+when a domain mutation and eventual event delivery must survive process failure. See
+[Event adapter topology](../event-adapter/README.md) for composition and delivery details.
