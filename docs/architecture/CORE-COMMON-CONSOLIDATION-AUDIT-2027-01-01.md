@@ -241,3 +241,34 @@ The consolidation is complete only when:
 This audit does not claim that classes are unused: GitHub code-search indexing and accessible repository coverage are incomplete. It does not establish Maven effective dependencies, compile/test status, artifact publication, release compatibility or external consumers. Those require a full checkout and build environment.
 
 The next implementation batch should start with a full static inventory and effective Maven graph, then a dedicated Analytics migration PR. Avoid a broad "cleanup" commit that deletes several modules before their consumers and replacement contracts are verified.
+
+
+## 9. Initial Core duplicate-name and overlap scan
+
+A filename scan across the 966 Java files found 12 repeated Java basenames. Repeated names are **candidates for semantic review, not proof of duplicate code**. The following are the highest-value pairs/groups to inspect next:
+
+| Candidate | Locations | Initial concern / next check |
+|---|---|---|
+| `Quantity` | `common/quantity/.../Quantity.java`; `core/foundation/.../valueobject/Quantity.java` | Two different implementations and tests exist. Compare units, dimensional semantics, sign/scale rules, arithmetic and consumers. Select one canonical shared value contract only after compatibility analysis. |
+| `ApplicationPluginContextFactory` and `DefaultApplicationPluginContextFactory` | `core/application-platform/application-platform-application/.../installation/`; `core/plugin/.../application/runtime/` | Similar plugin-context construction across optional Application Platform and Core Plugin. Compare lifecycle, dependencies and consumers; decide whether one is a stable port/adapter or duplicated orchestration. |
+| `Capability` | `core/ecosystem/.../model/Capability.java`; `core/plugin/.../api/Capability.java` | Likely different meanings: ecosystem/business capability descriptor versus runtime plugin capability contract. Verify that names and serialized shapes do not cause accidental conflation; rename only if ambiguity is real. |
+| `EventTypeRegistry` | Kafka adapter and Reliability JSON adapter | Compare registry purpose, serialization identity, schema/version behavior and ownership. Avoid coupling event transport to reliability serialization or maintaining two incompatible registries. |
+| `CausationId`, `CorrelationId` | Event domain identifiers and Foundation application context | Strong candidate for a canonical cross-cutting context identifier contract. Compare validation, serialization, nullability and dependency direction. Event should consume Foundation context where semantics match; do not retain parallel value types without a boundary reason. |
+| `ApplicationRuntimeException` | Foundation application, Plugin and Runtime | Three types with the same name. Compare public error semantics and exception translation. Consolidate only if they represent the same stable platform failure contract; plugin/runtime-specific errors may remain specialized. |
+| `ApplicationRuntimeState` | Foundation application and Runtime | Compare lifecycle state model and consumers; likely a boundary duplication candidate. |
+| `Validatable` | Foundation application and Foundation kernel | Similar validation contracts exist in two layers. Determine whether the application abstraction can depend on kernel or whether one interface is misplaced. Avoid cyclic dependency or two competing validation protocols. |
+| `GamelanWorkflowEngineAdapterTest` | Two packages under Core Workflow | Inspect whether one test is legacy/overlapping or whether they cover different adapters. Consolidate duplicate coverage, not distinct behavior. |
+
+The scan found no zero-byte Java source files and no Java files of 100 bytes or less. This is only a basic tree-level check; it cannot identify unused classes, dead branches, unreachable methods, duplicate behavior under different names, or unused dependencies.
+
+### Required next class-level audit
+
+For each candidate:
+1. Read both complete source files and their tests.
+2. Search imports, constructor injection, service-loader registrations, CDI producers, reflection/configuration references, serialization names and Maven dependencies.
+3. Compare invariants and public compatibility—not just signatures.
+4. Identify the canonical owner and any migration/deprecation requirement.
+5. Add or adapt tests before removing the old type.
+6. Run the narrowest reactor, architecture checks and downstream consumer builds.
+
+Do not delete any candidate based solely on this basename scan.
