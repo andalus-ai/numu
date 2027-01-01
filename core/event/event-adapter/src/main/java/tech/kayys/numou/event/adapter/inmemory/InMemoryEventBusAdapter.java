@@ -1,113 +1,108 @@
 package tech.kayys.numou.event.adapter.inmemory;
 
 import io.smallrye.mutiny.Uni;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import tech.kayys.numou.event.domain.BusinessEvent;
 import tech.kayys.numou.event.domain.EventEnvelope;
 import tech.kayys.numou.event.spi.port.EventPublisherPort;
 import tech.kayys.numou.event.spi.port.EventSubscriberPort;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 
 /**
- * High-performance in-memory event bus adapter for Monolith and Standalone deployments.
- * Dispatches domain events directly within the same JVM process without broker serialization overhead.
+ * In-process event bus for standalone applications and modular monoliths.
+ *
+ * <p>The same instance must be composed as both publisher and subscriber.
+ * Publication is deterministic: events in a batch and handlers for one event
+ * are invoked sequentially in registration order. A handler failure fails the
+ * publication; callers decide whether to retry, compensate, or report it.
+ *
+ * <p>This adapter is process-local and non-durable. It does not provide
+ * persistence, cross-process delivery, replay, or crash recovery.
  */
-public class InMemoryEventBusAdapter implements EventPublisherPort, EventSubscriberPort {
+public final class InMemoryEventBusAdapter implements EventPublisherPort, EventSubscriberPort {
 
-    private static final Logger log = LoggerFactory.getLogger(InMemoryEventBusAdapter.class);
+    private static final String WILDCARD = "*";
 
     private final Map<String, List<SubscriberRegistration>> subscribers = new ConcurrentHashMap<>();
 
     private record SubscriberRegistration(
             String id,
-            String eventType,
             Function<EventEnvelope<? extends BusinessEvent>, Uni<Void>> handler
-    ) {}
+    ) {
+    }
 
     @Override
     public Uni<Void> publish(EventEnvelope<? extends BusinessEvent> envelope) {
-        if (envelope == null || envelope.payload() == null) {
-            return Uni.createFrom().voidItem();
-        }
+        Objects.requireNonNull(envelope, "Event envelope is required");
 
-        String eventType = envelope.eventType();
-        List<SubscriberRegistration> matched = new ArrayList<>();
-
-        // Exact match
-        List<SubscriberRegistration> exact = subscribers.get(eventType);
-        if (exact != null) {
-            matched.addAll(exact);
-        }
-
-        // Wildcard match ("*")
-        List<SubscriberRegistration> all = subscribers.get("*");
-        if (all != null) {
-            matched.addAll(all);
-        }
-
-        if (matched.isEmpty()) {
-            log.trace("No in-memory subscriber for event type: {}", eventType);
-            return Uni.createFrom().voidItem();
-        }
-
-        List<Uni<Void>> invocations = new ArrayList<>();
-        for (SubscriberRegistration reg : matched) {
-            try {
-                invocations.add(reg.handler().apply(envelope));
-            } catch (Exception e) {
-                log.error("Error invoking in-memory handler {} for event {}", reg.id(), eventType, e);
+        return Uni.createFrom().voidItem().chain(() -> {
+            List<SubscriberRegistration> matched = new ArrayList<>();
+            List<SubscriberRegistration> exact = subscribers.get(envelope.eventType());
+            if (exact != null) {
+                matched.addAll(exact);
             }
-        }
+            if (!WILDCARD.equals(envelope.eventType())) {
+                List<SubscriberRegistration> wildcard = subscribers.get(WILDCARD);
+                if (wildcard != null) {
+                    matched.addAll(wildcard);
+                }
+            }
 
-        if (invocations.isEmpty()) {
-            return Uni.createFrom().voidItem();
-        }
-
-        return Uni.combine().all().unis(invocations).discardItems();
+            Uni<Void> dispatch = Uni.createFrom().voidItem();
+            for (SubscriberRegistration registration : matched) {
+                dispatch = dispatch.chain(() -> Objects.requireNonNull(
+                        registration.handler().apply(envelope),
+                        "Event handler must return a Uni"));
+            }
+            return dispatch;
+        });
     }
 
     @Override
     public Uni<Void> publishAll(List<EventEnvelope<? extends BusinessEvent>> envelopes) {
-        if (envelopes == null || envelopes.isEmpty()) {
-            return Uni.createFrom().voidItem();
+        Objects.requireNonNull(envelopes, "Event envelopes are required");
+        Uni<Void> dispatch = Uni.createFrom().voidItem();
+        for (EventEnvelope<? extends BusinessEvent> envelope : List.copyOf(envelopes)) {
+            Objects.requireNonNull(envelope, "Event envelope is required");
+            dispatch = dispatch.chain(() -> publish(envelope));
         }
-
-        List<Uni<Void>> list = new ArrayList<>();
-        for (EventEnvelope<? extends BusinessEvent> env : envelopes) {
-            list.add(publish(env));
-        }
-
-        return Uni.combine().all().unis(list).discardItems();
+        return dispatch;
     }
 
     @Override
-    public SubscriptionHandle subscribe(String eventType, Function<EventEnvelope<? extends BusinessEvent>, Uni<Void>> handler) {
-        Objects.requireNonNull(eventType, "eventType must not be null");
-        Objects.requireNonNull(handler, "handler must not be null");
+    public SubscriptionHandle subscribe(
+            String eventType,
+            Function<EventEnvelope<? extends BusinessEvent>, Uni<Void>> handler) {
+        if (eventType == null || eventType.isBlank()) {
+            throw new IllegalArgumentException("Event type is required");
+        }
+        Objects.requireNonNull(handler, "Event handler is required");
 
-        String subId = UUID.randomUUID().toString();
-        SubscriberRegistration reg = new SubscriberRegistration(subId, eventType, handler);
-
-        subscribers.computeIfAbsent(eventType, k -> new CopyOnWriteArrayList<>()).add(reg);
-        log.debug("Subscribed in-memory handler {} to {}", subId, eventType);
-
-        return () -> subId;
+        String subscriptionId = UUID.randomUUID().toString();
+        subscribers.computeIfAbsent(eventType, ignored -> new CopyOnWriteArrayList<>())
+                .add(new SubscriberRegistration(subscriptionId, handler));
+        return () -> subscriptionId;
     }
 
     @Override
     public void unsubscribe(SubscriptionHandle handle) {
-        if (handle == null) return;
-        String id = handle.id();
-        for (List<SubscriberRegistration> list : subscribers.values()) {
-            list.removeIf(r -> r.id().equals(id));
+        if (handle == null) {
+            return;
         }
+        String subscriptionId = handle.id();
+        subscribers.values().forEach(registrations ->
+                registrations.removeIf(registration -> registration.id().equals(subscriptionId)));
+        subscribers.entrySet().removeIf(entry -> entry.getValue().isEmpty());
     }
 
+    /** Removes every in-process subscription. Intended for lifecycle shutdown and tests. */
     public void clear() {
         subscribers.clear();
     }
