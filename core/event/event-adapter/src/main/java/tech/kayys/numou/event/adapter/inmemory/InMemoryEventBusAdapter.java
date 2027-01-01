@@ -111,7 +111,7 @@ public final class InMemoryEventBusAdapter implements EventPublisherPort, EventS
             return Objects.requireNonNull(
                     registration.handler().apply(envelope),
                     "event handler returned a null Uni");
-        } catch (Throwable failure) {
+        } catch (RuntimeException failure) {
             return Uni.createFrom().failure(failure);
         }
     }
