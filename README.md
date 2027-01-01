@@ -21,6 +21,7 @@ These principles describe the intended architecture. Existing modules may still 
 - [Domain capability ownership matrix](docs/architecture/DOMAIN-CAPABILITY-MATRIX.md)
 - [Core ownership and repository structure](docs/architecture/CORE-OWNERSHIP-AND-STRUCTURE.md)
 - [Core and Common consolidation audit — 2027-01-01](docs/architecture/CORE-COMMON-CONSOLIDATION-AUDIT-2027-01-01.md)
+- [Realtime subscription store foundation — RT-11](docs/architecture/REALTIME_SUBSCRIPTION_STORE_RT11.md)
 - [Core module inventory — M0](docs/architecture/CORE-MODULE-INVENTORY.md)
 - [Core dependency matrix — M0](docs/architecture/CORE-DEPENDENCY-MATRIX.md)
 - [Core Maven reactor topology and dependency audit](docs/architecture/CORE-MAVEN-DEPENDENCY-GRAPH.md)
