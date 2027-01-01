@@ -420,3 +420,80 @@ Do not preserve this fallback in the canonical migration. A missing causation id
 The Event Domain POM depends on Foundation, and Foundation Application depends on Foundation plus Mutiny; the inspected dependency descriptors support Foundation Domain as the shared lower-level location. The source comparison also confirms the Event-specific `ofEvent(EventId)` helper and the ExecutionContext correlation-to-causation fallback.
 
 GitHub code search returned no usable reference results. The repository tree and selected source files are therefore not a complete consumer scan. No source type is deleted or rewritten in this documentation-only step. Before implementation, inspect all imports and public artifact consumers, verify the actual Maven reactor/dependency graph, and run the affected Foundation and Event reactor builds plus downstream consumers.
+
+
+### 13.6 Downstream consumer spot-check — Identity and Finance
+
+The proposed Foundation Domain ownership was checked against two real downstream repositories. This is a targeted consumer spot-check, not an exhaustive scan of every Java source or every published artifact.
+
+**Numou Identity**
+- The Identity Domain POM depends on `numou-foundation`; Identity Application depends on `numou-foundation-application`. The five Identity POMs were checked and none declares `numou-event*` or `numou-reliability*`.
+- `UserRegistered` and `UserActivated` implement Foundation's `DomainEvent`, carrying a UUID event ID, occurrence time and event type. They do not currently carry typed correlation/causation identifiers.
+- `RegisterUserCommandHandler` publishes `user.pullDomainEvents()` through Foundation Application's `EventPublisher`.
+- The Identity `KafkaEventPublisher` serializes each raw domain event with Jackson and sends it to the `identity-events` channel. It does not construct the Core Event `EventEnvelope` or use the Core Event serializer/registry. Its source comment explicitly says this is direct publishing, not a transactional outbox implementation. An `IdentityOutboxPort` exists, but the inspected handler path does not use it.
+
+**Numou Finance**
+- Accounting Domain depends on `numou-foundation`; Accounting Application depends on Foundation Application; Accounting Adapter depends on Foundation Adapter. The inspected Accounting, Syirkah and Subscription adapter POMs do not declare `numou-event*` dependencies.
+- Accounting's `AccountingEvent` extends Foundation `DomainEvent` and adds `String correlationId()` and `String causationId()`. Concrete `JournalEntryCreated` and `JournalEntryPosted` records retain those IDs as raw strings, rather than the Event or Foundation Application identifier records.
+- Accounting's `OutboxEvent` stores `eventType` and serialized `payload` as strings; its PostgreSQL repository persists those fields directly. The inspected path does not use `EventEnvelope` or either EventTypeRegistry.
+- Syirkah events implement Foundation `DomainEvent`; its JDBC outbox publisher serializes record components into JSON on the unit-of-work connection. The inspected Syirkah publisher port is a separate Foundation-domain-event abstraction, not the Core Event `EventPublisherPort`.
+
+**Migration consequence:** Foundation Domain remains the correct shared home for the typed identifiers because both downstream repositories already depend on Foundation and neither needs Foundation Application to own the identifiers. However, the change must not assume downstream event adoption is complete. Identity currently has no typed correlation/causation fields in the inspected event records; Accounting exposes raw strings. Introduce typed values at the domain/API boundary with explicit string conversion and wire/database compatibility tests. Do not force Identity or Finance to adopt `EventEnvelope` in the same change as the identifier consolidation.
+
+The GitHub code-search endpoint returned incomplete/no usable matches, so this section records only the concrete source and POM paths inspected above. It does not claim a full downstream usage census or certify that no other consumer exists.
+
+
+## 14. EventTypeRegistry overlap — actual contract and downstream adoption review
+
+The duplicate-name candidate was inspected alongside both serializers, the reliability CDI producer, the Event Kafka adapter, and the Identity/Finance downstream examples.
+
+### 14.1 These registries are not interchangeable today
+
+| Concern | Event Kafka adapter registry | Reliability adapter registry |
+|---|---|---|
+| Type | Interface | Concrete mutable class |
+| Lookup | `find(eventType, EventVersion)` | `classFor(eventType)` |
+| Version identity | Explicitly part of lookup | Not part of registry key |
+| Registration | Application-provided allow-list contract | `register(eventType, class)` |
+| Fallback | No fallback in this contract | Optional fallback class; ReliabilityProducer configures `JsonDomainEvent` |
+| Unknown type | Serializer rejects unregistered type/version | Fallback may accept any event type as generic JSON |
+
+The Event Kafka registry is a version-aware application-provided allow-list. The Reliability registry is an adapter implementation that also supports the platform's generic JSON event fallback. These are different policies, not merely duplicate class names.
+
+### 14.2 The serializers currently define incompatible wire contracts
+
+Both serializers implement the same `EventSerializerPort`, but their JSON formats differ:
+
+- Event Kafka `JsonEventSerializerAdapter`: `wireFormatVersion`, top-level `eventType`, structured `envelopeVersion`, nested `metadata`, and payload. It resolves by event type plus envelope version, and checks that the deserialized payload's event type and version match the envelope.
+- Reliability `JsonEventSerializer`: `specVersion`, flat metadata fields, string `eventVersion`, and payload. It resolves by event type only and supports the generic `JsonDomainEvent` fallback. Its current deserialization path does not perform the same payload event-type/version consistency check after materialization.
+
+These formats are not wire-compatible. Silently replacing one serializer or registry with the other would risk breaking persisted outbox rows and consumers. The Reliability serializer's versioned test event demonstrates why the version distinction matters: a type registered only by eventType can otherwise conceal incompatible versions.
+
+### 14.3 Reliability's actual wiring
+
+`ReliabilityProducer` discovers `BusinessEventTypeRegistration` beans, builds the Reliability registry, registers `JsonDomainEvent` as a fallback, produces `JsonEventSerializer`, and injects it into `JdbcOutboxAppender`. This is a real outbox serialization path, not dead code.
+
+The Event Kafka adapter separately injects its own registry into `JsonEventSerializerAdapter`. Both serializers implement the same Event SPI port, so including both adapter implementations in one CDI application may create ambiguous `EventSerializerPort` injection unless the application explicitly selects/qualifies one. This composition needs a dedicated CDI integration test; source inspection alone does not prove an ambiguity occurs in every deployment.
+
+### 14.4 Downstream adoption is not yet aligned
+
+The inspected Identity publisher serializes Foundation `DomainEvent` objects directly and does not use either registry. The inspected Accounting and Syirkah outbox paths also persist Foundation `DomainEvent` payloads without the Core Event envelope or registries. The inspected downstream POMs do not declare the Core Event adapter dependencies.
+
+Therefore, the new Core Event registry contract is not yet the platform-wide event registration mechanism. Do not treat it as already adopted by Identity or Finance, and do not remove their current event serialization paths as part of a registry refactor.
+
+### 14.5 Recommended target and migration gates
+
+1. Define one canonical version-aware event-type registry contract in the Event SPI/application boundary, not inside a Kafka adapter package.
+2. Keep the registry implementation transport-neutral. Require explicit registration of concrete reviewed event classes and exact `eventType + EventVersion` matching.
+3. Model generic JSON fallback as an explicit registration/policy for `JsonDomainEvent`; do not silently fall back for arbitrary unknown event types by default.
+4. Consolidate on one documented envelope wire format and one serializer implementation. If existing outbox rows already use the Reliability flat format, provide a versioned reader/migration path before changing writers; do not reinterpret stored payloads in place.
+5. Add payload identity/version consistency validation to every deserializer.
+6. Ensure CDI composition selects exactly one `EventSerializerPort` bean per deployment; add a test with both adapter modules present.
+7. Migrate Identity and Finance through explicit Foundation `DomainEvent` to Event `BusinessEvent`/envelope adapters, with transactional outbox and schema compatibility considered separately. Do not make that adoption a prerequisite for the low-level identifier move.
+8. Audit the duplicate Kafka publisher implementations in Event and Reliability after the serializer contract is settled; do not collapse them before their retry, ordering, acknowledgement, metadata and operational semantics are compared.
+
+### 14.6 Evidence and limitations
+
+The source comparison covered both registry types, both serializers, `ReliabilityProducer`, the reliability serializer tests, the Event Kafka publisher adapter and tests, selected Identity event/publisher/handler/POM files, and selected Finance event/outbox/publisher/POM files. Identity's five POMs were checked. Finance inspection was targeted to the root, Accounting Domain/Application/Adapter and Syirkah/Subscription adapters; it was not a scan of all 83 Finance POMs or all 1,082 Java sources.
+
+GitHub code search was incomplete and returned no usable reference inventory. No source code, serializer, registry, or downstream consumer was changed in this documentation review. No Maven build, CDI integration test, or downstream build was run. These remain required before implementation.
