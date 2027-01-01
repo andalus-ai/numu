@@ -15,9 +15,20 @@ domain and application code must not depend on a broker-specific adapter.
 The in-memory adapter is a first-class default for standalone and modular-monolith
 applications. It supports publication and subscription through the same
 `EventPublisherPort` and `EventSubscriberPort` used by distributed adapters.
-A composition root should create one bus instance and inject that same instance
-where publishers and subscribers need to communicate. Creating separate bus
-instances creates separate event domains and will not deliver across them.
+Use `DualModeEventFactory.createPorts(IN_MEMORY, null, null)` at the composition
+root to obtain a publisher/subscriber pair backed by one shared bus. Alternatively,
+create one `InMemoryEventBusAdapter` and inject that same instance as both ports.
+Do not call separate convenience factories that create independent in-memory buses:
+separate instances create separate event domains and will not deliver across them.
+
+Example:
+
+```java
+var ports = DualModeEventFactory.createPorts(
+        DualModeEventFactory.EventDeliveryMode.IN_MEMORY, null, null);
+EventPublisherPort publisher = ports.publisher();
+EventSubscriberPort subscriber = ports.subscriber();
+```
 
 ## In-memory delivery contract
 
