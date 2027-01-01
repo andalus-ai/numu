@@ -79,20 +79,20 @@ public final class InMemoryRealtimeEventStreamStore implements RealtimeEventStre
                 }
 
                 String suppliedCursor = request.after().cursor();
-                if (suppliedCursor != null) {
-                    CursorClaims claims = cursors.get(suppliedCursor);
-                    if (claims == null
-                            || !claims.stream().equals(request.stream())
-                            || !claims.principalId().equals(request.principalId())
-                            || claims.sequence() != after) {
-                        return failed(RealtimeEventStreamReplayBatch.Status.CURSOR_INVALID,
-                                state, head, highWater, after);
-                    }
+                CursorClaims claims = suppliedCursor == null ? null : cursors.get(suppliedCursor);
+                if (suppliedCursor != null && (claims == null
+                        || !claims.stream().equals(request.stream())
+                        || !claims.principalId().equals(request.principalId())
+                        || claims.sequence() != after)) {
+                    return failed(RealtimeEventStreamReplayBatch.Status.CURSOR_INVALID,
+                            state, head, highWater, after);
                 }
 
                 if (after < state.earliestRetained - 1) {
-                    return failed(RealtimeEventStreamReplayBatch.Status.CURSOR_EXPIRED,
-                            state, head, highWater, after);
+                    RealtimeEventStreamReplayBatch.Status status = suppliedCursor == null
+                            ? RealtimeEventStreamReplayBatch.Status.RETENTION_GAP
+                            : RealtimeEventStreamReplayBatch.Status.CURSOR_EXPIRED;
+                    return failed(status, state, head, highWater, after);
                 }
 
                 List<RealtimeEventStreamEntry> page = new ArrayList<>();
@@ -153,10 +153,6 @@ public final class InMemoryRealtimeEventStreamStore implements RealtimeEventStre
                 }
                 state.earliestRetained = Math.max(state.earliestRetained, earliestAvailableSequence);
                 state.entries.headMap(state.earliestRetained, false).clear();
-                long minimumValidCursorSequence = state.earliestRetained - 1;
-                cursors.entrySet().removeIf(entry ->
-                        entry.getValue().stream().equals(stream)
-                                && entry.getValue().sequence() < minimumValidCursorSequence);
                 return Boolean.TRUE;
             }
         }).replaceWithVoid();
