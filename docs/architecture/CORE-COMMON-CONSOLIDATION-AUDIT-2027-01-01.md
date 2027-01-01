@@ -1,0 +1,243 @@
+# Numou Core and Common Consolidation Audit — 2027-01-01
+
+- **Repository:** `andalus-ai/numu`
+- **Baseline:** live default branch `main`, inspected 2027-01-01
+- **Decision:** keep `numu` as the canonical Numou Foundation/Core repository; reduce Common to a temporary migration boundary and remove it only after verified transfers.
+- **Scope:** repository tree, Maven aggregators/BOMs, Common source modules, current Analytics and Messaging destination repositories, and existing ownership guardrails.
+- **Verification boundary:** GitHub source/tree inspection only. No local checkout, Maven build, unit/integration test, dependency resolution, artifact publication, or runtime test was performed.
+
+## 1. Executive decision
+
+The repository already has a meaningful Core structure: Foundation, Tenancy, Event, Reliability, Integration, Observability, Cache, Plugin, Runtime, Workflow, Scope, Planning, Aggregate and Application Platform. The problem is not that everything is in the wrong place. The problem is that the repository still has an inconsistent `common/` area, orphaned nested reactors, historical capability entries in the Core BOM, and architecture documentation that is not always synchronized with the live repository state.
+
+**Do not perform a mass deletion.** There are currently 966 Java files and 166 Java test files in the repository tree. A class is not garbage merely because it is small, old-looking, or currently has no obvious consumer. Removal requires evidence from source, tests, dependency graphs, API contracts and consumer searches.
+
+The target ownership model is:
+
+| Area | Canonical responsibility | Keep in `numu`? |
+|---|---|---|
+| Foundation | Neutral domain primitives, platform contracts, shared kernel and testing support | Yes |
+| Core platform | Tenancy, capability composition/discovery, runtime, event/reliability, integration and observability foundations | Yes |
+| Technical adapters | Reusable platform adapters with explicit optional dependencies | Yes, when platform-wide |
+| Business capabilities | Analytics, Messaging, Communication/Notification, Scheduling and other domain capabilities | No, except temporary migration source |
+| Product/application policy | Industry or product-specific workflows and domain rules | No |
+
+The Core BOM may provide version alignment for externally owned artifacts where compatibility requires it. That does not make those capabilities Core-owned and must not create runtime dependencies on all capabilities.
+
+## 2. Live repository baseline
+
+The recursive tree inspected on 2027-01-01 contains 2,610 tree entries, 966 Java files, 166 Java test files and 80 Maven POM files. The repository has no root-level Maven POM. The principal platform reactor is `core/pom.xml`; Common is a separate reactor at `common/pom.xml`. The optional Application Platform reactor remains separate from the base Core reactor.
+
+Core's declared modules are:
+- shared parent and Core BOM;
+- Foundation;
+- Ecosystem;
+- Event;
+- Integration;
+- Observability;
+- Reliability;
+- Cache;
+- Plugin;
+- Runtime and Quarkus runtime integration;
+- Workflow;
+- Scope;
+- Planning;
+- Aggregate;
+- canonical Tenancy.
+
+This is a sound high-level direction. The next Core audit must validate whether every module has a unique responsibility and real consumers, and whether each abstraction is actually needed. Do not merge modules just to reduce directory count; do not preserve modules that are only empty wrappers, duplicate contracts, or unused scaffolding.
+
+## 3. Common directory inventory and disposition
+
+### 3.1 `common/analytics` — business capability; source migration required
+
+Current source:
+- `numou-analytics` aggregator and `numou-analytics-domain` artifact.
+- Nine production Java classes: Dashboard, KPIDefinition, ReportDefinition, three identifiers and three value objects.
+- No visible tests, application layer, SPI, persistence, query execution, ingestion, reporting runtime or dedicated CI in this source tree.
+- Current GAV: `tech.kayys.numou:numou-analytics-domain:0.1.0-SNAPSHOT`.
+- Included by Common reactor and managed by Common BOM.
+
+Destination evidence:
+- `andalus-ai/numou-analytic` is no longer empty. Its live tree has a Maven reactor with `analytic-domain`, `analytic-application`, and `analytic-adapter-memory`, a Maven workflow, architecture docs, and domain/application tests.
+- Destination architecture explicitly owns report/dashboard definitions and metric lifecycle infrastructure, while source capabilities own business metric meaning and formulas.
+- Destination currently has no durable analytical store, production query adapter, production authorization connector, or complete report execution stack; its README explicitly records those limits.
+
+Decision:
+- The destination is now the canonical Analytics capability direction, and the old Common Analytics code is overlapping legacy source—not a reason to retain a second Analytics owner.
+- Do not simply delete the nine classes or copy them blindly. First reconcile each model against the destination's versioned contracts. Dashboard widget fields such as free-form query, dimensions, metrics, filters and layout must not be carried forward as executable SQL or trusted authorization. KPI formula semantics must remain domain-owned; Analytics may own registration/execution descriptors. Report definition metadata should be transferred only where it fits the destination's neutral reporting contract.
+- Port compatible concepts and tests into `numou-analytic` through a dedicated migration PR, with explicit source-to-destination mapping and compatibility notes. Then migrate any known consumers.
+- Once parity, independent clean build, CI, publication and consumer migration are verified, remove `common/analytics`, its Common reactor entry and Common BOM entry in a separate cleanup PR.
+
+**Status:** destination exists with real source and CI, but source parity and consumer migration are not yet established by this audit. Do not call the legacy source migrated or delete it yet.
+
+### 3.2 `common/numou-communication` — legacy outbound communication domain; destination decision required
+
+Current source:
+- One domain artifact, `tech.kayys.numou:numou-communication-domain:0.1.0-SNAPSHOT`.
+- Ten production Java files, no visible test sources, no application/SPI/provider adapter/persistence/API or dedicated CI.
+- Models include Message, Notification and Template plus identifiers and message/channel/status/priority value objects.
+- The current Message aggregate mixes outbound email-like recipient fields, content/template data, provider-delivery lifecycle, open/click tracking and tenant/user fields. It is not a clean durable conversation/message model.
+
+Destination evidence:
+- `andalus-ai/numou-messaging` exists and has architecture/roadmap/agent documentation, but its live tree currently contains no Maven POM, Java source, tests or CI workflow. It is a design baseline, not an accepted code migration.
+- Messaging's architecture explicitly owns durable conversations, participants, message history, revisions, reactions, read cursors and attachment references.
+- Messaging explicitly does **not** own notification inboxes, preferences, push/email/SMS delivery or provider routing.
+- `andalus-ai/numou-communication` exists but is empty (GitHub reports repository size 0).
+
+Decision:
+- Do not rename the old Communication module to Messaging or move its Message aggregate into Messaging unchanged. Their semantics differ.
+- Separate the concepts:
+  - durable conversations and in-product message history belong to `numou-messaging`;
+  - notification inbox, preferences and channel delivery belong to a Notification/Communication capability;
+  - provider routing, delivery attempts, retries, receipts and template rendering belong behind application ports and provider adapters;
+  - generic event transport/outbox remains in Core Event/Reliability.
+- The legacy Message class is a likely mixed-responsibility model. Split by behavior and lifecycle only after contracts and consumers are inventoried. Do not copy provider delivery state into the Messaging conversation aggregate.
+- Establish the authoritative Notification/Communication repository and its actual Maven source/CI before transfer. The empty `numou-communication` repository is not evidence of migration.
+- Add tests for lifecycle transitions, tenant/recipient authorization, template safety and delivery idempotency before accepting a transfer.
+
+**Status:** retain source temporarily; no accepted destination or parity evidence. Common cannot be removed while this module remains aggregated.
+
+### 3.3 `common/quantity` — shared measurement primitive candidate; not a business capability
+
+Current source:
+- Separate nested reactor and BOM, outside `common/pom.xml`.
+- `Quantity`, `UnitOfMeasure`, `QuantitySchedule` and `QuantityScheduleLine`; two visible domain test classes.
+- `Quantity` is a non-negative BigDecimal plus explicit unit and supports same-unit addition and scalar multiplication. No conversion registry or dimension model is visible in the inspected class.
+
+Decision:
+- Do not move the entire module into Core Foundation as-is. Quantity schedules are scheduling/planning concepts, not universal Foundation primitives.
+- Audit all usages and invariants. If `Quantity` and a minimal unit/dimension contract are genuinely used across independent domains, extract only those stable, neutral primitives into a focused Foundation quantity submodule (or a dedicated shared quantity artifact if dependency/release isolation is justified).
+- Keep quantity schedules with the capability that owns the schedule lifecycle, or in a dedicated scheduling/planning capability where they are truly resource-neutral.
+- Do not add unit conversion, currencies, dimensions or universal measurement registries without concrete domain requirements and compatibility rules.
+- `numou-quantity` currently exists but is empty. It is not an accepted destination.
+
+**Status:** keep source and separate reactor; audit consumers before any move. This is not a Common reactor child and should not be conflated with Common removal.
+
+### 3.4 `common/scheduling` — independent business capability; not Foundation
+
+Current source:
+- Five-module hexagonal-style reactor: domain, SPI, application, adapter and BOM.
+- Resource-agnostic concepts include work patterns, schedules, shifts and resource availability.
+- Visible tests cover domain and in-memory adapter behavior. The adapter shown is in-memory; production persistence and independent publication/CI are not established by this source inventory.
+- It is not included by `common/pom.xml`.
+
+Destination evidence:
+- No `numou-scheduling` repository was found.
+- Workforce architecture treats canonical scheduling as external and consumes it through public contracts; Workforce should not absorb the resource-agnostic scheduling lifecycle.
+
+Decision:
+- Keep Scheduling as a distinct business capability, not in Core Foundation and not inside Workforce.
+- Preserve the existing domain/SPI/application/adapter boundaries. Do not collapse them into a single module.
+- Add production persistence only when a real host/use case requires it; keep the in-memory adapter for deterministic tests.
+- Establish a canonical `numou-scheduling` repository or an explicitly assigned capability owner before extraction. Require independent build, CI, publication and consumer migration.
+
+**Status:** preserve in source; no destination exists. Not a Common reactor child.
+
+### 3.5 `common/agent-integration/numou-agent-integration-application` — misplaced platform integration; orphaned reactor
+
+Current source:
+- One standalone POM not included in `common/pom.xml` or `core/pom.xml`.
+- Application contracts/use cases for agent tool discovery, description, capability-aware catalog selection and tool authorization.
+- Four visible unit tests.
+- Its parent relative path currently resolves to `../../../core/parent/pom.xml`, which is structurally consistent with its current nested path. No source move should be inferred from the folder name alone.
+
+Decision:
+- This is not a generic Common business capability. It is an integration boundary between Numou capability discovery/authorization and an agent runtime.
+- Keep it out of Foundation domain. Evaluate whether its stable capability-discovery contracts belong in Core Integration/Application Platform and whether Andalus-specific protocol/runtime adapters belong in `numou-ai` or the Andalus integration layer.
+- Preserve the application ports and tests until that ownership and consumer graph is proven. Do not aggregate it into Core merely to make the tree look tidy.
+- Resolve the orphaned build status: either establish a documented standalone reactor/build and CI, or move it through a verified ownership PR. A source tree with a POM but no declared reactor/CI is not a healthy module.
+
+**Status:** orphaned/unverified; no deletion or relocation until owner and consumer evidence are known.
+
+## 4. Messaging, Analytics and Communication are different boundaries
+
+Do not collapse these into one generic `common` module:
+
+| Capability | Owns | Does not own |
+|---|---|---|
+| Numou Analytic | Analytical ingestion, governed projections/metrics/queries, reports and dashboards | Operational facts, business metric meaning, event transport, chart rendering |
+| Numou Messaging | Durable conversations, participants, message history, read cursors and message-level receipts | Push/email/SMS provider delivery, notification inbox/preferences |
+| Notification/Communication | Notification intent/inbox, recipient preferences and channel delivery orchestration | Durable conversation lifecycle, generic event transport |
+| Numou Event/Reliability (Core) | Event contracts/transport integration, outbox/inbox and delivery reliability primitives | Business notifications or conversation semantics |
+
+This separation prevents two common forms of duplication: treating an outbound email as a conversation message, and treating an analytical report/dashboard definition as a generic Foundation model.
+
+## 5. Core cleanup and code-quality audit rules
+
+Apply these rules to every Core module and class before removal or consolidation:
+
+1. **One canonical owner:** every public concept, contract, Maven GAV and schema has one owner. Do not keep shadow implementations in Core and capability repositories.
+2. **No empty architecture theatre:** remove empty packages, placeholder interfaces, TODO-only classes, no-op adapters, fake implementations and unused wrappers unless they are a deliberate documented extension point with a real consumer.
+3. **No duplicate abstractions:** compare types by semantics and invariants, not class names. Consolidate only when lifecycle, transaction semantics, tenant behavior and compatibility are identical.
+4. **No pass-through wrappers:** do not retain classes that only rename/delegate another class without enforcing a boundary, policy or stable API.
+5. **Ports must be used:** every port needs a real application use case and at least one meaningful adapter or an explicit external implementation contract. Avoid speculative ports.
+6. **Domain purity:** no framework, database, broker, cloud SDK, HTTP or provider types in domain modules.
+7. **Tenant safety:** tenant and actor identifiers are context, not proof of authorization. Enforce tenant isolation at application and persistence boundaries.
+8. **Reliability semantics:** idempotency, transaction ownership, outbox/inbox, retries and audit must be explicit; avoid duplicate reliability frameworks.
+9. **Tests prove invariants:** remove tests that only assert constructors/getters or mirror implementation without behavioral value; add tests for transitions, concurrency, tenant isolation, compatibility and failure behavior.
+10. **Dependency hygiene:** remove unused dependencies and stale BOM entries only after checking resolved usage, published consumers and compatibility.
+11. **Build ownership:** every reactor must have a reproducible command, CI, test coverage and release/publication policy. No orphan POMs.
+12. **Documentation accuracy:** status must distinguish planned, implemented, tested, published and production-ready. Do not use milestone documents as substitutes for current source truth.
+
+## 6. Recommended consolidation sequence
+
+### M0 — establish an auditable baseline
+- Keep Core as the canonical Foundation/Platform repository.
+- Add this audit as the current Common ownership snapshot.
+- Reconcile stale documentation and inventory all POMs, GAVs, BOM entries, package roots, Java classes, test classes and CI workflows.
+- Generate effective POMs and a resolved dependency graph in a full checkout.
+
+### M1 — Analytics source reconciliation
+- Map the nine legacy Analytics classes to `numou-analytic` contracts.
+- Add missing invariant tests and transfer only compatible concepts.
+- Migrate consumers and publish the destination artifacts.
+- Remove old Common Analytics source/reactor/BOM entries only after verified parity.
+
+### M2 — Communication/Messaging boundary
+- Decide Notification/Communication repository ownership separately from Messaging.
+- Split legacy outbound Message/Notification/Template responsibilities by lifecycle.
+- Implement the Messaging repository from its own conversation model; do not import the legacy outbound-delivery aggregate wholesale.
+- Verify delivery/idempotency/security tests and migrate consumers before removing legacy Communication source.
+
+### M3 — Quantity and Scheduling ownership
+- Inventory all usages of Quantity, UnitOfMeasure and QuantitySchedule.
+- Promote only truly universal measurement primitives to Foundation, if evidence supports it.
+- Keep scheduling lifecycle in its own capability and establish its repository/build/CI.
+- Do not move schedules into Workforce or Foundation.
+
+### M4 — Agent integration
+- Identify actual consumers and runtime owner.
+- Decide the split between Core Integration contracts and Andalus/Numou AI adapters.
+- Restore a reproducible standalone build or perform a verified move.
+
+### M5 — Core class/module cleanup
+- Run duplicate type and dependency analysis across all Core modules.
+- Remove dead wrappers, unused abstractions and stale dependencies in small PRs.
+- Keep a removal ledger with source path, evidence, consumer impact, replacement and tests.
+- Validate each affected reactor and full repository architecture checks.
+
+### M6 — Common retirement
+- Remove `common/pom.xml` and `common/bom` only after Analytics and Communication have been migrated and all artifact consumers have moved.
+- Keep independent `common/quantity`, `common/scheduling` or agent-integration source only until each has a verified destination or an explicit new canonical owner.
+- Re-run full Maven reactor, BOM, dependency, architecture and consumer audits after every transfer.
+
+## 7. Acceptance criteria
+
+The consolidation is complete only when:
+- every module has one documented owner and a real responsibility;
+- every source package is either aggregated in a supported reactor or intentionally documented as a standalone module;
+- no duplicate public contracts or shadow domain models remain;
+- all BOM coordinates resolve to maintained artifacts and are used intentionally;
+- no stale/unpublished coordinates remain without a compatibility reason;
+- all extracted repositories have source/test parity, independent CI, clean builds and published artifacts;
+- internal and known external consumers use canonical contracts;
+- architecture tests enforce module dependency direction and domain purity;
+- all deletion candidates have evidence and a replacement or explicit deprecation decision;
+- CI results are green for the exact commits being reported.
+
+## 8. Limitations and next evidence
+
+This audit does not claim that classes are unused: GitHub code-search indexing and accessible repository coverage are incomplete. It does not establish Maven effective dependencies, compile/test status, artifact publication, release compatibility or external consumers. Those require a full checkout and build environment.
+
+The next implementation batch should start with a full static inventory and effective Maven graph, then a dedicated Analytics migration PR. Avoid a broad "cleanup" commit that deletes several modules before their consumers and replacement contracts are verified.
