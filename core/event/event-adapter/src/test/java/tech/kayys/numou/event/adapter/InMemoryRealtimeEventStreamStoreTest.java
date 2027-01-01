@@ -152,6 +152,21 @@ class InMemoryRealtimeEventStreamStoreTest {
         RealtimeEventStreamReplayBatch result =
                 replay(request(new RealtimeEventStreamPosition(0, null), null, 10));
         assertThat(result.status())
+                .isEqualTo(RealtimeEventStreamReplayBatch.Status.RETENTION_GAP);
+        assertThat(result.entries()).isEmpty();
+    }
+
+    @Test
+    void reportsExpiredCursorWhenItsCommittedHistoryIsPruned() {
+        store.append(stream, event("one")).await().atMost(Duration.ofSeconds(2));
+        store.append(stream, event("two")).await().atMost(Duration.ofSeconds(2));
+        RealtimeEventStreamReplayBatch first =
+                replay(request(new RealtimeEventStreamPosition(0, null), null, 1));
+        store.retainFrom(stream, 3).await().atMost(Duration.ofSeconds(2));
+
+        RealtimeEventStreamReplayBatch result =
+                replay(request(first.nextPosition(), first.replayHighWaterSequence(), 10));
+        assertThat(result.status())
                 .isEqualTo(RealtimeEventStreamReplayBatch.Status.CURSOR_EXPIRED);
         assertThat(result.entries()).isEmpty();
     }
