@@ -176,7 +176,7 @@ class PgReliabilityLeaseIntegrationTest {
 
     private boolean claimInbox(String eventId, UUID token, Instant now, Instant leaseUntil) throws SQLException {
         try (Connection connection = connection();
-             PreparedStatement statement = prepare(connection, PgInboxStore.CLAIM, eventId, token,
+             PreparedStatement statement = prepare(connection, PgInboxStore.CLAIM, "default", eventId, token,
                      OffsetDateTime.ofInstant(now, ZoneOffset.UTC),
                      OffsetDateTime.ofInstant(leaseUntil, ZoneOffset.UTC))) {
             try (ResultSet rs = statement.executeQuery()) {

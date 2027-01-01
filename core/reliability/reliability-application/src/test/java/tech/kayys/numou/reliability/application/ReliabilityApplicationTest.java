@@ -372,6 +372,63 @@ class ReliabilityApplicationTest {
         assertThat(runs).hasValue(1);
     }
 
+
+    @Test
+    void separateLogicalConsumersCanHandleTheSameEventIndependently() {
+        final var inbox = new ConsumerScopedMemInbox();
+        final var processor = new InboxProcessor(inbox);
+        final var consumerARuns = new AtomicInteger();
+        final var consumerBRuns = new AtomicInteger();
+
+        assertThat(processor.process("consumer-a", "tenant:EVT-SHARED", "sample",
+                () -> { consumerARuns.incrementAndGet(); return Uni.createFrom().voidItem(); }).await().indefinitely()).isTrue();
+        assertThat(processor.process("consumer-a", "tenant:EVT-SHARED", "sample",
+                () -> { consumerARuns.incrementAndGet(); return Uni.createFrom().voidItem(); }).await().indefinitely()).isFalse();
+        assertThat(processor.process("consumer-b", "tenant:EVT-SHARED", "sample",
+                () -> { consumerBRuns.incrementAndGet(); return Uni.createFrom().voidItem(); }).await().indefinitely()).isTrue();
+
+        assertThat(consumerARuns).hasValue(1);
+        assertThat(consumerBRuns).hasValue(1);
+    }
+
+    static final class ConsumerScopedMemInbox extends MemInbox {
+        private String key(String consumer, String eventId) { return consumer + "|" + eventId; }
+        @Override public Uni<InboxArrival> recordArrival(String consumer, String id, String type) {
+            final var fresh = InboxEntry.firstArrival(id, type);
+            final var existing = rows.putIfAbsent(key(consumer, id), fresh);
+            return Uni.createFrom().item(new InboxArrival(existing == null ? fresh : existing, existing == null));
+        }
+        @Override public Uni<Boolean> claim(String consumer, String id, UUID token, Instant now, Instant until) {
+            final String scoped = key(consumer, id);
+            final var entry = rows.get(scoped);
+            if (entry == null || entry.handled()) return Uni.createFrom().item(false);
+            final var acquired = new java.util.concurrent.atomic.AtomicBoolean();
+            claims.compute(scoped, (k, current) -> {
+                if (current == null || !current.leaseUntil().isAfter(now)) {
+                    acquired.set(true);
+                    return new Claim(token, until);
+                }
+                return current;
+            });
+            return Uni.createFrom().item(acquired.get());
+        }
+        @Override public Uni<Void> releaseClaim(String consumer, String id, UUID token) {
+            final String scoped = key(consumer, id);
+            claims.computeIfPresent(scoped, (k, current) -> current.token().equals(token) ? null : current);
+            return Uni.createFrom().voidItem();
+        }
+        @Override public Uni<Boolean> markHandled(String consumer, String id, UUID token) {
+            final String scoped = key(consumer, id);
+            final var completed = new java.util.concurrent.atomic.AtomicBoolean();
+            claims.computeIfPresent(scoped, (k, current) -> {
+                if (current.token().equals(token)) { completed.set(true); return null; }
+                return current;
+            });
+            if (completed.get()) rows.computeIfPresent(scoped, (k, entry) -> entry.markHandled());
+            return Uni.createFrom().item(completed.get());
+        }
+    }
+
     @Test
     void eventWhoseHandlerFailedCanBeClaimedAgain() {
         final var p = new InboxProcessor(new MemInbox()); final var runs = new AtomicInteger();
