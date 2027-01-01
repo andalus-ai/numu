@@ -14,6 +14,7 @@ import tech.kayys.numou.event.domain.identifier.EventId;
 import tech.kayys.numou.event.domain.valueobject.EventMetadata;
 import tech.kayys.numou.event.domain.valueobject.EventVersion;
 import tech.kayys.numou.event.spi.port.EventSerializerPort;
+import tech.kayys.numou.event.spi.port.EventTypeRegistry;
 
 import java.util.Objects;
 import java.util.UUID;
