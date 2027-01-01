@@ -158,7 +158,7 @@ public final class InMemoryRealtimeEventStreamStore implements RealtimeEventStre
                 cursors.entrySet().removeIf(entry ->
                         entry.getValue().stream().equals(stream)
                                 && entry.getValue().sequence() < minimumValidCursorSequence);
-                return null;
+                return Boolean.TRUE;
             }
         }).replaceWithVoid();
     }
