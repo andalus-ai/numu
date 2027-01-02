@@ -12,15 +12,18 @@ The shared inbox does not infer tenant identity from an untrusted payload. Until
 
 ## Transaction boundary
 
-For JDBC consumers, record arrival and acquire a lease through `InboxStorePort`. In the consumer's own JDBC transaction:
+For JDBC consumers, use `JdbcInboxStorePort` from the framework-neutral `numou-reliability-jdbc-adapter` when the consumer's persistence stack owns a JDBC connection:
 
-1. Revalidate the authenticated tenant and event envelope.
-2. Apply the consumer's domain mutation.
-3. Advance the aggregate cursor with `JdbcAggregateRevisionPort`, using the exact previously observed revision.
-4. Complete the inbox receipt with `JdbcInboxCompletionPort` using the same connection and claim token.
-5. Commit once. If either compare-and-set returns false, roll back the whole transaction.
+1. In a short caller-owned transaction, record arrival and acquire a lease. Commit this transaction before invoking the handler.
+2. Revalidate the authenticated tenant and event envelope in the consumer boundary.
+3. In the consumer's domain transaction, apply the local domain mutation.
+4. If the event contract has a meaningful aggregate revision, advance the cursor with `JdbcAggregateRevisionPort`, using the exact previously observed revision.
+5. Complete the inbox receipt with `JdbcInboxStorePort.markHandled` (or the compatibility `JdbcInboxCompletionPort`) using the same connection and claim token.
+6. Commit once. If the cursor or inbox completion returns false, roll back the whole domain transaction.
 
-The domain effect, cursor advance and inbox completion must commit or roll back together. The adapter never acquires, commits, rolls back or closes the caller's connection. Do not perform remote side effects inside this transaction; write a local outbox event instead.
+The JDBC adapter never acquires, commits, rolls back or closes the caller's connection. A failed handler must release its lease in a separate short transaction; a crashed worker's lease expires automatically. Do not perform remote side effects inside the domain transaction; write a local outbox event instead.
+
+For reactive consumers, `InboxProcessor` and `InboxStorePort` remain available. Do not block a reactive event loop by adapting the JDBC port synchronously.
 
 ## Revision semantics
 
