@@ -4,6 +4,7 @@ import tech.kayys.numou.reliability.spi.port.JdbcInboxStorePort;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.util.Objects;
@@ -23,22 +24,23 @@ public final class PostgresJdbcInboxStore implements JdbcInboxStorePort {
             VALUES (?, ?, ?, ?, clock_timestamp())
             ON CONFLICT (consumer_name, event_id) DO NOTHING
             """;
-
+    static final String EVENT_TYPE = """
+            SELECT event_type FROM platform_inbox
+             WHERE consumer_name = ? AND event_id = ?
+            """;
     static final String CLAIM = """
             UPDATE platform_inbox
                SET processing_token = ?,
-                   locked_until = clock_timestamp() + (? * interval '1 millisecond')
+                   locked_until = clock_timestamp() + (?::double precision * interval '1 millisecond')
              WHERE consumer_name = ? AND event_id = ? AND handled = false
                AND (locked_until IS NULL OR locked_until <= clock_timestamp())
             """;
-
     static final String RELEASE = """
             UPDATE platform_inbox
                SET processing_token = NULL, locked_until = NULL
              WHERE consumer_name = ? AND event_id = ?
                AND processing_token = ? AND handled = false
             """;
-
     static final String MARK_HANDLED = """
             UPDATE platform_inbox
                SET handled = true, processing_token = NULL, locked_until = NULL
@@ -59,8 +61,20 @@ public final class PostgresJdbcInboxStore implements JdbcInboxStorePort {
             statement.setString(2, consumerName);
             statement.setString(3, eventId);
             statement.setString(4, eventType);
-            return statement.executeUpdate() == 1;
+            if (statement.executeUpdate() == 1) return true;
         }
+
+        try (PreparedStatement statement = connection.prepareStatement(EVENT_TYPE)) {
+            statement.setString(1, consumerName);
+            statement.setString(2, eventId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) throw new SQLException("Inbox receipt disappeared after duplicate insert");
+                if (!eventType.equals(result.getString("event_type"))) {
+                    throw new IllegalStateException("Event ID was reused with a different event type");
+                }
+            }
+        }
+        return false;
     }
 
     @Override

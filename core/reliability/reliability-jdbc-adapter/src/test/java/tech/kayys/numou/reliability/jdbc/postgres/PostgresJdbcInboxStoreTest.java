@@ -57,6 +57,17 @@ class PostgresJdbcInboxStoreTest {
     }
 
     @Test
+    void rejectsEventIdReuseWithDifferentEventType() throws Exception {
+        try (Connection connection = transaction()) {
+            assertTrue(inbox.recordArrival(connection, "consumer", "tenant-1:event-conflict", "payment.updated"));
+            assertThrows(IllegalStateException.class,
+                    () -> inbox.recordArrival(connection, "consumer", "tenant-1:event-conflict", "payment.refunded"));
+            connection.rollback();
+        }
+        assertEquals(0, countRows());
+    }
+
+    @Test
     void claimIsTokenFencedAndCompletionRequiresLiveLease() throws Exception {
         String eventId = "tenant-1:event-claim";
         UUID firstToken = UUID.randomUUID();
