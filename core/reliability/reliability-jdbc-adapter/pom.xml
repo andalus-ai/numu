@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
+             https://maven.apache.org/xsd/maven-4.0.0.xsd">
+
     <modelVersion>4.0.0</modelVersion>
     <parent>
         <groupId>tech.kayys.numou</groupId>
@@ -10,8 +12,8 @@
         <relativePath>../pom.xml</relativePath>
     </parent>
     <artifactId>numou-reliability-jdbc-adapter</artifactId>
-    <name>Numou Reliability - JDBC Outbox Adapter</name>
-    <description>Framework-neutral PostgreSQL JDBC append bridge for the shared transactional outbox.</description>
+    <name>Numou Reliability - JDBC Outbox and Inbox Adapter</name>
+    <description>Framework-neutral PostgreSQL JDBC bridges for the shared transactional outbox and consumer inbox.</description>
     <dependencies>
         <dependency>
             <groupId>tech.kayys.numou</groupId>
@@ -22,6 +24,29 @@
             <groupId>tech.kayys.numou</groupId>
             <artifactId>numou-event-spi</artifactId>
             <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.postgresql</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>42.7.7</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>1.21.3</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>postgresql</artifactId>
+            <version>1.21.3</version>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 </project>

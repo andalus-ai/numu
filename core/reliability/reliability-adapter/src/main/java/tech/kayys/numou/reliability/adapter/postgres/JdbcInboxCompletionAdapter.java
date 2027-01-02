@@ -16,6 +16,7 @@ public class JdbcInboxCompletionAdapter implements JdbcInboxCompletionPort {
             UPDATE platform_inbox
                SET handled = true, processing_token = NULL, locked_until = NULL
              WHERE consumer_name = ? AND event_id = ? AND processing_token = ? AND handled = false
+               AND locked_until > clock_timestamp()
             """;
 
     @Override
